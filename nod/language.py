@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from node import Graph, GraphSnapshot, Node
 MAX_SOURCE = 32_000
 MAX_NODES = 20_000
 MAX_STEPS = 20_000
+MAX_STRING = 32_000
 EXPRESSION_CATEGORIES = frozenset({
     "expression", "or_expr", "and_expr", "equality", "comparison",
     "sum", "product", "unary", "postfix", "atom", "arrow_expr",
@@ -22,10 +24,28 @@ EXPRESSION_CATEGORIES = frozenset({
 class LanguageError(ValueError):
     def __init__(self, stage: str, message: str, line: int = 1, column: int = 1) -> None:
         self.stage, self.message, self.line, self.column = stage, message, line, column
+        self.file: str | None = None
         super().__init__(f"{stage} at {line}:{column}: {message}")
 
     def as_dict(self) -> dict[str, object]:
-        return {"stage": self.stage, "message": self.message, "line": self.line, "column": self.column}
+        return {"stage": self.stage, "message": self.message, "line": self.line, "column": self.column,
+                **({"file": self.file} if self.file is not None else {})}
+
+
+def decode_string(raw: str, line: int, column: int) -> str:
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise LanguageError("tokenizer", f"Invalid String literal: {error.msg}", line, column) from error
+    if not isinstance(value, str):
+        raise LanguageError("tokenizer", "A String literal must be quoted text", line, column)
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise LanguageError("tokenizer", "String literals require valid Unicode scalar values", line, column) from error
+    if len(value) > MAX_STRING:
+        raise LanguageError("limit", f"String literal exceeds {MAX_STRING} characters", line, column)
+    return value
 
 
 @dataclass(frozen=True)
@@ -37,6 +57,8 @@ class Description:
     column: int
     token: bool = False
     located: bool = True
+    file: str | None = None
+    package: str | None = None
 
 
 @dataclass(frozen=True)
@@ -46,6 +68,8 @@ class Program:
     descriptions: dict[Node, Description]
     tokens: tuple[Node, ...]
     occurrences: tuple[dict[str, object], ...] = ()
+    scoped_top: tuple[Node, ...] | None = None
+    reachable_only: bool = False
 
     def description(self, node: Node) -> Description:
         return self.descriptions[node]
@@ -55,6 +79,10 @@ class Program:
             raise ValueError("Not an information-bearing token")
         return node.value.decode("utf-8")
 
+    def string(self, node: Node) -> str:
+        info = self.description(node)
+        return decode_string(self.text(node), info.line, info.column)
+
     def name(self, node: Node) -> str:
         return self.text(self.description(node).children[0])
 
@@ -63,7 +91,9 @@ class Program:
 
     def fail(self, stage: str, node: Node, message: str) -> LanguageError:
         info = self.description(node)
-        return LanguageError(stage, message, info.line, info.column)
+        error = LanguageError(stage, message, info.line, info.column)
+        error.file = info.file
+        return error
 
     def expression_layers(self, node: Node) -> tuple[tuple[Node, ...], Node]:
         layers = []
@@ -104,20 +134,28 @@ class Program:
         return type_node, self.name(name), constant, public
 
     def top(self) -> tuple[Node, ...]:
+        if self.scoped_top is not None:
+            return self.scoped_top
         return self.description(self.description(self.final).children[0]).children
 
     def items(self) -> tuple[Node, ...]:
-        return tuple(
-            self.description(node).children[0] for node in self.top()
-            if self.description(node).kind == "item"
-        )
+        result = []
+        for node in self.top():
+            info = self.description(node)
+            if info.kind == "item":
+                result.append(info.children[0])
+            elif info.kind == "package_block":
+                result.extend(self.description(child).children[0] for child in info.children[1:]
+                              if self.description(child).kind == "item")
+        return tuple(result)
 
 
 class Composer(Transformer):
     """Every successful reduction constructs a fresh occurrence node."""
 
-    def __init__(self) -> None:
+    def __init__(self, max_nodes: int = MAX_NODES) -> None:
         super().__init__()
+        self.max_nodes = max_nodes
         self.graph = Graph()
         self.descriptions = {self.graph.root: Description("Root", (), (), 1, 1, located=False)}
         self.by_position: dict[int, Node] = {}
@@ -136,7 +174,7 @@ class Composer(Transformer):
         })
 
     def compose(self, kind: str, children: tuple[Node, ...]) -> Node:
-        if len(self.descriptions) >= MAX_NODES:
+        if len(self.descriptions) >= self.max_nodes:
             raise LanguageError("limit", "Description graph is too large")
         targets = tuple(dict.fromkeys((self.graph.root, *children)))
         node = self.graph.create_node(len(targets))
@@ -182,6 +220,8 @@ def build_description(source: str, *, syntax: bool) -> Program:
                 raise LanguageError("limit", "Too many tokens", token.line, token.column)
             if token.type in ("INTEGER", "DECIMAL") and len(str(token)) > 1024:
                 raise LanguageError("limit", "Numeric literal exceeds 1024 characters", token.line, token.column)
+            if token.type == "STRING":
+                decode_string(str(token), token.line, token.column)
             if str(token) in ("(", "{"):
                 depth += 1
             elif str(token) in (")", "}"):
@@ -219,15 +259,28 @@ def parse(source: str) -> Program:
 
 
 def export_program(program: Program, checker=None) -> dict[str, object]:
+    included, pending = set(), [program.final]
+    while pending:
+        node = pending.pop()
+        if node in included:
+            continue
+        included.add(node)
+        pending.extend(program.graph.get_output(node, slot) for slot in range(program.graph.get_output_count(node)))
+    included_ids = {node.number for node in included}
+    if not program.reachable_only:
+        included = set(program.graph.node_order)
+        included_ids = {node.number for node in included}
     return {
-        "final": program.final.number, "tokens": [node.number for node in program.tokens],
-        "occurrences": list(program.occurrences),
+        "final": program.final.number, "tokens": [node.number for node in program.tokens if node in included],
+        "occurrences": [entry for entry in program.occurrences if entry["node"] in included_ids],
         "nodes": [
             {
                 "id": node.number, "position": position, "kind": info.kind, "token": info.token,
                 "value": list(node.value) if node.value is not None else None,
                 "text": node.value.decode() if node.value is not None else None,
                 "line": info.line, "column": info.column,
+                "file": info.file,
+                "package": info.package,
                 "outputs": [program.graph.get_output(node, slot).number for slot in range(program.graph.get_output_count(node))],
                 "children": [child.number for child in info.children], "childSlots": list(info.slots),
                 "type": str(checker.types[node]) if checker is not None and node in checker.types else None,
@@ -235,6 +288,7 @@ def export_program(program: Program, checker=None) -> dict[str, object]:
                 **(checker.annotations.get(node, {}) if checker is not None else {}),
             }
             for position, node in enumerate(program.graph.node_order)
+            if node in included
             for info in (program.description(node),)
         ],
     }
@@ -248,13 +302,20 @@ def inspect_stage(source: str, *, syntax: bool) -> dict[str, object]:
 
 
 def run_source(
-    source: str, packages: dict[str, str] | None = None, *, check_only: bool = False,
+    source: str, sources: dict[str, str] | None = None, *, check_only: bool = False,
 ) -> dict[str, object]:
     try:
+        if isinstance(source, str) and isinstance(sources, dict) and all(isinstance(value, str) for value in sources.values()):
+            if len(source) + sum(len(value) for value in sources.values()) > MAX_SOURCE * 4:
+                raise LanguageError("limit", "At most 128000 aggregate source characters")
         program = parse(source)
         from .runtime import World
-        return World(program, packages or {}).run(
+        return World(program, sources if sources is not None else {}).run(
             check_only=check_only or any(program.description(item).kind == "check_command" for item in program.items()),
         )
     except RecursionError as error:
         raise LanguageError("limit", "Description or execution nesting is too deep") from error
+    except LanguageError as error:
+        if error.file is None and error.stage in ("syntax", "tokenizer"):
+            error.file = "main.nod"
+        raise

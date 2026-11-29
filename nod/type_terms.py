@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field, replace
 
 
@@ -23,8 +24,14 @@ class DataType:
     term: Static | None = None
     level: int | None = None
     label: str | None = field(default=None, compare=False, hash=False)
+    layout: DataType | None = None
+    erased: bool = False
 
     def __str__(self) -> str:
+        if self.layout is not None:
+            return f"{self.layout}@{replace(self, layout=None, erased=False)}"
+        if self.erased:
+            return f"@@{replace(self, erased=False)}"
         if self.name == "Void":
             return "no-result"
         if self.name == "Function0":
@@ -38,7 +45,7 @@ class DataType:
             return format_static(self.term)
         if self.name == "$generated":
             return self.label or format_static(self.term)
-        return f"{self.package}.{self.name}" if self.package else self.name
+        return f"{self.package}.{self.name}" if self.package and self.package != "main" else self.name
 
 
 def format_static(term: Static) -> str:
@@ -49,6 +56,8 @@ def format_static(term: Static) -> str:
     if term.kind == "type":
         return str(term.value)
     if term.kind == "literal":
+        if isinstance(term.value, str):
+            return json.dumps(term.value, ensure_ascii=False)
         return str(term.value).lower() if isinstance(term.value, bool) else str(term.value)
     if term.kind == "call":
         return f"{format_static(term.children[0])}({', '.join(format_static(arg) for arg in term.children[1:])})"
@@ -63,9 +72,9 @@ def format_static(term: Static) -> str:
             f"{field.value}={format_static(field.children[0])}" for field in term.children
         )
         package, _, name = term.value
-        return f"{package + '.' if package else ''}{name}({fields})"
+        return f"{package + '.' if package and package != 'main' else ''}{name}({fields})"
     if term.kind == "operator":
-        operator = "-" if term.value == "nat-sub" else term.value
+        operator = term.value
         return f"({f' {operator} '.join(format_static(arg) for arg in term.children)})"
     return f"<{term.kind}>"
 
@@ -80,6 +89,8 @@ def replace_static(term: Static, replacements: dict[Static, Static]) -> Static:
 
 
 def replace_type(kind: DataType, replacements: dict[Static, Static]) -> DataType:
+    if kind.layout is not None:
+        kind = replace(kind, layout=replace_type(kind.layout, replacements))
     if kind.domain is not None:
         return replace(
             kind, domain=replace_type(kind.domain, replacements),
@@ -102,6 +113,8 @@ def references(term: Static) -> set[Static]:
 
 
 def type_references(kind: DataType) -> set[Static]:
+    if kind.layout is not None:
+        return type_references(replace(kind, layout=None)) | type_references(kind.layout)
     if kind.domain is not None:
         result = type_references(kind.domain) | type_references(kind.codomain)
         if kind.binder is not None:

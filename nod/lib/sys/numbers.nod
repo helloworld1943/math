@@ -1,0 +1,117 @@
+package sys.numbers {
+
+public Define Nat:Type;
+public class NatZero {}
+public class NatSuccessor { public const @@Nat previous; }
+
+public constructor func NatZero() NatZero@Nat {}
+public constructor func NatSuccessor(@@Nat previous) NatSuccessor@Nat {
+    this.previous=previous;
+}
+
+public class Numbers {}
+
+public static func Numbers.zero() NatZero@Nat { return NatZero(); }
+public static func Numbers.successor(@@Nat n) NatSuccessor@Nat { return NatSuccessor(n); }
+
+public static func Numbers.fromInt(Int n) @@Nat {
+    require(n>=0);
+    @@Nat result=NatZero();
+    while(n>0) { result=NatSuccessor(result); n=n-1; }
+    return result;
+}
+
+public static func Numbers.toInt(@@Nat n) Int {
+    Int result=0;
+    while(true) {
+        match n {
+            case NatZero z { return result; }
+            case NatSuccessor s { result=result+1; n=s.previous; }
+        }
+    }
+    return result;
+}
+
+public static func Numbers.isZero(@@Nat n) Bool {
+    match n {
+        case NatZero z { return true; }
+        case NatSuccessor s { return false; }
+    }
+}
+
+public static func Numbers.add(@@Nat a, @@Nat b) @@Nat {
+    while(true) {
+        match a {
+            case NatZero z { return b; }
+            case NatSuccessor s { b=NatSuccessor(b); a=s.previous; }
+        }
+    }
+    return b;
+}
+
+public static func Numbers.sub(@@Nat a, @@Nat b) @@Nat {
+    while(true) {
+        match b {
+            case NatZero z { return a; }
+            case NatSuccessor s {
+                match a {
+                    case NatZero az { return a; }
+                    case NatSuccessor successor { a=successor.previous; b=s.previous; }
+                }
+            }
+        }
+    }
+    return a;
+}
+
+public static func Numbers.compare(@@Nat a, @@Nat b) Int {
+    while(true) {
+        match a {
+            case NatZero z {
+                match b {
+                    case NatZero bz { return 0; }
+                    case NatSuccessor bs { return -1; }
+                }
+            }
+            case NatSuccessor s {
+                match b {
+                    case NatZero bz { return 1; }
+                    case NatSuccessor bs { a=s.previous; b=bs.previous; }
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+public static func Numbers.equal(@@Nat a, @@Nat b) Bool { return Numbers.compare(a,b)==0; }
+public static func Numbers.lt(@@Nat a, @@Nat b) Bool { return Numbers.compare(a,b)<0; }
+public static func Numbers.le(@@Nat a, @@Nat b) Bool { return Numbers.compare(a,b)<=0; }
+public static func Numbers.gt(@@Nat a, @@Nat b) Bool { return Numbers.compare(a,b)>0; }
+public static func Numbers.ge(@@Nat a, @@Nat b) Bool { return Numbers.compare(a,b)>=0; }
+
+public static func Numbers.mul(@@Nat a, @@Nat b) @@Nat {
+    @@Nat result=NatZero();
+    while(true) {
+        match a {
+            case NatZero z { return result; }
+            case NatSuccessor s { result=Numbers.add(b,result); a=s.previous; }
+        }
+    }
+    return result;
+}
+
+public static func Numbers.div(@@Nat a, @@Nat b) @@Nat {
+    require(!Numbers.isZero(b));
+    @@Nat result=NatZero();
+    while(Numbers.ge(a,b)) { a=Numbers.sub(a,b); result=NatSuccessor(result); }
+    return result;
+}
+
+public static func Numbers.mod(@@Nat a, @@Nat b) @@Nat {
+    require(!Numbers.isZero(b));
+    while(Numbers.ge(a,b)) { a=Numbers.sub(a,b); }
+    return a;
+}
+
+}

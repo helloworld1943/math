@@ -1,0 +1,27 @@
+package main {
+String greeting = "Hello";
+@@String same = greeting;
+String message = greeting + ", Nod!";
+print(message);
+print(greeting == same);
+
+class Text {
+    const String value;
+}
+constructor func Text(String value) Text {
+    this.value = value;
+}
+class Functions {}
+static func Functions.echo(@@String value) String {
+    return value;
+}
+
+Text text = Text("quoted: \"text\"");
+print(Functions.echo(text.value));
+print("Unicode: \u03bb");
+
+String empty;
+print(empty == "");
+print("line one\nline two");
+
+}

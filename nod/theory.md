@@ -5,6 +5,8 @@ as the runtime model. It does not execute their constructors, function bodies,
 printing, assignments, or loops. Invalid proposals publish no partial graphs.
 
 ```text
+package main {
+import sys.numbers;
 class Box:Sort(2) {
     const A:Type;
     value:A;
@@ -12,15 +14,16 @@ class Box:Sort(2) {
 check Box:Sort(2);
 
 class Contracts:Sort(2) {
-    TypeDef Identity:((T:Type)->(x:T)->T);
-    TypeDef Natural:Nat;
+    TypeAlias Identity=((T:Type)->(x:T)->T);
+    TypeAlias Natural=Nat;
 }
 static func Identity Contracts.identity { return x; }
 check Contracts.Identity:Sort(2);
 check Contracts.Natural:Type;
+}
 ```
 
-Class fields and aliases are checked in declaration order. `TypeDef` is a
+Class fields and aliases are checked in declaration order. `TypeAlias` is a
 transparent type definition, not a runtime field, nominal type, or const-storage
 slot. Public/private ownership, stable dependencies, bounded universes, complete
 construction, and function-body obligations are checked before publishing.
@@ -31,7 +34,10 @@ class-defined complete contract H. It is distinct from an ordinary function
 whose first type denotes its return value and whose parameter list is explicit.
 Ordinary interfaces remain non-dependent. There is no anonymous source
 implementation or anonymous top-level checking demo. Complex contract definitions
-belong in TypeDef; formal parameter annotations use simple type names.
+belong in TypeAlias; formal parameter annotations use simple type names or
+explicit `X@Y`/`@@Y` views. Define introduces fresh semantic types, not assumptions.
+Known layout annotations and semantic type annotations are reported separately;
+erasure does not authorize layout projections or reverse narrowing.
 
 ## What the graphs mean
 
@@ -54,16 +60,23 @@ maximum of domain and codomain universes.
 
 ## Source APIs
 
-`run_source(source, check_only=True)` and `POST /api/theory` use
+`run_source(source, sources, check_only=True)` and `POST /api/theory` use
 `World.run(check_only=True)`, the same specification checker as execution.
 A `check` command also makes `run_source(source)` and `POST /api/run` check-only.
-Canonical `Nat`, `Int`, `Bool`, and `Float` are the runtime's native types;
+Canonical `Int`, `Bool`, `Float`, and `String` are the runtime's native types;
+`Nat` requires an exact `import sys.numbers;` and is an ordinary library type;
 unknown names are errors, not new opaque assumptions. Source `axiom`, `def`,
 and anonymous `fun` implementations are not accepted.
 
-`/api/theory` accepts a single source and rejects nonempty package-source maps.
-Successful responses contain `ok`, a `syntax` graph, and a `theory` judgment graph
-with `reports`; they contain no runtime output, variable state, or object table.
+`/api/theory` accepts `{"source": "...", "sources": {"part.nod": "..."}}`.
+All code uses package blocks; library/check-only files need no main. Non-main
+packages merge across files, and all provided files check without execution.
+Successful responses contain `ok`, a `syntax` graph, a `theory` judgment graph
+with `reports`, and checked `packageGraphs`, `fileGraphs`, `initializationOrder`,
+`semanticTypes`, `classes`, and `functions`. Syntax spans the complete source
+set, so every report's source link remains inspectable. Nodes retain filename
+and package provenance and globally fresh IDs. They contain no runtime output,
+variable state, or object table. The legacy `packages` key is rejected.
 The main source API additionally reports `execution: "class specification checking"`,
 zero runtime steps, and the checked judgments as output lines.
 Sources may contain ordinary effectful code: its types and obligations are checked,
@@ -89,4 +102,9 @@ elan run leanprover/lean4:v4.35.0 lean nod/theory_reference.lean
 ```
 
 The [Lean reference](./theory_reference.lean) independently describes named
-classes, Identity, and Any/Exists introductions; it is never called by the playground.
+classes, Identity, Any/Exists introductions, and separate natural-number/Choice
+layouts. These are references for particular rules, not a proof of soundness for
+arbitrary same-package Define constructions. It is never called by the playground.
+Dependent constructor templates and structural abstract method contracts use the
+same checker. Abstract requirements describe capabilities, not stored fields;
+dynamic dispatch is not a formal proof rule or inheritance mechanism.

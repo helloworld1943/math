@@ -1,0 +1,23 @@
+package main {
+import sys.numbers;
+
+const NatZero@Nat zero=NatZero();
+const NatSuccessor@Nat one=NatSuccessor(zero);
+const @@Nat two=Numbers.successor(one);
+const @@sys.numbers.Nat three=sys.numbers.Numbers.fromInt(3);
+print(Numbers.toInt(Numbers.add(two,three)));
+print(Numbers.toInt(Numbers.sub(two,three)));
+print(Numbers.toInt(Numbers.mul(two,three)));
+print(Numbers.toInt(Numbers.div(three,two)));
+print(Numbers.toInt(Numbers.mod(three,two)));
+print(Numbers.equal(two,Numbers.fromInt(2)));
+print(Numbers.lt(two,three));
+
+match three {
+    case sys.numbers.NatZero z { print(0); }
+    case sys.numbers.NatSuccessor s { print(Numbers.toInt(s.previous)); }
+}
+// The original three remains type-only; three.previous would be rejected.
+require(Numbers.ge(three,two));
+
+}

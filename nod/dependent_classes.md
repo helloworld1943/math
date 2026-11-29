@@ -1,263 +1,276 @@
-# Class contracts, const, and constructors
+# Semantic types, layout views, and dependent contracts
 
-Nod separates nominal class specifications, transparent checked type aliases,
-stored values, and explicit implementations. Every function has a class owner.
-Ordinary functions remain non-dependent; a complete dependent implementation
-uses a named class-declared contract, not an anonymous source expression.
-There is no source anonymous-function syntax or native Pi keyword.
+Nod separates a value's **semantic type** from its optional known construction
+class. These are static judgments, not physical Node identities. Syntax nodes
+remain fresh occurrences; the Node foundation is unchanged.
 
-## Structure, aliases, and order
+## Views and construction rules
 
 ```text
-class Box : Sort(2) {
-    const A : Type;
-    TypeDef Value : A;
-    value : Value;
+package numbers {
+    public Define Nat:Type;
+    public class NatZero {}
+    public constructor func NatZero() NatZero@Nat {}
+    public const NatZero@Nat Zero=NatZero();
+    public class NatSuccessor { public const @@Nat currentNat; }
+    public constructor func NatSuccessor(@@Nat n) NatSuccessor@Nat {
+        this.currentNat=n;
+    }
+    public const NatSuccessor@Nat One=NatSuccessor(Zero);
 }
 ```
 
-Fields and aliases can depend only on earlier declarations. `TypeDef` checks
-that its expression is a type and satisfies the containing universe bound.
-It introduces no nominal identity: `Value` unfolds to `A`.
-It is **not storage**: no constructor assignment, initializer entry, default
-value, runtime member, or const-field slot exists for an alias. `const TypeDef`
-is rejected. Exports list `aliases` separately from `fields`; source nodes carry
-`alias`, `definition`, and universe annotations, not const-storage annotations.
+`NatZero@Nat` and `NatSuccessor@Nat` have the **same** semantic type but different
+layouts and payload fields. There is no invented common record layout.
+`X@Y value` requires semantic type Y and class X; `@@Y value` requires only Y.
+An incomplete `X@ value` is rejected. Every view retains a valid semantic type.
+Erasure from `X@Y` to `@@Y` is allowed; narrowing back is not automatic.
+An annotation such as `(value:@@Y)` also erases access to layout fields.
+The checker uses the binding's declared view, never its actual runtime payload,
+to authorize a field projection. Type-only views cannot project fields or aliases.
 
-Within its owner's declarations an alias uses its simple name. Elsewhere its
-type name is qualified, e.g. `Box.Value`. Private aliases are inaccessible
-outside their package and descendants; exported aliases use `public TypeDef`.
-Public definitions and function signatures must not expose private types.
-A public named contract implementation also requires a public contract.
+`Define T:Type;`, `Define P:Prop;`, and `Define T:Sort(n);` introduce fresh
+nominal semantic types with **no initial construction rules**. They do not
+alias another type or assume a proof/value. `Define x:Nat;` and declarations in
+an ordinary data type are unsupported and rejected. Defaults, nil, literals,
+and implicit copies cannot create inhabitants of a declared semantic type.
+A Define is not itself a construction class.
 
-Type dependencies require a const root and const fields throughout any path.
-A const object binding fixes its reference, not all of its fields; unrelated
-fields can remain mutable. Aliases cannot turn a mutable path into a stable one.
+Only the semantic type's **exact declaring package** may register a class
+constructor as an introduction. Importing a public type, or being a descendant
+package, does not grant rule-registration authority. Record constructors cannot
+cast into native `Int`, `Bool`, `Float`, or `String`, or an unrelated nominal
+class/proposition. `numbers.Nat` above represents user-defined numbers; it has
+no native arithmetic operations and is distinct from the shipped `sys.numbers.Nat`.
+In its declaring package an unqualified declared `Nat` denotes that declaration.
+There is no native Nat namespace. For arithmetic import `sys.numbers` and use
+its ordinary Nod `Numbers` helpers; see [library Nat and cases](./nod.md#library-natural-numbers-and-checked-cases).
+General checked `match` temporarily refines a new case binding, not the original
+type-only subject. It rejects proofs and is not an induction principle.
 
-## Universes
+A constructor's result type is mandatory:
+`constructor func X(...) X@Y { ... }`, or a named
+`constructor func X.name(...) X@Y { ... }`. Its actual class must be X; `@@Y`
+and a different claimed layout are rejected. An ordinary nominal record's
+result `X` remains shorthand for its own record view. All constructors of one
+class share **one result-type contract**. Fixed targets compare under semantic
+normalization and transparent aliases; different arguments and implementations
+are allowed, but different semantic targets require separate construction classes.
+Schema-directed result binders compare through their checked field mappings,
+not by zipping parameter lists or comparing source spelling.
+There is at most one unnamed constructor, and it may coexist with named ones.
 
-`Prop` is `Sort(0)`, `Type` is `Sort(1)`, and `Sort(n):Sort(n+1)`.
-An unannotated data class lives in Type. A stored `A:Type` therefore needs
-at least `Sort(2)`. Data-field and alias universes must fit the declared bound.
-Dependent arrows into Prop are impredicative; other arrow universes use the
-maximum of domain and codomain universes.
+Every field must be initialized exactly as required, in declaration order,
+before branching, whole-object escape, or `return this`. Body completion can
+return a completed instance; it never supplies an omitted result type.
+Constructor-controlled classes have no literal/default/nil/implicit-Copy bypass.
+Uncontrolled ordinary records retain managed aliases, defaults, typed nil,
+and shallow Copy. Const fields cannot be mutated through another alias.
 
-`SortU` is only an admissibility marker for a statically established universe,
-not a first-class universe of all universes. Unbounded constructor inputs
-cannot justify a fixed data-class universe. No universe variables are added.
-Evidence specifications may instead target a particular generated proposition.
-
-## Ordinary functions and simple parameters
-
-```text
-class Functions {
-    TypeDef Unary : Int -> Int;
-}
-static func Functions.increment(Int x) Int { return x+1; }
-static func Functions.apply(Unary operation, Int x) Int {
-    return operation(x);
-}
-```
-
-Formal parameter annotations must be simple or qualified names, native scalar
-types, or numeric `Sort(n)`. Inline arrows, applications, and complex annotated
-types are rejected; declare a `TypeDef` for those contracts. Colon bindings with
-simple annotations remain accepted. Parameters may be named or unnamed.
-
-Ordinary `func Owner.name(params) ReturnType` has the conventional declared
-return type and non-dependent interface. A static function has no receiver;
-an instance method has `this`. Value-producing ordinary functions declare
-their result type. Omitting it declares a procedure with no useful return:
-`static func Functions.show(Int n){print(n);}`. There is no source `Void`
-type, and a procedure cannot return a useful value.
-Ordinary function results follow the parameter list; result-first declarations
-are not accepted. Interfaces cannot depend on another
-parameter or receiver, even through aliases or reducible type functions.
-
-## Constructor-controlled creation
+## Transparent aliases and universes
 
 ```text
-class Cell { const Int value; }
-constructor func Cell(Int n) Cell { this.value=n; }
-constructor func Cell.special() Cell { this.value=9; }
-Cell c=Cell(5);
-Cell d=Cell.special();
-```
-
-There is at most one explicitly declared unnamed constructor, called `Cell(...)`.
-The declaration is `constructor func Cell(params) Cell` for an unnamed
-constructor or `constructor func Cell.name(params) Cell` for a named one.
-The owner is a simple or fully qualified class path, and the result type is
-mandatory. Neither `func Cell constructor(...)` nor the intermediate
-`constructor func Cell name(...)` spelling is accepted.
-It may coexist with named constructors. Constructors belong to their class's
-package. Every stored field must be initialized, in declaration order, before
-branching, reading unfinished fields, aliasing/passing the whole object, or
-returning it. Finishing the body implicitly returns the completed object;
-`return this` is also accepted. Const fields are initialized only once.
-
-When constructors exist, literals, omitted/default construction, nil creation,
-and implicit Copy cannot bypass them. The existing scalar and ordinary-object
-default/typed-nil rules remain for uncontrolled data classes. Prop never admits
-nil/default/literal proof creation or unrestricted proof-data extraction.
-
-Constructor schema inference is deliberately different from ordinary parameters:
-
-```text
-class Any : Sort(2) {
-    const A : Type;
-    TypeDef B : A -> Prop;
-    const b : B;
+package main {
+import sys.numbers;
+class Box:Sort(2) {
+    const @@Type a;
+    TypeAlias Value=a;
+    const @@Value value;
 }
-constructor func Any(A a, B b) Prop {
-    this.A=a;
-    this.b=b;
+constructor func Box(@@Type a,@@Value value) Box@Box {
+    this.a=a;
+    this.value=value;
+}
+const Box@Box box=Box(Nat,Numbers.fromInt(3));
+box.Value another=Numbers.fromInt(4);
 }
 ```
 
-Here `A a` means that `a` has the **declared field type**, Type, not the
-unknown value of field A. The checker maps schema A to parameter a. Parameter
-`B b` uses the alias specialized by that earlier mapping. Reversed dependencies
-are rejected. Unnamed field-name parameters remain supported where consistent
-with these rules. Alias B is not a field: `this.B=...` is forbidden.
-A constructor's mandatory result type names its own target type, or `Prop`
-(equivalently numeric `Sort(0)`) for proposition generation. Finishing a
-constructor body may implicitly return complete `this`; this does not make
-the declared result type optional.
+`TypeAlias B = a -> Prop;` is the canonical spelling. The former `TypeDef`
+source spelling is rejected, not translated. Aliases have no nominal identity
+and **no storage**: no constructor assignment, record initializer, default,
+const-field slot, or runtime member exists for an alias. `const TypeAlias` and
+assignment-shaped alias definitions are rejected.
 
-## Proposition generation and evidence
+Class and local aliases depend only on earlier declarations. Package aliases
+are also supported, with cycle checking. Private aliases remain private even
+when their transparent bodies use public types. Public aliases, public fields,
+and public signatures must not hide private type/alias/dependent-field sources
+by normalization. A specialized instance alias requires a const owner and
+stable const fields throughout its dependency path. A const binding fixes the
+object reference, not unrelated mutable fields.
+
+`Prop=Sort(0)`, `Type=Sort(1)`, and `Sort(n):Sort(n+1)`.
+An unannotated record class lives in Type. Storing a type in Type therefore
+requires a class in at least Sort(2). Data layouts cannot exceed the universe
+of the semantic type they introduce. Impredicative arrows into Prop have
+universe zero; other arrows use the maximum domain/codomain universe.
+`SortU` remains a bounded-checking marker, not a first-class universe of all
+universes. A Define cannot claim SortU.
+
+Recursive data payloads such as `@@numbers.Nat previous` are supported with
+explicit initialization, not implicit cycles or default inhabitants.
+Recursive proof/evidence introduction payloads are conservatively rejected:
+general positivity, induction, eliminators, and recursive proof totality
+are not implemented.
+
+## Generated statements and opaque evidence
 
 ```text
-class Truth : Prop {}
-constructor func Truth() Truth {}
-class Functions {}
-static func Functions.always(Nat n) Prop { return Truth; }
-
-const Prop P=Any(Nat,Functions.always);
-class Evidence : P {
-    TypeDef H : ((x:P.A)->P.b(x));
-    const h : H;
+package logic {
+    import sys.numbers;
+    public Define Truth:Prop;
+    public class TruthBuilder {}
+    public constructor func TruthBuilder() TruthBuilder@Truth {}
+    public class Functions {}
+    public static func Functions.always(Nat n) Prop { return Truth; }
+    public class AnyBuilder:Sort(2) {
+        public const @@Type a;
+        public TypeAlias B=a->Prop;
+        public const @@B b;
+    }
+    public constructor func AnyBuilder(@@Type a,@@B b) AnyBuilder@Prop {
+        this.a=a;
+        this.b=b;
+    }
+    public const AnyBuilder@Prop P=AnyBuilder(Nat,Functions.always);
+    public class Evidence {
+        public TypeAlias H=((x:P.a)->P.b(x));
+        const @@H h;
+    }
+    public constructor func Evidence(@@H h) Evidence@P { this.h=h; }
+    public static func H Evidence.prove { return TruthBuilder(); }
+    public const Evidence@P proof=Evidence(Evidence.prove);
 }
-constructor func Evidence(H h) P { this.h=h; }
-static func H Evidence.prove { return Truth(); }
-P proof=Evidence(Evidence.prove);
 ```
 
-The preceding Any schema and this block form a complete example. `Any(...)`
-returns a proposition description, not evidence and not an Any object.
-Its metadata stores A and b, never B. Read `P.b(x)`, not `P.B(x)`.
-`P.B` is available only as a specialized type alias (for example, the type
-of a predicate variable, or `check P.B:Type`); it is not a callable runtime value.
-`Evidence:P` targets that particular proposition instead of creating a new
-nominal proposition. Its constructor returns P after checking h against H.
-The result may be written `P` or the builder alias `Evidence`, which denotes
-the same target. Writing the schema name `Any` instead would change the
-meaning and is rejected. A data schema generator must explicitly return
-`Prop`, not its owner class.
-Synthetic generated propositions do not overwrite the source schema's universe.
+`AnyBuilder@Prop` produces an immutable semantic proposition P, **not a proof
+of P** and not an ordinary AnyBuilder record inhabitant. P itself has semantic
+type Prop and known metadata layout AnyBuilder. Its const public metadata
+supports `P.a`, `P.b(x)`, and the specialized **type alias** `P.B`. B is not a
+stored/callable predicate; call b instead. Erasing P to `@@Prop` removes those
+projection rights. Generated fields require statically established information;
+unresolved runtime inputs and type-level effects are explicitly unsupported.
+Equivalent named predicates may describe equal propositions without physical
+Node reuse.
 
-The schema's stored fields must all be const. Generated metadata requires stable,
-statically established information, not symbolic runtime inputs or effects.
-Descriptions from different constructors or alpha/beta/delta-equivalent named
-predicates can be semantically equal without sharing Node identity or a mandatory
-interned representation. Arbitrary proof instances retain runtime identity.
+`Evidence@P` introduces an opaque proof of that particular proposition after
+checking its fields against H. The rule must be in the generator's declaring
+package. Proof payloads remain opaque even if fields or aliases are public;
+neither a known proof layout nor type-only erasure permits unrestricted
+proof-data extraction. A generated proposition with a false predicate can be
+declared without evidence, but cannot gain evidence from nil, defaults,
+wrong functions, or a proof for a different witness.
 
-## Named complete-contract implementations
-
-`static func H Owner.name { ... }` has **no parenthesized parameter list**.
-H must be a class TypeDef of a complete function type, and every arrow domain
-must have a distinct named binder. Those binders supply parameters and dependent
-codomains. The body is checked against the specialized final result.
-This narrow extension does not relax ordinary function interfaces.
-Qualified aliases may name a visible contract from another owner, including
-an imported public contract. Its binders are rebound in the implementation scope.
-Unbound schema fields require explicit capture binders rather than implicit receivers.
-
-For nonconstant universal evidence:
+For genuinely dependent existential evidence, use a known-layout witness domain:
 
 ```text
-class Packed { const p:Prop; const h:p; }
-constructor func Packed(p,h) Packed { this.p=p; this.h=h; }
-class Proofs { TypeDef H:((x:Packed)->x.p); }
-static func H Proofs.prove { return x.h; }
-```
-
-Constant Truth evidence fails this contract: `x.p` is not necessarily Truth.
-Predicates can use `static func Functions.project(Packed x) Prop{return x.p;}`.
-Any and Exists can both take `Packed` and `Functions.project`. For Exists the
-evidence specification stores a witness followed by its matching proof:
-
-```text
-const Prop Some=Exists(Packed,Functions.project);
-class SomeEvidence:Some {
-    const witness:Some.A;
-    TypeDef H:Some.b(witness);
-    const h:H;
+package main {
+class Packed { const @@Prop p; const @@p h; }
+constructor func Packed(p,h) Packed@Packed { this.p=p;this.h=h; }
+static func Functions.project(Packed@Packed x) Prop { return x.p; }
+const ExistsBuilder@Prop Some=ExistsBuilder(Packed@Packed,Functions.project);
+class SomeEvidence {
+    const Some.a witness;
+    TypeAlias H=Some.b(witness);
+    const @@H h;
 }
-constructor func SomeEvidence(Some.A witness, H h) Some {
+constructor func SomeEvidence(Some.a witness,@@H h) SomeEvidence@Some {
     this.witness=witness;
     this.h=h;
 }
+}
 ```
 
-The witness is explicitly typed using the ordinary type-first convention:
-`Some.A witness` (or colon-style `witness:Some.A`). There is no mixed
-name-first `witness Some.A` form. Its name and checked field type associate
-it with the schema's witness field, so the later alias H specializes
-`Some.b(witness)` using that actual argument. A proof for a different witness
-is rejected; constant predicates do not stand in for this dependent check.
-
-`Exists` uses the same A/B/b schema and constructor pattern as Any.
-Wrong proofs for the chosen witness are rejected. No eliminators or proof-data
-extraction operations are introduced.
-
-### Class-based dependent identity
-
-Captures are explicit contract binders and stable partial applications:
+## A proposition-parameterized introduction
 
 ```text
-class Identity:Sort(2) {
-    const A:Type;
-    TypeDef Apply:A->A;
-    TypeDef I:((T:Type)->(x:T)->T);
-    const apply:Apply;
+package logic {
+class AnyEvidence {
+    const AnyBuilder@Prop p;
+    TypeAlias H=((x:p.a)->p.b(x));
+    const @@H h;
 }
-static func I Identity.identity { return x; }
-constructor func Identity(A a) Identity {
-    this.A=a;
-    this.apply=Identity.identity(a);
+constructor func AnyEvidence(AnyBuilder@Prop p,@@H h) AnyEvidence@p {
+    this.p=p;
+    this.h=h;
 }
-const Identity natural=Identity(Nat);
-const Identity boolean=Identity(Bool);
-print(natural.apply(5));
-print(boolean.apply(true));
+}
 ```
 
-Named contract partial application specializes dependent codomains, preserving
-explicit captures. Stable function values can be stored and called; this does
-not add anonymous implementations. Pure type-producing implementations require
-a single return expression and reduce statically.
+This fragment uses the AnyBuilder generator above. The complete executable
+[any_evidence_example.nod](./any_evidence_example.nod) supplies its generator,
+two distinct propositions, and named complete-contract proof implementations.
+Its output is `<proof AnyBuilder(a=Int, b=truth)>` followed by
+`<proof AnyBuilder(a=Bool, b=another)>`.
 
-## Proof totality and formal checks
+Constructor parameters are checked and bound **before** elaborating the result.
+The `p` field mapping specializes H, including when p's parameter annotation is
+an explicit layout pair. The required order is p before h, both in the signature
+and field initialization. Calls substitute the actual proposition into the
+signature and runtime object's semantic type while retaining AnyEvidence layout.
+Only an established, immutable, known generator layout can supply this result
+parameter. A broad Prop/Sort parameter, mutable metadata, an arbitrary record
+cast, or an unstable runtime proposition cannot do so. Rule-registration
+authority belongs to the **generator schema's package**, not the package of a
+local alias for P. Proof opacity, constructor completeness, and total,
+acyclic, effect-free proof checks continue to apply.
 
-Proof-producing implementations cannot recurse, loop, print, mutate runtime
-state, read unstable globals/paths, or use unchecked partial numeric operations.
-Constructor field initialization is the permitted mutation. Unknown callbacks
-cannot determine proofs unless their checked type is itself proof-producing.
-Resource-budget exhaustion is an explicit error, never evidence.
+`AnyEvidence@p` and an alternative constructor returning `AnyEvidence@q`
+share a contract when p/q map to the same checked schema field. Extra irrelevant
+parameters do not change it. A class cannot mix fixed P1/P2 result contracts
+when those propositions differ. `classes[].resultContract` reports the common
+**semantic** result template; `functions[].returns` retains its actual layout.
+This exception is constructor/schema-directed; ordinary function interfaces
+remain non-dependent.
 
-`check Box:Sort(2);` and `check Identity.I:Sort(2);` check named declarations
-with the runtime specification checker, without executing source effects.
-The theory endpoint displays verified Annotation links to actual Sort/type nodes
-and transparent alias definitions. Anonymous top-level checking demonstrations
-are rejected. Source `axiom`, `def`, and `fun` declarations are not accepted;
-unknown scalar names are errors, not assumptions.
+ExistsBuilder has the same a/B/b schema pattern as AnyBuilder.
+`Some.a` above includes Packed's known layout. Replacing the domain with
+`@@Packed` makes `x.p` inaccessible; runtime payloads never restore that knowledge.
+The later H is specialized with the actual earlier witness. A constant Truth
+proof is not a substitute for an arbitrary witness's proposition.
+If exporting a named witness-dependent alias/constructor, declare its signature
+dependencies public too; proof projections are still opaque.
 
-Examples: [dependent_example.nod](./dependent_example.nod),
-[proposition_example.nod](./proposition_example.nod), and
+These are **declared introduction/formation rules**, not proven mathematical
+theorems or a claim of soundness for arbitrary Define rules. The independent
+[Lean reference](./theory_reference.lean) models particular natural-number
+layouts and Choice/Any/Exists introductions; Nod does not invoke Lean.
+
+## Named functions, totality, and checks
+
+Every function has a class owner. Ordinary `static func Owner.name(params) T`
+and instance functions have non-dependent interfaces. Formal type annotations
+are simple/qualified types, numeric Sorts, or explicit layout/type-only views;
+use TypeAlias for complex arrow contracts. Ordinary functions may omit a
+result for a procedure, but constructors may not. There is no source Void,
+anonymous `fun`, `axiom`, `def`, native Pi syntax, or scalar-proof fallback.
+
+`static func H Owner.prove { ... }` implements a class TypeAlias containing
+the **complete** function contract, with distinct named binders on every arrow.
+Those binders provide parameters; no parenthesized parameter list is repeated.
+Named partial applications retain explicit captures and specialize dependent
+codomains. Pure type-producing named functions require a single return.
+Function views can safely forget result layouts and narrow a caller's allowed
+input domain, but cannot promise to accept type-only inputs when the implementation
+requires a specific layout. Ordinary methods remain nominal-record methods;
+use class-owned static functions with explicit refined parameters for semantic
+construction layouts whose semantic type differs from the class.
+
+Proof-producing implementations and their scalar helpers are audited for
+recursion, loops, printing, unstable state, mutation, partial arithmetic,
+and callbacks. Unknown scalar callbacks cannot determine proofs. Initialization
+of the current constructor's fields is the only permitted construction mutation.
+Budget exhaustion is an error, never evidence.
+
+`check T;`, `check value;`, and named alias checks use the same checker without
+executing source effects. Source nodes retain `semanticType`, `layout`, and
+`typeOnly` annotations. API `variableViews` describes declared static views;
+object-table `semanticType`/`layout` describes actual runtime payloads, with
+opaque proofs' fields omitted. `semanticTypes` lists owned registered builders.
+Generated statements separately report their schema layout and evidence rules.
+
+Complete examples: [layout_example.nod](./layout_example.nod),
+[proposition_example.nod](./proposition_example.nod),
+[dependent_example.nod](./dependent_example.nod), and
 [theory_example.nod](./theory_example.nod).
-The independent [Lean reference](./theory_reference.lean) is not executed by Nod.
-
-```sh
-.venv/bin/python -m unittest nod.test_generated_propositions nod.test_dependent_classes nod.test_language nod.test_objects nod.test_checking nod.test_stages nod.test_server
-```

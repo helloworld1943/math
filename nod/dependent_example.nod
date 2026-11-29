@@ -1,5 +1,6 @@
-
-public class Functions{public TypeDef Unary:Int->Int;}
+package main {
+import sys.numbers;
+public class Functions{public TypeAlias Unary = Int->Int;}
 // A class may carry a type, followed by values that depend on it.
 // Type means Sort(1); this data class lives one universe higher.
 class Box : Sort(2) {
@@ -16,10 +17,10 @@ constructor func Box.make(BoxInput input) Box {
     this.value = input.value;
 }
 
-const BoxInput numberInput = BoxInput{A:Nat, value:5};
+const BoxInput numberInput = BoxInput{A:Nat, value:Numbers.fromInt(5)};
 const Box numbers = Box.make(numberInput);
-numbers.value = 6; // A stays fixed; this field may change within that type.
-print(numbers.value);
+numbers.value = Numbers.fromInt(6); // A stays fixed; layout may change.
+print(Numbers.toInt(numbers.value));
 
 const BoxInput flagInput = BoxInput{A:Bool, value:true};
 const Box flags = Box.make(flagInput);
@@ -41,16 +42,16 @@ constructor func Truth.intro() Truth {}
 
 class Any : Prop {
     const A : SortU;
-    TypeDef B : A -> Prop;
+    TypeAlias B = A -> Prop;
     const b : B;
-    TypeDef H : ((x : A) -> b(x));
+    TypeAlias H = ((x : A) -> b(x));
     const h : H;
 }
 class AnyInput : Sort(2) {
     const A : Type;
-    TypeDef B : A -> Prop;
+    TypeAlias B = A -> Prop;
     const b : B;
-    TypeDef H : ((x : A) -> b(x));
+    TypeAlias H = ((x : A) -> b(x));
     const h : H;
 }
 
@@ -76,7 +77,7 @@ class Config {
     const Nat length;
     Int spare;
 }
-Config config = Config{length:3};
+Config config = Config{length:NatSuccessor(NatSuccessor(NatSuccessor(NatZero())))};
 Config alias = config;
 alias.spare = 9;
 print(config.spare);
@@ -85,8 +86,8 @@ print(config.spare);
 // A reusable dependent function is a field of a constructed class.
 class Identity : Sort(2) {
     const A : Type;
-    TypeDef Apply : A -> A;
-    TypeDef I : ((T:Type) -> (x:T) -> T);
+    TypeAlias Apply = A -> A;
+    TypeAlias I = ((T:Type) -> (x:T) -> T);
     const apply : Apply;
 }
 static func I Identity.identity { return x; }
@@ -95,4 +96,6 @@ constructor func Identity(A a) Identity {
     this.apply = Identity.identity(a);
 }
 const Identity identity = Identity(Nat);
-print(identity.apply(5));
+print(Numbers.toInt(identity.apply(Numbers.fromInt(5))));
+
+}

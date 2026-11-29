@@ -19,10 +19,17 @@ ASSETS = {
     "/": ("playground.html", "text/html; charset=utf-8"),
     "/playground.html": ("playground.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/project.js": ("project.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/example.nod": ("example.nod", "text/plain; charset=utf-8"),
     "/dependent_example.nod": ("dependent_example.nod", "text/plain; charset=utf-8"),
     "/proposition_example.nod": ("proposition_example.nod", "text/plain; charset=utf-8"),
+    "/layout_example.nod": ("layout_example.nod", "text/plain; charset=utf-8"),
+    "/nat_example.nod": ("nat_example.nod", "text/plain; charset=utf-8"),
+    "/string_example.nod": ("string_example.nod", "text/plain; charset=utf-8"),
+    "/any_evidence_example.nod": ("any_evidence_example.nod", "text/plain; charset=utf-8"),
+    "/abstract_example.nod": ("abstract_example.nod", "text/plain; charset=utf-8"),
+    "/package_dependency_example.json": ("package_dependency_example.json", "application/json"),
     "/tokenizer.html": ("tokenizer.html", "text/html; charset=utf-8"),
     "/grammar.html": ("grammar.html", "text/html; charset=utf-8"),
     "/stage.js": ("stage.js", "text/javascript; charset=utf-8"),
@@ -96,23 +103,24 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
-            if not isinstance(payload, dict) or "source" not in payload or set(payload) - {"source", "packages"} or not isinstance(payload["source"], str):
-                raise LanguageError("input", "Provide source text and optional package sources")
-            packages = payload.get("packages", {})
-            if not isinstance(packages, dict) or any(
-                not isinstance(name, str) or not isinstance(source, str) for name, source in packages.items()
+            if not isinstance(payload, dict) or "source" not in payload or set(payload) - {"source", "sources"} or not isinstance(payload["source"], str):
+                raise LanguageError("input", "Provide source text and optional filename-keyed sources")
+            sources = payload.get("sources", {})
+            if not isinstance(sources, dict) or any(
+                not isinstance(name, str) or not isinstance(source, str) for name, source in sources.items()
             ):
-                raise LanguageError("input", "packages must map package names to source text")
+                raise LanguageError("input", "sources must map filenames to source text")
             if self.path == "/api/run":
-                result = run_source(payload["source"], packages)
+                result = run_source(payload["source"], sources)
             elif self.path == "/api/theory":
-                if packages:
-                    raise LanguageError("input", "Formal checking accepts a single source, not package sources")
-                checked = run_source(payload["source"], check_only=True)
-                result = {"syntax": {key: checked[key] for key in ("final", "tokens", "occurrences", "nodes")},
-                          "theory": checked["theory"]}
+                checked = run_source(payload["source"], sources, check_only=True)
+                result = {"syntax": checked["sourceGraph"],
+                          "theory": checked["theory"], "packageGraphs": checked["packageGraphs"],
+                          "fileGraphs": checked["fileGraphs"], "initializationOrder": checked["initializationOrder"],
+                          "semanticTypes": checked["semanticTypes"], "functions": checked["functions"],
+                          "classes": checked["classes"]}
             else:
-                if packages:
+                if sources:
                     raise LanguageError("input", "Stage inspection accepts a single source")
                 result = inspect_stage(payload["source"], syntax=self.path == "/api/parse")
         except (json.JSONDecodeError, UnicodeDecodeError) as error:

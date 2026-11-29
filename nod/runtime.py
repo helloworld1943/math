@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from node import Node
-from .language import LanguageError, MAX_SOURCE, MAX_STEPS, Program, export_program, parse
+from .language import Composer, LanguageError, MAX_NODES, MAX_SOURCE, MAX_STEPS, MAX_STRING, Program, export_program, parse
 from .type_terms import DataType, Static, format_static, references, replace_static, replace_type, type_references
+from . import standard
 
 
-BUILTINS = frozenset({"Nat", "Int", "Bool", "Float"})
-NUMBERS = frozenset({"Nat", "Int", "Float"})
+BUILTINS = frozenset({"Int", "Bool", "Float", "String"})
+NUMBERS = frozenset({"Int", "Float"})
 TYPE_NAMES = BUILTINS | {"Type", "Prop", "SortU"}
 
 
@@ -24,6 +26,7 @@ class Module:
     types: dict[Node, DataType] = field(default_factory=dict)
     bindings: dict[Node, Node] = field(default_factory=dict)
     annotations: dict[Node, dict[str, object]] = field(default_factory=dict)
+    files: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -50,6 +53,9 @@ class ClassSpec(Declaration):
     resolved: bool = False
     resolving: bool = False
     synthetic: bool = False
+    abstract: bool = False
+    requirements: dict[str, Function] = field(default_factory=dict)
+    result_contract: DataType | None = None
 
 
 @dataclass
@@ -69,13 +75,15 @@ class Function(Declaration):
     generator: bool = False
     schema_parameters: set[Static] = field(default_factory=set)
     contract: bool = False
+    required: bool = False
+    schema_bindings: dict[Static, Static] = field(default_factory=dict)
 
     def call_name(self) -> str:
         name = self.name
         owner = self.receiver or self.constructor or self.owner
         if owner is not None:
             name = owner.name + ("." + name if name else "")
-        return (self.module.package + "." if self.module.package else "") + name
+        return (self.module.package + "." if self.module.package and self.module.package != "main" else "") + name
 
     def signature(self) -> DataType:
         result = self.type
@@ -110,7 +118,7 @@ class FunctionValue:
     bound: tuple[Value, ...] = ()
 
 
-Value = int | bool | float | Instance | DataType | FunctionValue | None
+Value = int | bool | float | str | Instance | DataType | FunctionValue | None
 
 
 @dataclass(frozen=True)
@@ -134,15 +142,63 @@ class World:
         if not isinstance(sources, dict) or any(
             not isinstance(key, str) or not isinstance(value, str) for key, value in sources.items()
         ):
-            raise LanguageError("input", "packages must map package names to source strings")
+            raise LanguageError("input", "sources must map filenames to source strings")
         if len(sources) > 32 or sum(len(source) for source in sources.values()) > MAX_SOURCE * 4:
-            raise LanguageError("limit", "At most 32 package sources and 128000 package characters")
+            raise LanguageError("limit", "At most 32 additional sources and 128000 source characters")
+        if any(not key or len(key) > 255 or key != key.strip() or "\\" in key or ":" in key
+               or any(ord(character) < 32 or ord(character) == 127 for character in key)
+               or any(part in ("", ".", "..") for part in key.split("/")) or key == "main.nod"
+               for key in sources):
+            raise LanguageError("input", "Source filenames must be safe relative paths other than reserved main.nod")
         self.modules: dict[str, Module] = {}
-        self.entry = self.add_module(entry)
-        for expected, source in sources.items():
-            module = self.add_module(parse(source))
-            if module.package != expected:
-                raise LanguageError("package", f"Source '{expected}' must declare package {expected}")
+        self.composer = Composer(MAX_NODES * (len(sources) + 2))
+        self.file_programs: dict[str, Program] = {}
+        self.main_blocks: list[tuple[str, Node]] = []
+        self.entry = self.add_source(entry, "main.nod")
+        for filename in sorted(sources):
+            try:
+                program = parse(sources[filename])
+            except LanguageError as error:
+                error.file = filename
+                raise
+            self.add_source(program, filename)
+        pending = list(self.modules.values())
+        for module in pending:
+            for package in sorted(module.imports):
+                if package not in self.modules:
+                    source = standard.source(package)
+                    if source is not None:
+                        program = parse(source)
+                        blocks = program.top()
+                        if (len(blocks) != 1 or program.description(blocks[0]).kind != "package_block"
+                                or program.path(program.description(blocks[0]).children[0]) != package):
+                            raise LanguageError("package", f"Standard source must declare exact package '{package}'")
+                        if f"{package}.nod" in self.file_programs:
+                            raise LanguageError("input", f"Filename '{package}.nod' is reserved for the imported standard source")
+                        self.add_source(program, f"{package}.nod", trusted=True)
+                        pending.append(self.modules[package])
+        if "main" in self.modules:
+            self.entry = self.modules["main"]
+        if self.entry is None and self.modules:
+            self.entry = next(iter(self.modules.values()))
+        if self.entry is None:
+            self.entry = self.add_module(Program(self.composer.graph.commit(), self.composer.graph.root,
+                                                self.composer.descriptions, (), scoped_top=()), "main")
+        for module in self.modules.values():
+            final = self.composer.compose("Package", module.program.top())
+            module.program = replace(module.program, final=final)
+        final = self.composer.compose("Sources", tuple(program.final for program in self.file_programs.values()))
+        snapshot = self.composer.graph.commit()
+        self.program = Program(snapshot, final, self.composer.descriptions,
+                               tuple(node for program in self.file_programs.values() for node in program.tokens),
+                               tuple(entry for program in self.file_programs.values() for entry in program.occurrences),
+                               reachable_only=True)
+        for module in self.modules.values():
+            module.program = replace(module.program, graph=snapshot, descriptions=self.composer.descriptions)
+        for filename, program in self.file_programs.items():
+            self.file_programs[filename] = replace(program, graph=snapshot, descriptions=self.composer.descriptions)
+        self.initialization_order: list[tuple[Module, Declaration]] = []
+        self.execution_order: list[dict[str, object]] = []
         self.classes: dict[DataType, ClassSpec] = {}
         self.functions: list[Function] = []
         self.methods: dict[tuple[DataType, str], Function] = {}
@@ -151,6 +207,7 @@ class World:
         self.access: dict[tuple[str, Node], Access] = {}
         self.calls: dict[tuple[str, Node], Function | str] = {}
         self.literals: dict[tuple[str, Node], ClassSpec] = {}
+        self.cases: dict[tuple[str, Node], ClassSpec] = {}
         self.literal_defaults: dict[tuple[str, Node], dict[str, DataType]] = {}
         self.globals: dict[tuple[str, str], Value] = {}
         self.nil_objects: dict[DataType, Instance] = {}
@@ -160,6 +217,7 @@ class World:
         self.static_values: dict[Static, Static] = {}
         self.symbol_types: dict[Static, DataType] = {}
         self.type_values: dict[tuple[str, Node], DataType] = {}
+        self.type_access: dict[tuple[str, Node], Declaration] = {}
         self.function_values: dict[tuple[str, Node], Function] = {}
         self.static_functions: dict[Static, Function] = {}
         self.active_constructor: Function | None = None
@@ -168,6 +226,8 @@ class World:
         self.type_steps = 0
         self.proof_functions: dict[tuple[str, Node], Function] = {}
         self.resolving_variables: set[tuple[str, Node]] = set()
+        self.variable_type_stack: list[Declaration] = []
+        self.static_stack: list[Declaration] = []
         self.interface_reads: list[set[Static]] = []
         self.runtime_bindings: list[dict[Static, Value]] = [{}]
         self.propositions: dict[DataType, Proposition] = {}
@@ -178,20 +238,85 @@ class World:
         self.steps = 0
         self.depth = 0
 
-    def add_module(self, program: Program) -> Module:
-        package, imports = "", set()
+    def add_source(self, program: Program, filename: str, *, trusted=False) -> Module | None:
+        mapping = {program.graph.root: self.composer.graph.root}
+        for original in program.graph.node_order:
+            if original is program.graph.root:
+                continue
+            count = program.graph.get_output_count(original)
+            node = self.composer.graph.create_node(count, value=original.value)
+            for slot in range(count):
+                self.composer.graph.edit_link(node, slot, mapping[program.graph.get_output(original, slot)])
+            info = program.description(original)
+            self.composer.descriptions[node] = replace(
+                info, children=tuple(mapping[child] for child in info.children), file=filename,
+            )
+            mapping[original] = node
+        token_numbers = {node.number: mapping[node] for node in program.tokens}
+        program = Program(
+            self.composer.graph.commit(), mapping[program.final], self.composer.descriptions,
+            tuple(mapping[node] for node in program.tokens),
+            tuple({**entry, "node": token_numbers[entry["node"]].number,
+                   "file": filename} for entry in program.occurrences),
+            reachable_only=True,
+        )
+        self.file_programs[filename] = program
+        blocks = [node for node in program.top() if program.description(node).kind == "package_block"]
+        packages = [program.path(program.description(block).children[0]) for block in blocks]
+        current, ordinal, depth = None, 0, 0
+        for token in program.tokens:
+            if current is None:
+                current = packages[ordinal]
+                ordinal += 1
+            self.composer.descriptions[token] = replace(program.description(token), package=current)
+            spelling = program.text(token)
+            if spelling == "{":
+                depth += 1
+            elif spelling == "}":
+                depth -= 1
+                if depth == 0:
+                    current = None
+        result = None
+        for block in blocks:
+            path, *children = program.description(block).children
+            package = program.path(path)
+            pending = [block]
+            while pending:
+                node = pending.pop()
+                info = program.description(node)
+                self.composer.descriptions[node] = replace(info, package=package)
+                pending.extend(info.children)
+            if package == "main" and not trusted:
+                self.main_blocks.append((filename, block))
+            module = self.add_module(replace(program, final=block, scoped_top=tuple(children)), package, trusted=trusted)
+            result = result or module
+        return result
+
+    def add_module(self, program: Program, package: str = "", *, trusted=False) -> Module:
+        imports = set()
         for node in program.top():
             info = program.description(node)
-            if info.kind == "package_decl":
-                package = program.path(info.children[0])
-            elif info.kind == "import_decl":
+            if info.kind == "import_decl":
                 name = program.path(info.children[0])
                 if name in imports:
                     raise program.fail("package", node, f"Duplicate import '{name}'")
                 imports.add(name)
+        if standard.protected(package) and not trusted:
+            raise program.fail("package", program.final, f"Protected standard package '{package}' cannot be supplied by user source")
+        filename = program.description(program.final).file
         if package in self.modules:
-            raise LanguageError("package", f"Duplicate package '{package}'")
+            module = self.modules[package]
+            module.imports.update(imports)
+            module.program = replace(module.program, scoped_top=module.program.top() + program.top(),
+                                     tokens=tuple(dict.fromkeys(module.program.tokens + program.tokens)),
+                                     occurrences=tuple({entry["node"]: entry for entry in
+                                                        module.program.occurrences + program.occurrences}.values()))
+            if filename not in module.files:
+                module.files.append(filename)
+            return module
         module = Module(package, program, imports)
+        if filename is not None:
+            module.files.append(filename)
         self.modules[package] = module
         return module
 
@@ -241,8 +366,11 @@ class World:
             return declaration.type
         key = declaration.module.package, declaration.node
         if key in self.resolving_variables:
-            raise self.fail(declaration.module, declaration.node, "Cyclic dependency in a variable's declared type")
+            raise self.fail(declaration.module, declaration.node,
+                            "Cyclic dependency in a variable's declared type: " +
+                            self.declaration_cycle(self.variable_type_stack, declaration))
         self.resolving_variables.add(key)
+        self.variable_type_stack.append(declaration)
         try:
             declaration.type = self.type_of(
                 declaration.module, declaration.module.program.description(declaration.node).children[0],
@@ -251,6 +379,14 @@ class World:
             return declaration.type
         finally:
             self.resolving_variables.remove(key)
+            self.variable_type_stack.pop()
+
+    def declaration_cycle(self, stack: list[Declaration], repeated: Declaration) -> str:
+        start = next((index for index, declaration in enumerate(stack) if declaration is repeated), 0)
+        return " -> ".join(
+            f"{declaration.module.package}.{declaration.name} ({declaration.module.program.description(declaration.node).file})"
+            for declaration in [*stack[start:], repeated]
+        )
 
     def static_declaration(self, declaration: Declaration) -> None:
         """Resolve a const type description privately, never execute runtime code."""
@@ -258,10 +394,31 @@ class World:
         symbol = self.symbol(declaration.module, declaration.node, declaration.name)
         if symbol in self.static_values:
             return
+        if declaration.kind == "alias":
+            if key in self.static_initializing:
+                raise self.fail(declaration.module, declaration.node, "Cyclic TypeAlias declaration: " +
+                                self.declaration_cycle(self.static_stack, declaration))
+            self.static_initializing.add(key)
+            self.static_stack.append(declaration)
+            try:
+                definition = declaration.module.program.description(declaration.node).children[1]
+                value = self.elaborate_type(declaration.module, definition, [])
+                level = self.universe_of(declaration.module, definition, value)
+                declaration.type = DataType("Sort", level=level)
+                self.symbol_types[symbol] = declaration.type
+                self.static_values[symbol] = Static("type", value)
+                if declaration.public:
+                    self.check_public_source(declaration.module, definition)
+                    self.check_public_type(declaration.module, definition, value)
+            finally:
+                self.static_initializing.remove(key)
+                self.static_stack.pop()
+            return
         if key not in self.const_nodes:
             raise self.fail(declaration.module, declaration.node, "A proposition/type used in a declaration must be const")
         if key in self.static_initializing:
-            raise self.fail(declaration.module, declaration.node, "Cyclic construction of a type/proposition description")
+            raise self.fail(declaration.module, declaration.node, "Cyclic construction of a type/proposition description: " +
+                            self.declaration_cycle(self.static_stack, declaration))
         declared = self.variable_type(declaration)
         if declared.name not in ("Sort", "SortU"):
             return
@@ -269,11 +426,13 @@ class World:
         if len(args) != 3:
             raise self.fail(declaration.module, declaration.node, "A type/proposition declaration requires an initializer")
         self.static_initializing.add(key)
+        self.static_stack.append(declaration)
         try:
             self.expression(declaration.module, args[2], [], declared)
             self.static_values[symbol] = self.static_value(declaration.module, args[2], [])
         finally:
             self.static_initializing.remove(key)
+            self.static_stack.pop()
 
     def record_interface_read(self, term: Static) -> None:
         for collector in self.interface_reads:
@@ -320,6 +479,22 @@ class World:
         if name == "Type":
             return DataType("Sort", level=1)
         return None
+
+    def sort_level(self, module: Module, node: Node, token: Node) -> int:
+        raw = module.program.text(token)
+        if len(raw) > 256:
+            raise self.fail(module, node, "Sort level is too large")
+        return int(raw)
+
+    def semantic(self, kind: DataType) -> DataType:
+        return replace(kind, layout=None, erased=False)
+
+    def layout_class(self, kind: DataType) -> ClassSpec | None:
+        if kind.erased:
+            return None
+        layout = kind.layout or self.semantic(kind)
+        spec = self.classes.get(layout)
+        return spec if spec is not None and spec.kind != "semantic type" and not spec.synthetic else None
 
     def declaration_node(self, module: Module, node: Node) -> tuple[Node, bool]:
         constant = False
@@ -385,7 +560,6 @@ class World:
             values = [child.value for child in children]
             operations = {
                 "+": lambda: values[0] + values[1], "-": lambda: values[0] - values[1],
-                "nat-sub": lambda: max(0, values[0] - values[1]),
                 "*": lambda: values[0] * values[1], "!": lambda: not values[0],
                 "neg": lambda: -values[0], "pos": lambda: +values[0],
             }
@@ -393,11 +567,18 @@ class World:
                 result = operations[term.value]()
                 if isinstance(result, int) and result.bit_length() > 100_000:
                     raise self.fail(module, node, "Type-level integer resource budget exceeded")
+                if isinstance(result, str) and len(result) > MAX_STRING:
+                    raise self.fail(module, node, f"Type-level String exceeds {MAX_STRING} characters")
                 return Static("literal", result)
         return Static(term.kind, term.value, children)
 
     def normalize_type(self, module: Module, node: Node, kind: DataType) -> DataType:
         self.type_tick(module, node)
+        if kind.name in BUILTINS and not kind.nominal and not kind.package and kind.layout is None:
+            return self.semantic(kind)
+        if kind.layout is not None or kind.erased:
+            normalized = self.normalize_type(module, node, self.semantic(kind))
+            return replace(normalized, layout=kind.layout, erased=kind.erased)
         if kind.domain is not None:
             return DataType(
                 "Pi", domain=self.normalize_type(module, node, kind.domain),
@@ -414,6 +595,16 @@ class World:
 
     def same_type(self, module: Module, node: Node, actual: DataType, expected: DataType) -> bool:
         actual, expected = self.normalize_type(module, node, actual), self.normalize_type(module, node, expected)
+        if actual.layout == self.semantic(actual):
+            actual = replace(actual, layout=None)
+        if expected.layout == self.semantic(expected):
+            expected = replace(expected, layout=None)
+        if not actual.nominal and actual.name not in ("$type",) and actual.layout is None:
+            actual = replace(actual, erased=False)
+        if not expected.nominal and expected.name not in ("$type",) and expected.layout is None:
+            expected = replace(expected, erased=False)
+        if actual.layout != expected.layout or actual.erased != expected.erased:
+            return False
         if actual == expected:
             return True
         if actual.name == "$type" and expected.name == "$type" and actual.term == expected.term:
@@ -453,12 +644,73 @@ class World:
 
     def fits(self, module: Module, node: Node, actual: DataType, expected: DataType) -> bool:
         actual, expected = self.normalize_type(module, node, actual), self.normalize_type(module, node, expected)
+        contract = self.classes.get(self.semantic(expected))
+        if contract is not None and contract.abstract:
+            implementation = self.layout_class(actual) or self.classes.get(self.semantic(actual))
+            if implementation is None or actual.name in ("Sort", "SortU") or self.proof_type(module, node, actual):
+                raise self.fail(module, node, f"Abstract contract {contract.type} requires an ordinary object")
+            if implementation.synthetic:
+                if not contract.requirements and implementation.kind == "semantic type":
+                    return True
+                raise self.fail(module, node, f"Missing known instance methods for {contract.type}")
+            if (contract.requirements and not implementation.abstract
+                    and self.semantic(actual) != implementation.type):
+                raise self.fail(module, node, "Structural methods require the concrete class's own semantic type, not a construction-layout cast")
+            pair = implementation.type, contract.type
+            active = getattr(self, "structural_pairs", set())
+            if pair in active:
+                return True
+            self.structural_pairs = active | {pair}
+            try:
+                for name, required in contract.requirements.items():
+                    method = (implementation.requirements.get(name) if implementation.abstract
+                              else self.methods.get((implementation.type, name)))
+                    if method is None or not self.visible(module, method):
+                        raise self.fail(module, node, f"Missing accessible method '{name}' for {contract.type}")
+                    if required.public and not method.public:
+                        raise self.fail(module, node, f"Missing public method '{name}' for {contract.type}")
+                    self.resolve_signature(method)
+                    try:
+                        compatible = self.fits(module, node, method.signature(), required.signature())
+                    except LanguageError as error:
+                        raise self.fail(module, node, f"Incompatible method '{name}' for {contract.type}: {error.message}") from error
+                    if not compatible:
+                        raise self.fail(module, node, f"Incompatible method '{name}' for {contract.type}")
+                return True
+            finally:
+                self.structural_pairs = active
+        if expected.erased:
+            if actual.domain is not None and expected.domain is not None:
+                return self.fits(module, node, self.semantic(actual), self.semantic(expected))
+            return self.same_type(module, node, self.semantic(actual), self.semantic(expected))
+        if expected.layout is not None:
+            actual_layout = self.layout_class(actual)
+            return (
+                actual_layout is not None and actual_layout.type == expected.layout
+                and self.same_type(module, node, self.semantic(actual), self.semantic(expected))
+            )
+        expected_layout = self.layout_class(expected)
+        if expected_layout is not None:
+            actual_layout = self.layout_class(actual)
+            return (
+                actual_layout is not None and actual_layout.type == expected_layout.type
+                and self.same_type(module, node, self.semantic(actual), self.semantic(expected))
+            )
         if expected.name == "SortU" and actual.name in ("Sort", "SortU"):
             return True
-        return self.same_type(module, node, actual, expected)
+        if actual.domain is not None and expected.domain is not None:
+            if not self.fits(module, node, expected.domain, actual.domain):
+                return False
+            substitutions = {expected.binder: actual.binder} if (
+                actual.binder is not None and expected.binder is not None
+            ) else {}
+            return self.fits(module, node, actual.codomain, replace_type(expected.codomain, substitutions))
+        if actual.name == expected.name == "Function0":
+            return self.fits(module, node, actual.codomain, expected.codomain)
+        return self.same_type(module, node, self.semantic(actual), self.semantic(expected))
 
     def universe_of(self, module: Module, node: Node, kind: DataType) -> int | None:
-        kind = self.normalize_type(module, node, kind)
+        kind = self.semantic(self.normalize_type(module, node, kind))
         if kind.name == "Sort":
             return kind.level + 1
         if kind.name == "SortU":
@@ -476,7 +728,7 @@ class World:
         raise self.fail(module, node, f"Not a valid type: {kind}")
 
     def proof_type(self, module: Module, node: Node, kind: DataType) -> bool:
-        kind = self.normalize_type(module, node, kind)
+        kind = self.semantic(self.normalize_type(module, node, kind))
         if kind.domain is not None or kind.name == "Function0":
             return self.proof_type(module, node, kind.codomain)
         return (kind.nominal and self.classes[kind].level == 0) or (kind.name == "$type" and kind.level == 0)
@@ -485,16 +737,53 @@ class World:
         p = module.program
         node = p.type_node(node)
         args, kind = p.description(node).children, p.description(node).kind
+        if kind in ("layout_type", "erased_type"):
+            semantic = self.elaborate_type(module, args[-1], scopes)
+            if kind == "erased_type":
+                return self.normalize_type(module, node, replace(self.semantic(semantic), erased=True))
+            semantic_class = self.classes.get(self.semantic(semantic))
+            if semantic_class is not None and semantic_class.abstract:
+                raise self.fail(module, node, "Abstract method contracts use plain or @@ views, not @ layout claims")
+            if semantic.layout is not None or semantic.erased:
+                raise self.fail(module, node, "A layout pair requires one semantic type, not nested @ views")
+            left = p.type_node(args[0])
+            spelling = self.path_expression(module, left)
+            spec = self.resolve(module, spelling, left) if spelling is not None else None
+            if not isinstance(spec, ClassSpec) or spec.synthetic or spec.abstract:
+                raise self.fail(module, node, "The left side of @ must name a construction class")
+            self.resolve_class(spec)
+            return replace(semantic, layout=spec.type)
         if kind in ("sort", "sort_type"):
-            raw = p.text(args[0])
-            if len(raw) > 256:
-                raise self.fail(module, node, "Sort level is too large")
-            return DataType("Sort", level=int(raw))
+            return DataType("Sort", level=self.sort_level(module, node, args[0]))
         if kind in ("variable", "named_type"):
             name = p.path(args[0])
-            native = self.native_type(name)
+            native = None if name in module.declarations else self.native_type(name)
             if native is not None:
                 return native
+            if "." in name and any(name.split(".")[0] in scope for scope in scopes):
+                prefix, alias_name = name.rsplit(".", 1)
+                view = self.path_type(module, prefix, node, scopes)
+                spec = self.layout_class(view)
+                if spec is not None and alias_name in spec.aliases:
+                    if not spec.public and not descendant(module.package, spec.module.package):
+                        raise self.fail(module, node, f"Private layout '{spec.type}'")
+                    if self.proof_type(module, node, view):
+                        raise self.fail(module, node, "Proof layout aliases are opaque")
+                    definition, public, _ = spec.aliases[alias_name]
+                    if not public and not descendant(module.package, spec.module.package):
+                        raise self.fail(module, node, f"Private TypeAlias '{name}'")
+                    owner = self.static_path(module, prefix, node, scopes)
+                    normalized = self.normalize_static(module, node, owner)
+                    if normalized.kind == "type" and normalized.value.name == "$generated":
+                        replacements = {
+                            spec.symbols[field]: value
+                            for field, value in self.propositions[normalized.value].fields
+                        }
+                    else:
+                        replacements = {
+                            symbol: Static("field", field, (owner,)) for field, symbol in spec.symbols.items()
+                        }
+                    return self.normalize_type(module, node, replace_type(definition, replacements))
             if not any(name.split(".")[0] in scope for scope in scopes):
                 alias = self.alias_type(module, name, node)
                 if alias is not None:
@@ -506,8 +795,14 @@ class World:
                 except LanguageError:
                     pass
                 if isinstance(declaration, ClassSpec):
+                    self.type_access[module.package, node] = declaration
                     self.resolve_class(declaration)
                     return declaration.target or declaration.type
+                if declaration is not None and declaration.kind == "alias":
+                    self.static_declaration(declaration)
+                    return self.type_values[module.package, node] if (module.package, node) in self.type_values else self.normalize_static(
+                        module, node, self.symbol(declaration.module, declaration.node, declaration.name),
+                    ).value
         if kind == "arrow_type":
             domain_node, _, result_node = args
             left = p.type_node(domain_node)
@@ -543,6 +838,8 @@ class World:
         args, kind = p.description(node).children, p.description(node).kind
         if kind in ("integer", "boolean"):
             return Static("literal", int(p.text(args[0])) if kind == "integer" else p.text(args[0]) == "true")
+        if kind == "string":
+            return Static("literal", p.string(args[0]))
         if (module.package, node) in self.type_values:
             return Static("type", self.type_values[module.package, node])
         if (module.package, node) in self.generated_calls:
@@ -551,7 +848,7 @@ class World:
             return self.function_symbol(self.function_values[module.package, node])
         if kind in ("variable", "named_type"):
             name = p.path(args[0])
-            native = self.native_type(name)
+            native = None if name in module.declarations else self.native_type(name)
             if native is not None:
                 return Static("type", native)
             metadata = self.proposition_projection(module, node, scopes)
@@ -588,7 +885,9 @@ class World:
                 else:
                     raise self.fail(module, node, f"Unknown static name '{name}'")
             for field_name in suffix:
-                class_spec = self.classes.get(value_type)
+                class_spec = self.layout_class(value_type)
+                if class_spec is None and value_type.erased:
+                    raise self.fail(module, node, "A type-only view has no accessible layout dependencies")
                 if class_spec is None or field_name not in class_spec.const_fields:
                     raise self.fail(module, node, f"Type dependency field '{field_name}' must be const through every alias")
                 value_type = self.field_type(module, value_type, field_name, node, result)
@@ -601,7 +900,8 @@ class World:
             owner = self.static_value(module, args[0], scopes)
             owner_type = self.expression(module, args[0], scopes)
             name = p.name(args[1])
-            if name not in self.classes[owner_type].const_fields:
+            spec = self.layout_class(owner_type)
+            if spec is None or name not in spec.const_fields:
                 raise self.fail(module, node, f"Type dependency field '{name}' must be const")
             return Static("field", name, (owner,))
         if kind == "call":
@@ -639,9 +939,9 @@ class World:
                 children = (self.static_value(module, args[1], scopes),)
             else:
                 children = (self.static_value(module, args[0], scopes), self.static_value(module, args[2], scopes))
-                if operator == "-" and module.types.get(node) == DataType("Nat"):
-                    operator = "nat-sub"
             return Static("operator", operator, children)
+        if kind == "annotation":
+            return self.static_value(module, args[0], scopes)
         if kind == "class_literal":
             class_spec = self.literals[module.package, node]
             fields = [Static("identity", (module.package, node))]
@@ -658,7 +958,7 @@ class World:
         p = module.program
         _, node = p.expression_layers(node)
         args, kind = p.description(node).children, p.description(node).kind
-        if kind in ("integer", "boolean") or (module.package, node) in self.type_values:
+        if kind in ("integer", "boolean", "string") or (module.package, node) in self.type_values:
             return True
         if (module.package, node) in self.function_values:
             return True
@@ -682,7 +982,7 @@ class World:
                 owner = Static("ref", (key[0], key[1], access.name))
                 for name in access.fields:
                     kind = self.normalize_type(module, node, kind)
-                    class_spec = self.classes.get(kind)
+                    class_spec = self.layout_class(kind)
                     if class_spec is None or name not in class_spec.const_fields:
                         return False
                     kind = self.field_type(module, kind, name, node, owner)
@@ -722,12 +1022,16 @@ class World:
             return self.can_capture_static(module, args[1], scopes)
         if kind == "binary":
             return self.can_capture_static(module, args[0], scopes) and self.can_capture_static(module, args[2], scopes)
+        if kind == "annotation":
+            return self.can_capture_static(module, args[0], scopes)
         return False
 
     def records(self, module: Module):
         for node in module.program.items():
             public = module.program.description(node).kind == "public_item"
             if public:
+                node = module.program.description(node).children[0]
+            if module.program.description(node).kind == "statement":
                 node = module.program.description(node).children[0]
             yield node, public
 
@@ -746,7 +1050,7 @@ class World:
         else:
             owner_name, name = spelling.rsplit(".", 1)
         owner = self.resolve(module, owner_name, path_node)
-        if not isinstance(owner, ClassSpec) or owner.module is not module:
+        if not isinstance(owner, ClassSpec) or owner.synthetic or owner.module is not module:
             label = "Constructors" if function.kind == "constructor" else "Functions/methods"
             raise self.fail(module, path_node, f"{label} must be declared in the class's package")
         return owner, name
@@ -754,10 +1058,13 @@ class World:
     def initialize_definitions(self) -> list[Module]:
         for module in self.modules.values():
             for package in module.imports:
+                source = next(node for node in module.program.top()
+                              if module.program.description(node).kind == "import_decl"
+                              and module.program.path(module.program.description(node).children[0]) == package)
                 if package not in self.modules:
-                    raise LanguageError("package", f"{module.package}: missing exact import '{package}'")
+                    raise module.program.fail("package", source, f"{module.package}: missing exact import '{package}'")
                 if package == module.package:
-                    raise LanguageError("package", "A package cannot import itself")
+                    raise module.program.fail("package", source, "A package cannot import itself")
             for node, public in self.records(module):
                 info = module.program.description(node)
                 static = info.kind == "static_function"
@@ -765,9 +1072,23 @@ class World:
                     module.annotations[node] = {"static": True}
                     node = info.children[0]
                     info = module.program.description(node)
-                if info.kind == "class_decl":
+                if info.kind == "define_decl":
+                    name = module.program.name(info.children[0])
+                    universe = self.type_of(module, info.children[1])
+                    if universe.name != "Sort" or universe.layout is not None or universe.erased:
+                        raise self.fail(module, node, "Define only introduces fresh types in Type, Prop, or Sort(n); it never assumes a value")
+                    value = ClassSpec(name, module, node, public, "semantic type",
+                                      DataType(name, module.package, True), level=universe.level,
+                                      resolved=True, synthetic=True)
+                elif info.kind == "type_alias":
+                    name = module.program.name(info.children[0])
+                    value = Declaration(name, module, node, public, "alias")
+                    self.const_nodes.add((module.package, node))
+                    self.alias_nodes.add((module.package, node))
+                elif info.kind in ("class_decl", "abstract_class"):
                     name = module.program.name(info.children[0])
                     value = ClassSpec(name, module, node, public, "class", DataType(name, module.package, True))
+                    value.abstract = info.kind == "abstract_class"
                     for child in info.children[1:]:
                         annotation = module.program.description(child)
                         if annotation.kind == "class_sort_name":
@@ -779,7 +1100,7 @@ class World:
                                     raise self.fail(module, child, "A class sort must be Type, Prop, Sort(n), or a generated proposition")
                                 value.target_source = annotation.children[0]
                         elif annotation.kind == "class_sort_level":
-                            value.level = int(module.program.text(annotation.children[0]))
+                            value.level = self.sort_level(module, child, annotation.children[0])
                 elif info.kind in ("function", "contract_function", "procedure", "constructor"):
                     if info.kind in ("function", "procedure"):
                         name = module.program.path(info.children[0])
@@ -809,7 +1130,8 @@ class World:
                         self.const_nodes.add((module.package, node))
                     name = module.program.name(statement.children[1])
                     value = Declaration(name, module, node, public, "variable")
-                if name in module.declarations or name in TYPE_NAMES or name == "this":
+                native_definition = info.kind == "define_decl" and module.package not in ("", "main") and name in BUILTINS
+                if name in module.declarations or name in TYPE_NAMES and not native_definition or name == "this":
                     raise self.fail(module, node, f"Duplicate or reserved declaration '{name}'")
                 module.declarations[name] = value
                 if isinstance(value, ClassSpec):
@@ -819,6 +1141,8 @@ class World:
         for function in self.functions:
             owner, function.name = self.function_owner(function)
             if function.kind != "constructor":
+                if owner.abstract and not function.static:
+                    raise self.fail(function.module, function.node, "Abstract classes declare required signatures, not instance implementations")
                 key = owner.type, function.name
                 members = self.class_functions if function.static else self.methods
                 if key in members:
@@ -830,6 +1154,8 @@ class World:
                     function.receiver = owner
                 continue
             function.constructor = owner
+            if owner.abstract:
+                raise self.fail(function.module, function.node, "An abstract class cannot have constructors")
             key = owner.type, function.name
             if key in self.constructor_functions:
                 label = f"constructor '{function.name}'" if function.name else f"unnamed constructor for '{owner.type}'"
@@ -840,20 +1166,28 @@ class World:
             self.resolve_class(class_spec)
         for module in self.modules.values():
             for declaration in module.declarations.values():
+                if declaration.kind == "alias":
+                    self.static_declaration(declaration)
                 if declaration.kind == "variable":
                     self.variable_type(declaration)
+                    if declaration.public:
+                        self.check_public_source(module, module.program.description(declaration.node).children[0])
+                        self.check_public_type(module, declaration.node, declaration.type)
         for function in self.functions:
             self.resolve_signature(function)
-        order, active, done = [], set(), set()
+        self.validate_result_contracts()
+        order, active, done = [], [], set()
         def visit(module):
             if module.package in active:
-                raise LanguageError("package", f"Cyclic package dependency at '{module.package}'")
+                cycle = active[active.index(module.package):] + [module.package]
+                raise LanguageError("package", "Cyclic package dependency: " + " -> ".join(
+                    f"{package} ({', '.join(self.modules[package].files)})" for package in cycle))
             if module.package in done:
                 return
-            active.add(module.package)
+            active.append(module.package)
             for dependency in sorted(module.imports | set(self.parents(module)) & self.modules.keys()):
                 visit(self.modules[dependency])
-            active.remove(module.package)
+            active.pop()
             done.add(module.package)
             order.append(module)
         for module in self.modules.values():
@@ -872,6 +1206,7 @@ class World:
             if class_spec.target_source is not None:
                 spelling = class_spec.module.program.path(class_spec.target_source)
                 target = self.resolve(class_spec.module, spelling, class_spec.target_source)
+                self.type_access[class_spec.module.package, class_spec.node] = target
                 if target.kind != "variable":
                     raise self.fail(class_spec.module, class_spec.target_source, "Evidence target must name a particular generated proposition")
                 self.static_declaration(target)
@@ -888,17 +1223,70 @@ class World:
             scope = {}
             for field_node in class_spec.module.program.description(class_spec.node).children[1:]:
                 field_info = class_spec.module.program.description(field_node)
+                if class_spec.abstract:
+                    member = field_node
+                    while class_spec.module.program.description(member).kind in (
+                        "abstract_member", "public_required_method", "public_abstract_alias",
+                    ):
+                        member = class_spec.module.program.description(member).children[0]
+                    member_info = class_spec.module.program.description(member)
+                    public = field_info.kind in ("public_required_method", "public_abstract_alias")
+                    if field_info.kind == "abstract_member":
+                        public = class_spec.module.program.description(field_info.children[0]).kind in (
+                            "public_required_method", "public_abstract_alias",
+                        )
+                    if member_info.kind in ("required_method", "required_procedure"):
+                        name_node, params, *result = member_info.children
+                        name = class_spec.module.program.name(name_node)
+                        if name in class_spec.requirements or name in class_spec.aliases:
+                            raise self.fail(class_spec.module, member, f"Duplicate abstract member '{name}'")
+                        parameters = []
+                        parameter_names = {"this", *TYPE_NAMES}
+                        for index, parameter in enumerate(class_spec.module.program.description(params).children):
+                            type_node, parameter_name, _, _ = class_spec.module.program.binding(parameter)
+                            parameter_name = parameter_name or f"$arg{index}"
+                            if parameter_name in parameter_names:
+                                raise self.fail(class_spec.module, parameter, f"Duplicate or reserved parameter '{parameter_name}'")
+                            parameter_names.add(parameter_name)
+                            simple = class_spec.module.program.type_node(type_node)
+                            if class_spec.module.program.description(simple).kind not in (
+                                "variable", "named_type", "layout_type", "erased_type", "sort", "sort_type",
+                            ):
+                                raise self.fail(class_spec.module, parameter, "Required method parameters use simple types or TypeAlias")
+                            declared = self.interface_type(class_spec.module, type_node, scope, set())
+                            parameters.append((parameter_name, declared, parameter))
+                        returns = self.interface_type(class_spec.module, result[0], scope, set()) if result else DataType("Void")
+                        requirement = Function(name, class_spec.module, member, public, "required method",
+                                               returns, parameters=tuple(parameters), receiver=class_spec, required=True,
+                                               symbols=tuple(self.symbol(class_spec.module, param, name)
+                                                             for name, _, param in parameters))
+                        class_spec.requirements[name] = requirement
+                        self.methods[class_spec.type, name] = requirement
+                        self.functions.append(requirement)
+                        if public:
+                            for parameter in class_spec.module.program.description(params).children:
+                                self.check_public_source(class_spec.module,
+                                                         class_spec.module.program.binding(parameter)[0], class_spec)
+                            if result:
+                                self.check_public_source(class_spec.module, result[0], class_spec)
+                            for kind in (returns, *(kind for _, kind, _ in parameters)):
+                                self.check_public_type(class_spec.module, member, kind)
+                        continue
+                    if member_info.kind != "type_alias":
+                        raise self.fail(class_spec.module, member, "Abstract classes only declare TypeAlias and required methods")
+                    field_node = member
+                    field_info = replace(member_info, kind="public_type_alias" if public else "type_alias")
                 if field_info.kind.startswith("class_sort"):
                     continue
                 unwrapped = field_node
                 while class_spec.module.program.description(unwrapped).kind in ("const_field", "public_const_field"):
                     unwrapped = class_spec.module.program.description(unwrapped).children[0]
                 if unwrapped is not field_node and class_spec.module.program.description(unwrapped).kind in ("type_alias", "public_type_alias"):
-                    raise self.fail(class_spec.module, field_node, "TypeDef is a checked alias, not const field storage")
+                    raise self.fail(class_spec.module, field_node, "TypeAlias is a checked alias, not const field storage")
                 if field_info.kind in ("type_alias", "public_type_alias"):
                     name_node, type_node = field_info.children
                     name = class_spec.module.program.name(name_node)
-                    if name in class_spec.fields or name in class_spec.aliases or name in TYPE_NAMES or name == "this":
+                    if name in class_spec.fields or name in class_spec.aliases or name in class_spec.requirements or name in TYPE_NAMES or name == "this":
                         raise self.fail(class_spec.module, field_node, f"Duplicate or reserved alias '{name}'")
                     declared = self.elaborate_type(class_spec.module, type_node, [scope])
                     level = self.universe_of(class_spec.module, field_node, declared)
@@ -906,6 +1294,7 @@ class World:
                         raise self.fail(class_spec.module, field_node, "Alias type exceeds the class universe")
                     public = field_info.kind == "public_type_alias"
                     if public:
+                        self.check_public_source(class_spec.module, type_node, class_spec)
                         self.check_public_type(class_spec.module, field_node, declared)
                     class_spec.aliases[name] = declared, public, field_node
                     symbol = self.symbol(class_spec.module, field_node, name)
@@ -922,6 +1311,9 @@ class World:
                 if name in class_spec.fields or name in class_spec.aliases:
                     raise self.fail(class_spec.module, field_node, f"Duplicate field '{name}'")
                 declared = self.elaborate_type(class_spec.module, field_type, [scope])
+                if public:
+                    self.check_public_source(class_spec.module, field_type, class_spec)
+                    self.check_public_type(class_spec.module, field_node, declared)
                 if class_spec.target is not None and self.contains_type(class_spec.module, field_node, declared, class_spec.target):
                     raise self.fail(class_spec.module, field_node, "Recursive evidence specifications need explicit positivity rules and are not supported")
                 dependencies = type_references(declared)
@@ -942,6 +1334,14 @@ class World:
             class_spec.resolving = False
 
     def alias_type(self, module: Module, spelling: str, node: Node) -> DataType | None:
+        try:
+            direct = self.resolve(module, spelling, node)
+        except LanguageError:
+            direct = None
+        if direct is not None and direct.kind == "alias":
+            self.type_access[module.package, node] = direct
+            self.static_declaration(direct)
+            return self.static_values[self.symbol(direct.module, direct.node, direct.name)].value
         if "." not in spelling:
             return None
         owner_name, name = spelling.rsplit(".", 1)
@@ -950,6 +1350,10 @@ class World:
         except LanguageError:
             return None
         if owner.kind == "variable" and self.variable_type(owner).name == "Sort":
+            self.type_access[module.package, node] = owner
+            view = self.variable_type(owner)
+            if view.erased or view.layout is None:
+                raise self.fail(module, node, "A type-only view has no proposition layout aliases")
             self.static_declaration(owner)
             term = self.normalize_static(module, node, self.symbol(owner.module, owner.node, owner.name))
             if term.kind != "type" or term.value.name != "$generated":
@@ -960,8 +1364,26 @@ class World:
                 return None
             kind, public, _ = schema.aliases[name]
             if not public and not descendant(module.package, schema.module.package):
-                raise self.fail(module, node, f"Private TypeDef '{spelling}'")
+                raise self.fail(module, node, f"Private TypeAlias '{spelling}'")
             replacements = {schema.symbols[field]: value for field, value in proposition.fields}
+            return self.normalize_type(module, node, replace_type(kind, replacements))
+        if owner.kind == "variable":
+            self.type_access[module.package, node] = owner
+            view = self.variable_type(owner)
+            spec = self.layout_class(view)
+            if spec is None or name not in spec.aliases:
+                return None
+            if not spec.public and not descendant(module.package, spec.module.package):
+                raise self.fail(module, node, f"Private layout '{spec.type}'")
+            if self.proof_type(module, node, view):
+                raise self.fail(module, node, "Proof layout aliases are opaque")
+            if (owner.module.package, owner.node) not in self.const_nodes:
+                raise self.fail(module, node, "A specialized layout alias requires a const owner")
+            kind, public, _ = spec.aliases[name]
+            if not public and not descendant(module.package, spec.module.package):
+                raise self.fail(module, node, f"Private TypeAlias '{spelling}'")
+            reference = self.symbol(owner.module, owner.node, owner.name)
+            replacements = {symbol: Static("field", field, (reference,)) for field, symbol in spec.symbols.items()}
             return self.normalize_type(module, node, replace_type(kind, replacements))
         if not isinstance(owner, ClassSpec):
             return None
@@ -970,7 +1392,8 @@ class World:
             return None
         kind, public, _ = owner.aliases[name]
         if not public and not descendant(module.package, owner.module.package):
-            raise self.fail(module, node, f"Private TypeDef '{spelling}'")
+            raise self.fail(module, node, f"Private TypeAlias '{spelling}'")
+        self.type_access[module.package, node] = owner
         return kind
 
     def resolve_contract(self, function: Function) -> None:
@@ -982,10 +1405,10 @@ class World:
             raise self.fail(module, function.node, f"Duplicate member '{function.name}'")
         spelling = self.path_expression(module, p.type_node(contract_node))
         if spelling is None:
-            raise self.fail(module, contract_node, "Named contracts require a class TypeDef name")
+            raise self.fail(module, contract_node, "Named contracts require a class TypeAlias name")
         if "." not in spelling:
             if spelling not in owner.aliases:
-                raise self.fail(module, contract_node, "Named contracts require a class TypeDef")
+                raise self.fail(module, contract_node, "Named contracts require a class TypeAlias")
             contract, public, _ = owner.aliases[spelling]
         else:
             contract = self.alias_type(module, spelling, contract_node)
@@ -1002,7 +1425,7 @@ class World:
         if contract is None or contract.domain is None:
             raise self.fail(module, contract_node, "A named contract must define a complete arrow type")
         if function.public and not public:
-            raise self.fail(module, contract_node, "A public function cannot expose a private TypeDef")
+            raise self.fail(module, contract_node, "A public function cannot expose a private TypeAlias")
         if function.receiver is not None:
             raise self.fail(module, contract_node, "Named contracts must be static; capture stable paths explicitly")
         free_schema_symbols = set().union(*(set(class_spec.symbols.values()) for class_spec in self.classes.values()))
@@ -1059,15 +1482,113 @@ class World:
                 name, params, result, body = info.children
             if info.kind == "constructor":
                 self.resolve_class(function.constructor)
-                explicit = self.type_of(module, result)
-                function.generator = explicit == DataType("Sort", level=0)
+                parameter_fields = {}
+                pending = [body]
+                while pending:
+                    candidate = pending.pop()
+                    candidate_info = p.description(candidate)
+                    if candidate_info.kind == "assignment":
+                        destination = self.path_expression(module, candidate_info.children[0])
+                        value_name = self.path_expression(module, candidate_info.children[1])
+                        if destination is not None and destination.startswith("this.") and value_name is not None and "." not in value_name:
+                            field_name = destination[5:]
+                            if field_name in function.constructor.fields:
+                                parameter_fields.setdefault(value_name, set()).add(field_name)
+                    pending.extend(candidate_info.children)
+                result_scope, result_fields = {}, {}
+                result_seen = {"this", *TYPE_NAMES}
+                for index, parameter in enumerate(p.description(params).children):
+                    type_node, parameter_name, constant, _ = p.binding(parameter)
+                    simple = p.type_node(type_node)
+                    if p.description(simple).kind not in (
+                        "variable", "named_type", "sort", "sort_type", "layout_type", "erased_type",
+                    ):
+                        raise self.fail(module, parameter, "Formal parameter types must be simple names; use TypeAlias for complex contracts")
+                    erased = p.description(simple).kind == "erased_type"
+                    if erased:
+                        simple = p.type_node(p.description(simple).children[0])
+                    spelling = self.path_expression(module, simple)
+                    template = (function.constructor.fields.get(spelling)
+                                or function.constructor.aliases.get(spelling))
+                    parameter_name = parameter_name or (spelling if spelling in function.constructor.fields else f"$arg{index}")
+                    if parameter_name in result_seen:
+                        raise self.fail(module, parameter, f"Duplicate or reserved parameter '{parameter_name}'")
+                    result_seen.add(parameter_name)
+                    if template is not None:
+                        declared = replace_type(template[0], result_fields)
+                        if erased:
+                            declared = replace(self.semantic(declared), erased=True)
+                        if type_references(declared) & set(function.constructor.symbols.values()):
+                            raise self.fail(module, parameter, "Inferred constructor parameters must follow their field dependency order")
+                    else:
+                        declared = self.interface_type(module, type_node, result_scope, set())
+                    symbol = self.symbol(module, parameter, parameter_name)
+                    self.symbol_types[symbol] = declared
+                    result_scope[parameter_name] = declared, parameter
+                    if constant or declared.name in ("Sort", "SortU"):
+                        self.const_nodes.add((module.package, parameter))
+                    schema_field = self.schema_field(function.constructor, module, parameter, declared,
+                                                     parameter_name, result_fields,
+                                                     next(iter(parameter_fields[parameter_name]))
+                                                     if len(parameter_fields.get(parameter_name, ())) == 1 else spelling)
+                    if schema_field is not None:
+                        result_fields[function.constructor.symbols[schema_field]] = symbol
+                explicit = self.elaborate_type(module, result, [result_scope])
+                semantic = self.semantic(explicit)
+                function.generator = semantic == DataType("Sort", level=0)
                 target = function.constructor.target or function.constructor.type
-                if not function.generator and not self.same_type(module, result, explicit, target):
-                    raise self.fail(module, result, "A constructor result must be its target type or explicit Prop for proposition generation")
+                symbolic_schema = None
+                if semantic.name == "$type":
+                    parameter = semantic.term
+                    parameter_type = self.symbol_types.get(parameter)
+                    symbolic_schema = self.layout_class(parameter_type) if parameter_type is not None else None
+                    if (parameter not in result_fields.values() or parameter_type is None
+                            or self.semantic(parameter_type) != DataType("Sort", level=0)
+                            or symbolic_schema is None
+                            or symbolic_schema.const_fields != set(symbolic_schema.fields)):
+                        raise self.fail(module, result, "Dependent constructor results require a stable schema-directed proposition parameter")
+                    generators = [fn for fn in symbolic_schema.constructors if fn is not function]
+                    for generator in generators:
+                        self.resolve_signature(generator)
+                    if not any(fn.generator for fn in generators):
+                        raise self.fail(module, result, "Dependent proposition parameters require a known immutable generator layout")
+                    if symbolic_schema.module is not module:
+                        raise self.fail(module, result, "Evidence rules must be declared in the proposition generator schema's package")
+                if explicit.erased or explicit.layout is not None and explicit.layout != function.constructor.type:
+                    raise self.fail(module, result, "A constructor result must preserve its actual class layout")
+                if (not function.generator and explicit.layout is None and target != function.constructor.type
+                        and self.same_type(module, result, semantic, target)):
+                    spelling = self.path_expression(module, result)
+                    declaration = self.resolve(module, spelling, result) if spelling is not None else None
+                    if declaration is not function.constructor:
+                        raise self.fail(module, result, "A semantic constructor result must explicitly preserve its layout as X@Y")
+                    explicit = replace(semantic, layout=function.constructor.type)
+                if not function.generator and not self.same_type(module, result, semantic, target):
+                    specification = self.classes.get(semantic)
+                    if symbolic_schema is not None:
+                        specification = ClassSpec("$symbolic", symbolic_schema.module, result, False,
+                                                  "generated proposition", semantic, level=0, resolved=True, synthetic=True)
+                    if specification is None or specification.kind not in ("semantic type", "generated proposition"):
+                        raise self.fail(module, result, "A constructor result must be its own type or a declared semantic construction rule")
+                    if explicit.layout is None:
+                        raise self.fail(module, result, "A semantic construction rule must explicitly preserve its class as X@Y")
+                    if specification.module is not module:
+                        raise self.fail(module, result, "Construction rules must be declared in the semantic type's package")
+                    if function.constructor.level > specification.level and specification.level != 0:
+                        raise self.fail(module, result, "Construction layout exceeds the semantic type's universe")
+                    if specification.level == 0:
+                        for template, _, field_node in function.constructor.fields.values():
+                            if self.contains_type(module, field_node, replace_type(template, result_fields), semantic):
+                                raise self.fail(module, field_node, "Recursive proof rules require explicit positivity/totality rules and are not supported")
+                if function.generator and explicit.layout is None:
+                    raise self.fail(module, result, "A proposition generator must declare its actual layout as X@Prop")
                 if function.generator and (function.constructor.target is not None or function.constructor.level == 0):
                     raise self.fail(module, result, "A proposition generator needs a data specification class, not a proof/evidence class")
                 if function.generator and function.constructor.const_fields != set(function.constructor.fields):
                     raise self.fail(module, result, "Every proposition specification field must be const")
+                if self.proof_type(module, result, semantic):
+                    function.constructor.const_fields.update(function.constructor.fields)
+                constructor_result = explicit
             owner = function.receiver or function.owner
             if owner is not None:
                 self.resolve_class(owner)
@@ -1082,7 +1603,9 @@ class World:
                     alias_symbol = self.symbol(module, alias_node, alias_name)
                     scope[alias_name] = self.symbol_types[alias_symbol], alias_node
             if receiver is not None:
-                scope["this"] = receiver.type, function.node
+                this_type = constructor_result if function.constructor is not None and not function.generator else receiver.type
+                scope["this"] = this_type, function.node
+                self.symbol_types[self.symbol(module, function.node, "this")] = this_type
                 self.const_nodes.add((module.package, function.node))
             parameters, symbols, seen = [], [], {"this", *TYPE_NAMES}
             forbidden = {self.symbol(module, function.node, "this")} if receiver is not None else set()
@@ -1095,6 +1618,8 @@ class World:
                 schema_name = None
                 if function.constructor is not None:
                     type_info = p.description(p.type_node(type_node))
+                    if type_info.kind == "erased_type":
+                        type_info = p.description(p.type_node(type_info.children[0]))
                     if type_info.kind == "variable":
                         candidate = p.path(type_info.children[0])
                         if candidate in function.constructor.fields:
@@ -1106,24 +1631,26 @@ class World:
                 simple = p.type_node(type_node)
                 if p.description(simple).kind == "annotation":
                     simple = p.type_node(p.description(simple).children[1])
-                if p.description(simple).kind not in ("variable", "named_type", "sort", "sort_type"):
-                    raise self.fail(module, parameter, "Formal parameter types must be simple names; use TypeDef for complex contracts")
+                if p.description(simple).kind not in ("variable", "named_type", "sort", "sort_type", "layout_type", "erased_type"):
+                    raise self.fail(module, parameter, "Formal parameter types must be simple names; use TypeAlias for complex contracts")
                 name = name if name is not None else f"$arg{index}"
                 if name in seen:
                     raise self.fail(module, parameter, f"Duplicate or reserved parameter '{name}'")
                 seen.add(name)
                 if inferred_field is not None:
                     declared = replace_type(inferred_field[0], field_parameters)
+                    if p.description(p.type_node(type_node)).kind == "erased_type":
+                        declared = replace(self.semantic(declared), erased=True)
                     missing = type_references(declared) & set(function.constructor.symbols.values())
                     if missing:
                         raise self.fail(module, parameter, "Inferred constructor parameters must follow their field dependency order")
                 else:
                     declared = self.interface_type(module, type_node, scope, forbidden)
-                    if function.constructor is not None and name in function.constructor.fields:
-                        field_type = replace_type(function.constructor.fields[name][0], field_parameters)
-                        unresolved = type_references(field_type) & set(function.constructor.symbols.values())
-                        if not unresolved and self.same_type(module, parameter, declared, field_type):
-                            schema_name = name
+                    if function.constructor is not None:
+                        schema_name = self.schema_field(function.constructor, module, parameter, declared,
+                                                        name, field_parameters,
+                                                        next(iter(parameter_fields[name]))
+                                                        if len(parameter_fields.get(name, ())) == 1 else None)
                 self.parameter_nodes.add((module.package, parameter))
                 if constant or declared.name in ("SortU", "Sort") or function.generator:
                     self.const_nodes.add((module.package, parameter))
@@ -1139,14 +1666,17 @@ class World:
                     function.schema_parameters.add(symbol)
             function.parameters = tuple(parameters)
             function.symbols = tuple(symbols)
+            function.schema_bindings = dict(field_parameters)
             if function.constructor is not None:
-                function.type = DataType("Sort", level=0) if function.generator else (
-                    function.constructor.target or function.constructor.type
-                )
+                function.type = constructor_result
             else:
                 function.type = self.interface_type(module, result, scope, forbidden) if result is not None else DataType("Void")
             function.body = body
             if function.public:
+                if result is not None:
+                    self.check_public_source(module, result, function.constructor or owner)
+                for parameter in p.description(params).children:
+                    self.check_public_source(module, p.binding(parameter)[0], function.constructor or owner)
                 exposed = [function.type, *(kind for _, kind, _ in function.parameters)]
                 if receiver is not None:
                     exposed.append(receiver.type)
@@ -1165,8 +1695,38 @@ class World:
         finally:
             function.resolving = False
 
+    def schema_field(self, spec: ClassSpec, module: Module, node: Node, declared: DataType,
+                     name: str, bindings: dict[Static, Static], hint: str | None = None) -> str | None:
+        candidates = ([hint] if hint in spec.fields else [name] if name in spec.fields
+                      else [field for field, symbol in spec.symbols.items() if symbol not in bindings])
+        matched = []
+        for candidate in candidates:
+            kind = replace_type(spec.fields[candidate][0], bindings)
+            if not type_references(kind) & set(spec.symbols.values()) and self.same_type(module, node, declared, kind):
+                matched.append(candidate)
+        return matched[0] if len(matched) == 1 else None
+
+    def validate_result_contracts(self) -> None:
+        for spec in self.classes.values():
+            if not spec.constructors:
+                continue
+            for function in spec.constructors:
+                result = self.normalize_type(function.module, function.node, function.type)
+                inverse = {parameter: field for field, parameter in function.schema_bindings.items()}
+                if type_references(result) & set(function.symbols) - inverse.keys():
+                    raise self.fail(function.module, function.node, "Constructor result dependence must map to checked schema fields")
+                result = replace_type(self.semantic(result), inverse)
+                if spec.result_contract is None:
+                    spec.result_contract = result
+                elif not self.same_type(function.module, function.node, result, spec.result_contract):
+                    raise self.fail(function.module, function.node,
+                                    f"All constructors of '{spec.type}' must share one result contract: "
+                                    f"expected {spec.result_contract}, got {result}")
+
     def check_public_type(self, module: Module, node: Node, kind: DataType) -> None:
-        if kind.nominal and not self.classes[kind].public:
+        if kind.layout is not None:
+            self.check_public_type(module, node, kind.layout)
+        if kind.nominal and not self.classes[self.semantic(kind)].public:
             raise self.fail(module, node, f"Public signature exposes private type '{kind}'")
         if kind.domain is not None:
             self.check_public_type(module, node, kind.domain)
@@ -1179,20 +1739,74 @@ class World:
                 for declaration in target.declarations.values():
                     if declaration.node is declaration_node and not declaration.public:
                         raise self.fail(module, node, "Public dependent signature exposes a private declaration")
+                for spec in self.classes.values():
+                    for name, (_, public, source) in spec.fields.items():
+                        if spec.module is target and source is declaration_node and not public:
+                            raise self.fail(module, node, f"Public dependent signature uses private field '{name}'")
+
+    def check_public_source(self, module: Module, node: Node, owner: ClassSpec | None = None) -> None:
+        """Visibility is checked before transparent aliases erase source dependencies."""
+        p = module.program
+        pending, nodes, bound = [node], [], set()
+        while pending:
+            source = pending.pop()
+            nodes.append(source)
+            info = p.description(source)
+            if info.kind == "arrow_type":
+                left = p.type_node(info.children[0])
+                if p.description(left).kind == "annotation":
+                    spelling = self.path_expression(module, p.description(left).children[0])
+                    if spelling is not None:
+                        bound.add(spelling)
+            pending.extend(info.children)
+        for source in nodes:
+            info = p.description(source)
+            if info.kind not in ("variable", "named_type"):
+                continue
+            spelling = p.path(info.children[0])
+            if spelling.split(".")[0] in bound:
+                continue
+            if owner is not None and spelling in owner.aliases and not owner.aliases[spelling][1]:
+                raise self.fail(module, source, f"Public signature uses private TypeAlias '{spelling}'")
+            components = spelling.split(".")
+            for length in range(len(components), 0, -1):
+                try:
+                    declaration = self.resolve(module, ".".join(components[:length]), source)
+                except LanguageError:
+                    continue
+                if not declaration.public:
+                    raise self.fail(module, source, f"Public signature uses private declaration '{declaration.name}'")
+                spec = declaration if isinstance(declaration, ClassSpec) else (
+                    self.layout_class(self.variable_type(declaration)) if declaration.kind == "variable" else None
+                )
+                for member in components[length:]:
+                    if spec is None:
+                        break
+                    if member in spec.aliases:
+                        if not spec.aliases[member][1]:
+                            raise self.fail(module, source, f"Public signature uses private TypeAlias '{spelling}'")
+                        break
+                    if member not in spec.fields:
+                        break
+                    template, public, _ = spec.fields[member]
+                    if not public:
+                        raise self.fail(module, source, f"Public signature uses private field '{member}'")
+                    spec = self.layout_class(template)
+                break
 
     def static_reference_type(self, term: Static) -> DataType | None:
         if term.kind == "ref":
             return self.symbol_types.get(term)
         if term.kind == "field":
             owner = self.static_reference_type(term.children[0])
-            class_spec = self.classes.get(owner)
+            class_spec = self.layout_class(owner) if owner is not None else None
             return class_spec.fields[term.value][0] if class_spec is not None and term.value in class_spec.fields else None
         return None
 
     def check_public_static(self, module: Module, node: Node, term: Static) -> None:
         if term.kind == "field":
             owner = self.static_reference_type(term.children[0])
-            class_spec = self.classes.get(owner)
+            class_spec = self.layout_class(owner) if owner is not None else None
             if class_spec is not None and not class_spec.fields[term.value][1]:
                 raise self.fail(module, node, f"Public dependent signature uses private field '{term.value}'")
         if term.kind == "type":
@@ -1212,7 +1826,7 @@ class World:
 
     def contains_type(self, module: Module, node: Node, kind: DataType, target: DataType) -> bool:
         kind = self.normalize_type(module, node, kind)
-        if kind == target:
+        if self.same_type(module, node, self.semantic(kind), self.semantic(target)):
             return True
         if kind.domain is not None:
             return self.contains_type(module, node, kind.domain, target) or self.contains_type(module, node, kind.codomain, target)
@@ -1237,6 +1851,8 @@ class World:
                 declared, source = scope[parts[0]]
                 if declared.name != "Sort" or (module.package, source) not in self.const_nodes:
                     return None
+                if declared.erased or declared.layout is None:
+                    raise self.fail(module, node, "A type-only view has no proposition layout metadata")
                 owner = self.normalize_static(module, node, self.symbol(module, source, parts[0]))
                 suffix = parts[1:]
                 break
@@ -1248,6 +1864,9 @@ class World:
                     continue
                 if declaration.kind != "variable" or self.variable_type(declaration).name != "Sort":
                     continue
+                view = self.variable_type(declaration)
+                if view.erased or view.layout is None:
+                    raise self.fail(module, node, "A type-only view has no proposition layout metadata")
                 self.static_declaration(declaration)
                 owner = self.normalize_static(module, node, self.symbol(declaration.module, declaration.node, declaration.name))
                 suffix = parts[length:]
@@ -1391,13 +2010,17 @@ class World:
 
     def field_type(self, module, kind, name, node, owner: Static | None = None):
         kind = self.normalize_type(module, node, kind)
-        class_spec = self.classes.get(kind)
+        class_spec = self.layout_class(kind)
+        if kind.erased:
+            raise self.fail(module, node, "A type-only @@ view has no accessible layout fields")
         if class_spec is None or name not in class_spec.fields:
             raise self.fail(module, node, f"Unknown field '{name}' on {kind}")
+        if not class_spec.public and not descendant(module.package, class_spec.module.package):
+            raise self.fail(module, node, f"Private layout '{class_spec.type}'")
         result, public, _ = class_spec.fields[name]
         if not public and not descendant(module.package, class_spec.module.package):
             raise self.fail(module, node, f"Private field '{name}'")
-        if class_spec.level == 0 and (
+        if (self.proof_type(module, node, kind) or class_spec.level == 0) and (
             self.active_constructor is None or self.active_constructor.constructor is not class_spec
         ):
             raise self.fail(module, node, "Prop class fields are opaque outside their constructors (no unrestricted data extraction)")
@@ -1428,11 +2051,13 @@ class World:
         layers, node = p.expression_layers(node)
         args, kind = p.description(node).children, p.description(node).kind
         if kind == "integer":
-            result = expected if expected and expected.name in ("Nat", "Int", "Float") and not expected.nominal else DataType("Int")
+            result = expected if expected and expected.name in ("Int", "Float") and not expected.nominal else DataType("Int")
         elif kind == "decimal":
             result = DataType("Float")
         elif kind == "boolean":
             result = DataType("Bool")
+        elif kind == "string":
+            result = DataType("String")
         elif kind == "nil_literal":
             if expected is None or not expected.nominal:
                 raise self.fail(module, node, "nil requires an expected class type")
@@ -1448,7 +2073,8 @@ class World:
                 for layer in layers:
                     module.types[layer] = result
                 if expected is not None and not self.fits(module, node, result, expected):
-                    raise self.fail(module, node, f"Expected {expected}, got {result}")
+                    wanted = f"{self.semantic(expected)} (type-only {expected})" if expected.erased else str(expected)
+                    raise self.fail(module, node, f"Expected {wanted}, got {result}")
                 return result
             if name == "this" and self.active_constructor and len(self.initialized) != len(self.active_constructor.constructor.fields):
                 raise self.fail(module, node, "An unfinished constructor instance cannot escape")
@@ -1456,7 +2082,7 @@ class World:
                 self.active_constructor.generator or self.active_constructor.constructor.target is not None
             ):
                 raise self.fail(module, node, "Use return this to finish this construction; its internal schema object cannot escape")
-            native = self.native_type(name)
+            native = None if name in module.declarations else self.native_type(name)
             local = any(name.split(".")[0] in scope for scope in scopes)
             declaration = None
             if not local and native is None:
@@ -1483,14 +2109,15 @@ class World:
                 result, _ = self.lookup(module, node, scopes)
         elif kind == "member":
             result, _ = self.lookup(module, node, scopes)
-        elif kind in ("sort", "sort_type", "arrow_type"):
+        elif kind in ("sort", "sort_type", "arrow_type", "layout_type", "erased_type"):
             value = self.elaborate_type(module, node, scopes)
             self.type_values[module.package, node] = value
             level = self.universe_of(module, node, value)
             result = DataType("Sort", level=level) if level is not None else DataType("SortU")
         elif kind == "annotation":
             declared = self.elaborate_type(module, args[1], scopes)
-            result = self.expression(module, args[0], scopes, declared)
+            self.expression(module, args[0], scopes, declared)
+            result = declared
         elif kind == "class_literal":
             spelling = self.path_expression(module, args[0])
             if spelling is None:
@@ -1538,13 +2165,9 @@ class World:
         elif kind == "unary":
             operator = p.text(args[0])
             target = DataType("Bool") if operator == "!" else expected if expected and expected.name in NUMBERS else None
-            if operator == "-" and target is not None and target.name == "Nat":
-                raise self.fail(module, node, "Negative values are not Nat")
             result = self.expression(module, args[1], scopes, target)
-            if operator != "!" and result.name not in NUMBERS:
+            if operator != "!" and (result.nominal or result.name not in NUMBERS):
                 raise self.fail(module, node, "Unary arithmetic requires a numeric type")
-            if operator == "-" and result.name == "Nat":
-                raise self.fail(module, node, "Negating Nat requires an explicit Int conversion")
         elif kind == "binary":
             operator = p.text(args[1])
             left_hint = expected if expected and expected.name in NUMBERS else None
@@ -1556,13 +2179,27 @@ class World:
                 right = right_type
             else:
                 left = self.expression(module, args[0], scopes, left_hint)
-                right = self.expression(module, args[2], scopes, left)
+                equality = operator in ("==", "!=")
+                right_hint = (replace(self.semantic(left), erased=True) if equality else left)
+                if equality and left.nominal and p.description(right_node).kind != "nil_literal":
+                    right_hint = None
+                right = self.expression(module, args[2], scopes, right_hint)
+                if equality and right_hint is None:
+                    right_contract = self.classes.get(self.semantic(right))
+                    if right_contract is not None and right_contract.abstract:
+                        compatible = self.fits(module, node, left, right)
+                    else:
+                        compatible = self.fits(module, node, right, replace(self.semantic(left), erased=True))
+                    if not compatible:
+                        raise self.fail(module, node, f"Expected {self.semantic(left)}, got {right}")
             if operator in ("&&", "||", "&", "|"):
-                if left != DataType("Bool") or right != left:
+                if not self.same_type(module, node, left, DataType("Bool")) or not self.same_type(module, node, right, left):
                     raise self.fail(module, node, "Boolean operators require Bool operands")
                 result = DataType("Bool")
             elif operator in ("==", "!="):
                 result = DataType("Bool")
+            elif operator == "+" and not left.nominal and left.name == "String":
+                result = left
             else:
                 if left.nominal or left.name not in NUMBERS:
                     raise self.fail(module, node, "Arithmetic/comparison requires numeric operands")
@@ -1570,7 +2207,8 @@ class World:
         else:
             raise self.fail(module, node, f"Not a runtime expression: {kind}")
         if expected is not None and not self.fits(module, node, result, expected):
-            raise self.fail(module, node, f"Expected {expected}, got {result}")
+            wanted = f"{self.semantic(expected)} (type-only {expected})" if expected.erased else str(expected)
+            raise self.fail(module, node, f"Expected {wanted}, got {result}")
         if self.proof_type(module, node, result):
             function = self.function_values.get((module.package, node))
             if function is not None:
@@ -1588,7 +2226,7 @@ class World:
         metadata_callable = self.proposition_projection(module, target, scopes) is not None
         local = spelling is not None and any(spelling.split(".")[0] in scope for scope in scopes)
         declaration = None
-        if spelling is not None and not local and spelling not in TYPE_NAMES:
+        if spelling is not None and not local and (spelling not in TYPE_NAMES or spelling in module.declarations):
             try:
                 declaration = self.resolve(module, spelling, node)
             except LanguageError:
@@ -1603,7 +2241,7 @@ class World:
                 self.expression(module, values[0], scopes, declaration.type)
                 self.calls[module.package, node] = "typed-nil"
                 return declaration.type
-        if spelling in BUILTINS:
+        if spelling in BUILTINS and declaration is None:
             if len(values) != 1:
                 raise self.fail(module, node, f"{spelling} expects one argument")
             actual = self.expression(module, values[0], scopes)
@@ -1628,7 +2266,10 @@ class World:
                     raise self.fail(module, node, f"Unknown constructor '{spelling}'")
             else:
                 receiver_type = self.path_type(module, prefix, target, scopes)
-                function = self.methods.get((receiver_type, method_name))
+                receiver_contract = self.classes.get(self.semantic(receiver_type))
+                function = self.methods.get((self.semantic(receiver_type), method_name)) if (
+                    not receiver_type.erased or receiver_contract is not None and receiver_contract.abstract
+                ) else None
                 receiver = prefix
         elif function is None and spelling is None:
             _, base = p.expression_layers(target)
@@ -1636,13 +2277,19 @@ class World:
             if member.kind == "member":
                 receiver_type = self.expression(module, member.children[0], scopes)
                 method_name = p.name(member.children[1])
-                function = self.methods.get((receiver_type, method_name))
+                receiver_contract = self.classes.get(self.semantic(receiver_type))
+                function = self.methods.get((self.semantic(receiver_type), method_name)) if (
+                    not receiver_type.erased or receiver_contract is not None and receiver_contract.abstract
+                ) else None
                 receiver = member.children[0]
-        if function is None and method_name == "Copy" and receiver_type in self.classes:
+        receiver_spec = self.layout_class(receiver_type) if receiver_type is not None else None
+        if function is None and method_name == "Copy" and receiver_spec is not None:
             if values:
                 raise self.fail(module, node, "Copy() expects no arguments")
-            class_spec = self.classes[receiver_type]
-            if class_spec.constructors or class_spec.level == 0:
+            class_spec = receiver_spec
+            if class_spec.abstract:
+                raise self.fail(module, node, "An abstract view only exposes its required methods; Copy is not implicit")
+            if class_spec.constructors or class_spec.level == 0 or self.semantic(receiver_type) != class_spec.type:
                 raise self.fail(module, node, "Constructor-controlled/Prop classes require an explicit checked Copy method")
             self.calls[module.package, node] = "implicit-copy"
             self.receivers[module.package, node] = receiver
@@ -1686,13 +2333,14 @@ class World:
                 self.check_function(function)
             if function.generator:
                 self.generate_proposition(module, node, function, values, scopes)
-                return DataType("Sort", level=0)
+                return function.type
             result = self.normalize_type(module, node, replace_type(function.type, substitutions))
             if self.proof_type(module, node, result):
                 self.proof_functions[function.module.package, function.node] = function
             return result
         # A parameter/local/field can hold a function without naming a declaration.
-        field_callable = receiver_type in self.classes and method_name in self.classes[receiver_type].fields
+        receiver_layout = self.layout_class(receiver_type) if receiver_type is not None else None
+        field_callable = receiver_layout is not None and method_name in receiver_layout.fields
         if spelling is not None and declaration is None and not local and not field_callable and not metadata_callable:
             raise self.fail(module, node, f"Unknown function or method '{spelling}'")
         callable_type = self.normalize_type(module, node, self.expression(module, target, scopes))
@@ -1745,7 +2393,9 @@ class World:
             else:
                 raise self.fail(module, node, "Unknown dependent receiver")
         for name in suffix:
-            class_spec = self.classes[kind]
+            class_spec = self.layout_class(kind)
+            if class_spec is None:
+                raise self.fail(module, node, "A type-only view cannot project a layout dependency")
             if name not in class_spec.const_fields:
                 raise self.fail(module, node, f"Type dependency field '{name}' must be const")
             kind = self.field_type(module, kind, name, node, result)
@@ -1754,9 +2404,16 @@ class World:
         return result
 
     def allow_creation(self, module: Module, node: Node, kind: DataType, *, nil=False) -> None:
-        class_spec = self.classes[kind]
+        contract = self.classes.get(self.semantic(kind))
+        if contract is not None and contract.abstract:
+            raise self.fail(module, node, "Abstract classes cannot be constructed, defaulted, or nil-initialized")
+        class_spec = self.classes[self.semantic(kind)]
+        if not class_spec.public and not descendant(module.package, class_spec.module.package):
+            raise self.fail(module, node, f"Private construction layout '{class_spec.type}'")
+        if class_spec.kind == "semantic type" or kind.layout not in (None, self.semantic(kind)):
+            raise self.fail(module, node, f"'{kind}' requires an explicit construction rule; defaults and nil are forbidden")
         if class_spec.level == 0 or class_spec.constructors:
-            raise self.fail(module, node, f"'{kind}' requires a declared constructor; direct fields, defaults and nil are forbidden")
+            raise self.fail(module, node, f"'{kind}' requires a declared constructor; direct fields, defaults, nil and automatic proof introduction are forbidden")
         if nil and class_spec.dependent:
             raise self.fail(module, node, "Typed nil is not available for dependent classes without a complete initialization")
 
@@ -1767,7 +2424,7 @@ class World:
         if kind.nominal:
             self.allow_creation(module, node, kind, nil=True)
             visited.add(kind)
-            for field_type, _, _ in self.classes[kind].fields.values():
+            for field_type, _, _ in self.classes[self.semantic(kind)].fields.values():
                 self.check_default(module, node, field_type, visited)
         elif kind.name not in BUILTINS:
             raise self.fail(module, node, f"'{kind}' has no automatic default; initialize it explicitly")
@@ -1813,14 +2470,14 @@ class World:
         if info.kind == "member":
             owner = self.expression(module, info.children[0], scopes)
             name = p.name(info.children[1])
-            if name in self.classes[owner].const_fields:
+            if name in self.layout_class(owner).const_fields:
                 raise self.fail(module, target, f"Cannot reassign const field '{name}' through any alias")
             return
         parts = p.path(info.children[0]).split(".")
         access = self.access[module.package, target]
         if access.fields:
             owner_type = self.path_type(module, ".".join(parts[:-1]), target, scopes)
-            if parts[-1] in self.classes[owner_type].const_fields:
+            if parts[-1] in self.layout_class(owner_type).const_fields:
                 raise self.fail(module, target, f"Cannot reassign const field '{parts[-1]}' through any alias")
         else:
             if access.declaration is not None:
@@ -1866,6 +2523,24 @@ class World:
             self.const_nodes.add((module.package, inner))
             return self.statement(module, inner, scopes, returns, top=top)
         args, kind = info.children, info.kind
+        if kind == "type_alias" and not top:
+            name = p.name(args[0])
+            if name in scopes[-1] or name in TYPE_NAMES or name == "this":
+                raise self.fail(module, node, f"Duplicate or reserved alias '{name}'")
+            value = self.elaborate_type(module, args[1], scopes)
+            level = self.universe_of(module, node, value)
+            symbol = self.symbol(module, node, name)
+            declared = DataType("Sort", level=level)
+            self.symbol_types[symbol] = declared
+            self.static_values[symbol] = Static("type", value)
+            self.const_nodes.add((module.package, node))
+            self.alias_nodes.add((module.package, node))
+            scopes[-1][name] = declared, node
+            module.types[node] = declared
+            module.annotations[node] = {"alias": True, "name": name, "definition": str(value)}
+            return False
+        if kind in ("type_alias", "define_decl"):
+            return False
         if kind == "declaration":
             name, declared = p.name(args[1]), self.elaborate_type(module, args[0], scopes)
             if not top and (name in scopes[-1] or name == "this" or name in TYPE_NAMES):
@@ -1877,7 +2552,8 @@ class World:
                     value = self.static_value(module, args[2], scopes)
                     self.static_values[reference] = value
             elif declared.nominal:
-                class_spec = self.classes[declared]
+                self.allow_creation(module, node, declared)
+                class_spec = self.classes[self.semantic(declared)]
                 if class_spec.constructors or class_spec.level == 0:
                     raise self.fail(module, node, "Default creation cannot bypass a constructor or introduce a proof")
                 for field_type, _, _ in class_spec.fields.values():
@@ -1885,7 +2561,7 @@ class World:
             elif declared.name not in BUILTINS:
                 raise self.fail(module, node, f"'{declared}' requires an explicit initializer")
             elif (module.package, node) in self.const_nodes:
-                default = False if declared.name == "Bool" else 0.0 if declared.name == "Float" else 0
+                default = self.default_value(declared)
                 self.static_values[self.symbol(module, node, name)] = Static("literal", default)
             if not top:
                 scopes[-1][name] = declared, node
@@ -1905,16 +2581,70 @@ class World:
             self.expression(module, args[1], scopes, declared)
         elif kind in ("print_stmt", "expression_statement"):
             self.expression(module, args[0], scopes)
+        elif kind == "require_stmt":
+            self.expression(module, args[0], scopes, DataType("Bool"))
+        elif kind == "match_stmt":
+            if self.active_constructor and len(self.initialized) != len(self.active_constructor.constructor.fields):
+                raise self.fail(module, node, "Initialize constructor fields before matching")
+            subject = self.expression(module, args[0], scopes)
+            semantic = self.semantic(subject)
+            if not semantic.nominal or self.proof_type(module, node, semantic):
+                raise self.fail(module, node, "match requires nominal data, never a proof or native scalar")
+            for function in self.functions:
+                self.resolve_signature(function)
+            alternatives = {
+                fn.constructor.type: fn.constructor for fn in self.functions
+                if fn.constructor is not None and not fn.generator
+                and self.same_type(module, node, self.semantic(fn.type), semantic)
+            }
+            spec = self.classes.get(semantic)
+            if spec is not None and not spec.synthetic and not spec.constructors and spec.level != 0:
+                alternatives[spec.type] = spec
+            if not alternatives:
+                raise self.fail(module, node, "match requires registered data construction layouts")
+            seen, branch_returns = set(), []
+            for case in args[1:]:
+                path, binding, block = p.description(case).children
+                layout = self.resolve(module, p.path(path), path)
+                if not isinstance(layout, ClassSpec) or layout.type not in alternatives:
+                    raise self.fail(module, case, "Case is not a construction layout of the subject's semantic type")
+                if layout.type in seen:
+                    raise self.fail(module, case, "Duplicate case layout")
+                builders = [fn for fn in layout.constructors
+                            if self.same_type(module, node, self.semantic(fn.type), semantic)]
+                if builders and not any(self.visible(module, fn) for fn in builders):
+                    raise self.fail(module, case, "Case requires a visible construction rule")
+                seen.add(layout.type)
+                name = p.name(binding)
+                if name in TYPE_NAMES or name == "this":
+                    raise self.fail(module, binding, "Reserved case binding")
+                view = replace(semantic, layout=layout.type)
+                self.cases[module.package, case] = layout
+                self.const_nodes.add((module.package, case))
+                self.symbol_types[self.symbol(module, case, name)] = view
+                module.types[case] = view
+                module.annotations[case] = {"caseLayout": str(layout.type), "caseBinding": name}
+                scopes.append({name: (view, case)})
+                try:
+                    guaranteed = False
+                    for statement in p.description(block).children:
+                        guaranteed = self.statement(module, statement, scopes, returns) or guaranteed
+                    branch_returns.append(guaranteed)
+                finally:
+                    scopes.pop()
+            if seen != alternatives.keys():
+                missing = ", ".join(str(layout) for layout in alternatives.keys() - seen)
+                raise self.fail(module, node, f"Nonexhaustive match; missing layouts: {missing}")
+            module.annotations[node] = {"exhaustive": True, "caseLayouts": sorted(str(layout) for layout in seen)}
+            return all(branch_returns)
         elif kind == "return_stmt":
             if returns is None:
                 raise self.fail(module, node, "return is only allowed inside a function")
             if self.active_constructor and self.path_expression(module, args[0]) != "this":
                 raise self.fail(module, node, "A constructor must finish its own this instance, not return another object")
-            if self.active_constructor and (
-                self.active_constructor.generator or self.active_constructor.constructor.target is not None
-            ):
+            if self.active_constructor:
                 if len(self.initialized) != len(self.active_constructor.constructor.fields):
-                    raise self.fail(module, node, "A construction cannot return before every field is initialized")
+                    raise self.fail(module, node, "An unfinished construction cannot return before every field is initialized")
                 expression = p.expression_layers(args[0])[1]
                 module.types[expression] = returns
                 return True
@@ -1947,7 +2677,7 @@ class World:
                 raise self.fail(function.module, function.node, "Copy method requires no arguments and must return its receiver type")
         for module in order:
             for node, _ in self.records(module):
-                if module.program.description(node).kind not in ("function", "contract_function", "static_function", "procedure", "constructor", "class_decl", "check_command"):
+                if module.program.description(node).kind not in ("function", "contract_function", "static_function", "procedure", "constructor", "class_decl", "abstract_class", "check_command"):
                     self.statement(module, node, [{}], top=True)
         for class_spec in self.classes.values():
             if class_spec.level == 0:
@@ -1974,9 +2704,153 @@ class World:
                 self.proof_functions[function.module.package, function.node] = function
         for function in tuple(self.proof_functions.values()):
             self.audit_proof_function(function, set())
+        self.order_initializers(order)
         return order
 
+    def order_initializers(self, order: list[Module]) -> None:
+        variables = [declaration for module in order for declaration in module.declarations.values()
+                     if declaration.kind == "variable"]
+        by_symbol = {self.symbol(decl.module, decl.node, decl.name): (decl.module.package, decl.name)
+                     for decl in variables}
+        declarations = {(decl.module.package, decl.name): decl for decl in variables}
+        dependencies = {}
+        def known_callable(module: Module, node: Node, active=None) -> bool:
+            node = module.program.type_node(node)
+            key = module.package, node
+            active = set() if active is None else active
+            if key in active:
+                return False
+            if key in self.function_values:
+                return True
+            access = self.access.get(key)
+            if access is not None and isinstance(access.declaration, Function):
+                return True
+            if access is not None and access.declaration is not None and not access.fields:
+                declaration = access.declaration
+                args = declaration.module.program.description(declaration.node).children
+                if len(args) == 3:
+                    return known_callable(declaration.module, args[2], active | {key})
+            if access is not None and access.declaration is not None and access.fields:
+                term = self.symbol(access.declaration.module, access.declaration.node, access.declaration.name)
+                for name in access.fields:
+                    term = Static("field", name, (term,))
+                if self.normalize_static(module, node, term).kind == "lambda":
+                    return True
+            binding = module.bindings.get(node)
+            if binding is not None and (module.package, binding) in self.parameter_nodes:
+                return True
+            kind = module.types.get(node)
+            if kind is not None and kind.name in ("Sort", "SortU"):
+                return True
+            # Named pure lambda captures and immutable function fields are already checked static terms.
+            for symbol, term in self.static_values.items():
+                if symbol.kind == "ref" and symbol.value[:2] == (module.package, node):
+                    return self.normalize_static(module, node, term).kind == "lambda"
+            if module.program.description(node).kind == "call":
+                callee = self.calls.get(key)
+                if isinstance(callee, Function) and callee.static_body is not None:
+                    return True
+                target = module.program.type_node(module.program.description(node).children[0])
+                definition = self.function_values.get((module.package, target))
+                if callee == "function-value" and definition is not None and definition.static_body is not None:
+                    return True
+            return False
+        for declaration in variables:
+            reads, visited = set(), set()
+
+            def scan(module: Module, root: Node) -> None:
+                pending = [(module, root)]
+                while pending:
+                    module, root = pending.pop()
+                    key = module.package, root
+                    if key in visited:
+                        continue
+                    visited.add(key)
+                    info = module.program.description(root)
+                    type_declaration = self.type_access.get(key)
+                    if type_declaration is not None:
+                        if type_declaration.kind == "variable":
+                            reads.add((type_declaration.module.package, type_declaration.name))
+                        else:
+                            pending.append((type_declaration.module, type_declaration.node))
+                    binding = module.bindings.get(root)
+                    if binding is not None and (module.package, binding) in self.alias_nodes:
+                        pending.append((module, binding))
+                    access = self.access.get(key)
+                    if access is not None and access.declaration is not None and access.declaration.kind == "variable":
+                        reads.add((access.declaration.module.package, access.declaration.name))
+                    if access is not None and isinstance(access.declaration, Function):
+                        pending.append((access.declaration.module, access.declaration.node))
+                    kind = module.types.get(root)
+                    if kind is not None:
+                        reads.update(by_symbol[symbol] for symbol in type_references(kind) if symbol in by_symbol)
+                    if info.kind == "call":
+                        callee = self.calls.get(key)
+                        if isinstance(callee, Function) and not callee.required:
+                            arguments = module.program.description(info.children[1]).children
+                            for argument, (_, parameter_type, _) in zip(arguments, callee.parameters):
+                                if (parameter_type.domain is not None or parameter_type.name == "Function0") and not known_callable(module, argument):
+                                    raise self.fail(module, argument, "Initializer dependencies cannot be tracked through an unknown callback; use a sequential assignment")
+                            pending.append((callee.module, callee.node))
+                        elif callee == "function-value" and (
+                            kind is not None and kind.name in ("Sort", "SortU")
+                            or known_callable(module, info.children[0])
+                        ):
+                            pass
+                        elif callee == "function-value" or isinstance(callee, Function) and callee.required:
+                            raise self.fail(module, root, "Initializer dependencies cannot be tracked through an unknown callback or abstract dispatch; use a sequential assignment")
+                    pending.extend((module, child) for child in info.children)
+
+            scan(declaration.module, declaration.node)
+            # A binding's own declaration is not a read; explicit initializer reads still are.
+            dependencies[declaration.module.package, declaration.name] = reads
+        active, complete = [], set()
+
+        def validate(key):
+            pending = [(key, False)]
+            while pending:
+                key, finishing = pending.pop()
+                if finishing:
+                    active.pop()
+                    complete.add(key)
+                    continue
+                if key in active:
+                    cycle = active[active.index(key):] + [key]
+                    detail = " -> ".join(
+                        f"{package}.{name} ({declarations[package, name].module.program.description(declarations[package, name].node).file})"
+                        for package, name in cycle
+                    )
+                    declaration = declarations[key]
+                    raise self.fail(declaration.module, declaration.node, f"Cyclic variable initialization: {detail}")
+                if key in complete:
+                    continue
+                active.append(key)
+                pending.append((key, True))
+                pending.extend((dependency, False) for dependency in sorted(dependencies[key], reverse=True))
+
+        for key in declarations:
+            validate(key)
+        initialized = set()
+        self.initialization_order = []
+        for module in order:
+            remaining = [decl for decl in variables if decl.module is module]
+            while remaining:
+                ready = next((decl for decl in remaining
+                              if dependencies[module.package, decl.name] <= initialized), None)
+                if ready is None:
+                    raise self.fail(module, remaining[0].node, "Initializer dependency requires an exact imported package")
+                self.initialization_order.append((module, ready))
+                initialized.add((module.package, ready.name))
+                remaining.remove(ready)
+
+    def order_entry(self, module: Module, node: Node, phase: str, name: str | None = None) -> dict[str, object]:
+        info = module.program.description(node)
+        return {"file": info.file, "package": module.package, "node": node.number,
+                "name": name, "phase": phase, "line": info.line, "column": info.column}
+
     def audit_proof_function(self, function: Function, active: set[tuple[str, Node]]) -> None:
+        if function.required:
+            raise self.fail(function.module, function.node, "Abstract dispatch cannot establish a statically checked proof")
         key = function.module.package, function.node
         if key in active:
             raise self.fail(function.module, function.node, "Recursive code cannot serve as a proof; the proof fragment must be total")
@@ -1993,8 +2867,8 @@ class World:
             seen.add(node)
             self.type_tick(module, node)
             info = p.description(node)
-            if info.kind in ("while_stmt", "print_stmt"):
-                raise self.fail(module, node, "Proof-producing code cannot loop or perform print effects")
+            if info.kind in ("while_stmt", "print_stmt", "require_stmt"):
+                raise self.fail(module, node, "Proof-producing code cannot loop, require runtime validation, or perform print effects")
             if info.kind == "assignment" and not (
                 function.constructor is not None
                 and self.path_expression(module, info.children[0]) is not None
@@ -2022,17 +2896,22 @@ class World:
                     target_type = module.types.get(p.expression_layers(info.children[0])[1])
                     if target_type is None or not self.proof_type(module, node, target_type):
                         raise self.fail(module, node, "An unknown runtime callback cannot determine a proof")
-                elif callee in ("Float", "Int", "Nat"):
+                elif callee in ("Float", "Int"):
                     raise self.fail(module, node, "Partial numeric conversion is not permitted in proof code")
             pending.extend(info.children)
 
     def proof_scope(self, function: Function):
         scope = {name: (kind, node) for name, kind, node in function.parameters}
         if function.receiver or function.constructor:
-            scope["this"] = (function.receiver or function.constructor).type, function.node
+            kind = function.type if function.constructor is not None and not function.generator else (
+                function.receiver or function.constructor
+            ).type
+            scope["this"] = kind, function.node
         return [scope]
 
     def check_function(self, function: Function) -> None:
+        if function.required:
+            return
         if function.checked:
             return
         if function.checking:
@@ -2046,7 +2925,8 @@ class World:
         scopes = [{name: (kind, node) for name, kind, node in function.parameters}]
         receiver = function.receiver or function.constructor
         if receiver:
-            scopes[0]["this"] = receiver.type, function.node
+            kind = function.type if function.constructor is not None and not function.generator else receiver.type
+            scopes[0]["this"] = kind, function.node
         try:
             guaranteed = False
             for node in function.module.program.description(function.body).children:
@@ -2092,17 +2972,21 @@ class World:
 
     def default_value(self, kind: DataType) -> Value:
         """Field defaults use the one mutable nil object for each nominal type."""
+        kind = self.semantic(kind)
         if kind.nominal:
             return self.nil_object(kind)
         if kind.name == "Bool":
             return False
         if kind.name == "Float":
             return 0.0
-        if kind.name in ("Int", "Nat"):
+        if kind.name == "Int":
             return 0
+        if kind.name == "String":
+            return ""
         raise RuntimeError(f"No default for checked type {kind}")
 
     def nil_object(self, kind: DataType) -> Instance:
+        kind = self.semantic(kind)
         class_spec = self.classes[kind]
         if class_spec.level == 0 or class_spec.constructors or class_spec.dependent:
             raise RuntimeError("Checker allowed forbidden nil construction")
@@ -2114,13 +2998,14 @@ class World:
         return self.nil_objects[kind]
 
     def default_fields(self, kind: DataType) -> dict[str, Value]:
-        class_spec = self.classes[kind]
+        class_spec = self.classes[self.semantic(kind)]
         return {
             name: self.default_value(self.normalize_type(class_spec.module, node, field_type))
             for name, (field_type, _, node) in class_spec.fields.items()
         }
 
     def default_declaration(self, kind: DataType) -> Value:
+        kind = self.semantic(kind)
         return Instance(kind, self.default_fields(kind)) if kind.nominal else self.default_value(kind)
 
     def instance(self, module: Module, node: Node, value: Value) -> Instance:
@@ -2189,7 +3074,7 @@ class World:
         self.tick(module, node)
         if not isinstance(value, Instance):
             return value
-        return Instance(value.type, dict(value.fields))
+        return Instance(value.type, dict(value.fields), layout=value.layout)
 
     def set_field(self, module: Module, node: Node, instance: Instance, name: str, value: Value) -> None:
         class_spec = instance.layout or self.classes[instance.type]
@@ -2223,13 +3108,13 @@ class World:
                     for argument in value.bound:
                         if isinstance(argument, DataType):
                             arguments.append(Static("type", argument))
-                        elif isinstance(argument, (int, bool, float)):
+                        elif isinstance(argument, (int, bool, float, str)):
                             arguments.append(Static("literal", argument))
                         else:
                             raise self.runtime_error(module, node, "Unsupported bound type-level argument")
                     function = Static("call", children=(function, *arguments))
                 return function
-            if isinstance(value, (int, bool, float)):
+            if isinstance(value, (int, bool, float, str)):
                 return Static("literal", value)
             raise self.runtime_error(module, node, "A type expression cannot consume mutable object contents implicitly")
         if term.kind == "type":
@@ -2237,6 +3122,8 @@ class World:
         return Static(term.kind, term.value, tuple(self.runtime_static(module, node, child) for child in term.children))
 
     def runtime_type(self, module: Module, node: Node, kind: DataType) -> DataType:
+        if kind.layout is not None or kind.erased:
+            return replace(self.runtime_type(module, node, self.semantic(kind)), layout=kind.layout, erased=kind.erased)
         if kind.name == "$generated":
             return kind
         if kind.domain is not None:
@@ -2264,7 +3151,7 @@ class World:
             frame = {name: value for (name, _, _), value in zip(definition.parameters, consumed)}
             if definition.constructor:
                 receiver = Instance(
-                    definition.constructor.type if definition.generator else definition.type,
+                    definition.constructor.type if definition.generator else self.semantic(definition.type),
                     {}, constructing=True, layout=definition.constructor,
                 )
                 frame["this"] = receiver
@@ -2275,6 +3162,8 @@ class World:
                 bindings[self.symbol(definition.module, definition.node, "this")] = frame["this"]
             self.runtime_bindings.append(bindings)
             try:
+                if definition.constructor and not definition.generator:
+                    receiver.type = self.semantic(self.runtime_type(definition.module, definition.node, definition.type))
                 try:
                     for statement in definition.module.program.description(definition.body).children:
                         self.execute(definition.module, statement, [frame])
@@ -2324,6 +3213,8 @@ class World:
             result = float(p.text(args[0]))
         elif kind == "boolean":
             result = p.text(args[0]) == "true"
+        elif kind == "string":
+            result = p.string(args[0])
         elif kind == "nil_literal":
             result = self.nil_object(result_type)
         elif kind == "variable":
@@ -2368,9 +3259,10 @@ class World:
                         raise self.runtime_error(module, node, "Float conversion overflow") from error
                 else:
                     result = int(values[0])
-                    if function == "Nat" and result < 0:
-                        raise self.runtime_error(module, node, "Cannot convert a negative value to Nat")
             else:
+                if function.required:
+                    actual_layout = receiver_value.layout or self.classes.get(receiver_value.type)
+                    function = self.methods[actual_layout.type, function.name]
                 result = self.invoke(module, node, FunctionValue(function, receiver_value), values)
         elif kind == "unary":
             operator, value = p.text(args[0]), self.evaluate(module, args[1], scopes)
@@ -2398,7 +3290,7 @@ class World:
             elif operator == "+":
                 result = left + right
             elif operator == "-":
-                result = max(0, left - right) if result_type.name == "Nat" else left - right
+                result = left - right
             elif operator == "*":
                 result = left * right
             elif operator in ("/", "%"):
@@ -2427,6 +3319,8 @@ class World:
             raise self.runtime_error(module, node, "Nonfinite Float result")
         if isinstance(result, int) and result.bit_length() > 100_000:
             raise self.runtime_error(module, node, "Integer result exceeds playground resource budget")
+        if isinstance(result, str) and len(result) > MAX_STRING:
+            raise self.runtime_error(module, node, f"String exceeds {MAX_STRING} characters")
         return result
 
     def assign(self, module, target, value, scopes):
@@ -2458,6 +3352,8 @@ class World:
             return self.execute(module, self.declaration_node(module, node)[0], scopes, top=top)
         self.tick(module, node)
         args, kind = info.children, info.kind
+        if kind in ("type_alias", "define_decl"):
+            return
         if kind == "declaration":
             name = p.name(args[1])
             value = self.evaluate(module, args[2], scopes) if len(args) == 3 else self.default_declaration(module.types[node])
@@ -2475,6 +3371,25 @@ class World:
             self.output.append(self.display(value))
         elif kind == "expression_statement":
             self.evaluate(module, args[0], scopes)
+        elif kind == "require_stmt":
+            if not self.evaluate(module, args[0], scopes):
+                raise self.runtime_error(module, node, "Requirement failed")
+        elif kind == "match_stmt":
+            subject = self.instance(module, node, self.evaluate(module, args[0], scopes))
+            actual = subject.layout or self.classes[subject.type]
+            for case in args[1:]:
+                if actual is self.cases[module.package, case]:
+                    _, binding, block = p.description(case).children
+                    name = p.name(binding)
+                    scopes.append({name: subject})
+                    self.runtime_bindings[-1][self.symbol(module, case, name)] = subject
+                    try:
+                        self.execute_block(module, block, scopes)
+                    finally:
+                        scopes.pop()
+                    break
+            else:
+                raise self.runtime_error(module, node, "Checked match encountered an unregistered runtime layout")
         elif kind == "return_stmt":
             raise Return(self.evaluate(module, args[0], scopes))
         elif kind == "if_stmt":
@@ -2517,7 +3432,10 @@ class World:
         if id(value) in seen:
             return f"{value.type}{{...}}"
         seen.add(id(value))
-        fields = ", ".join(f"{name}: {self.display(child, seen)}" for name, child in value.fields.items())
+        fields = ", ".join(
+            f"{name}: {json.dumps(child, ensure_ascii=False) if isinstance(child, str) else self.display(child, seen)}"
+            for name, child in value.fields.items()
+        )
         seen.remove(id(value))
         return f"{value.type}{{{fields}}}"
 
@@ -2539,9 +3457,11 @@ class World:
                 ids[identity] = len(ids) + 1
                 item = {"id": ids[identity], "type": str(value.type), "nil": value.nil, "fields": {}}
                 objects.append(item)
-                class_spec = self.classes[value.type]
+                class_spec = value.layout or self.classes[value.type]
+                item["semanticType"] = str(value.type)
+                item["layout"] = str(class_spec.type)
                 item["constFields"] = sorted(class_spec.const_fields)
-                item["prop"] = class_spec.level == 0
+                item["prop"] = self.classes[value.type].level == 0
                 if not item["prop"]:
                     item["fields"] = {name: convert(child) for name, child in value.fields.items()}
             return {"object": ids[identity], "type": str(value.type), "nil": value.nil}
@@ -2580,6 +3500,8 @@ class World:
         for report in reports:
             by_id[report["node"]]["type"] = report["type"]
             by_id[report["annotation"]]["type"] = report["type"]
+            for key in ("node", "annotation", "normalNode"):
+                by_id[report[key]].update(semanticType=report["semanticType"], layout=report["layout"])
             if report["normalNode"] != report["node"]:
                 by_id[report["normalNode"]].update(
                     type=report["type"], alias=True, definition=report["normal"],
@@ -2587,7 +3509,25 @@ class World:
         return {**graph, "reports": reports}
 
     def run(self, *, check_only=False):
+        if not check_only:
+            if len(self.main_blocks) != 1:
+                if self.main_blocks:
+                    error = self.modules["main"].program.fail(
+                        "package", self.main_blocks[-1][1], "Execution requires exactly one package main block")
+                else:
+                    error = LanguageError("package", "Execution requires exactly one package main block")
+                    error.file = "main.nod"
+                raise error
+            if self.main_blocks[0][0] != "main.nod":
+                raise self.modules["main"].program.fail(
+                    "package", self.main_blocks[0][1], "The sole package main block must be in the entry source (main.nod)")
+        elif len(self.main_blocks) > 1:
+            raise self.modules["main"].program.fail("package", self.main_blocks[-1][1], "More than one package main block")
         order = self.check()
+        check_only = check_only or any(
+            module.program.description(node).kind == "check_command"
+            for module in order for node, _ in self.records(module)
+        )
         reports = []
         for module in order:
             for node, _ in self.records(module):
@@ -2599,7 +3539,7 @@ class World:
                     target = module.program.type_node(module.program.description(target).children[0])
                 spelling = self.path_expression(module, target)
                 if spelling is None:
-                    raise self.fail(module, node, "Checks require a named declaration or class TypeDef")
+                    raise self.fail(module, node, "Checks require a named declaration or class TypeAlias")
                 alias = self.alias_type(module, spelling, target)
                 if alias is not None:
                     self.type_values[module.package, target] = alias
@@ -2616,24 +3556,47 @@ class World:
                 module.annotations[node] = {"formalCheck": True}
                 reports.append({"source": node.number, "node": target.number, "typeNode": node.number,
                                 "annotation": node.number, "term": spelling, "type": str(inferred),
-                                "typeLevel": inferred.level,
+                                "semanticType": str(self.semantic(inferred)),
+                                "layout": str(spec.type) if (spec := self.layout_class(inferred)) is not None else None,
+                                "typeLevel": inferred.level if inferred.name == "Sort" else None,
                                 "normal": str(alias) if alias is not None else spelling,
                                 "normalType": str(inferred), "normalNode": target.number,
                                 "normalTypeNode": node.number})
+        closure = set()
+        def include(module):
+            if module.package in closure:
+                return
+            closure.add(module.package)
+            for package in module.imports | (set(self.parents(module)) & self.modules.keys()):
+                include(self.modules[package])
+        include(self.entry)
         for module in order:
+            if check_only or module.package not in closure:
+                continue
+            for owner, declaration in self.initialization_order:
+                if owner is module:
+                    self.execute(module, declaration.node, [{}], top=True)
+                    self.execution_order.append(self.order_entry(module, declaration.node, "initialize", declaration.name))
             for node, _ in self.records(module):
-                if not check_only and module.program.description(node).kind not in ("function", "contract_function", "static_function", "procedure", "constructor", "class_decl", "check_command"):
+                inner, _ = self.declaration_node(module, node)
+                if module.program.description(inner).kind not in (
+                    "function", "contract_function", "static_function", "procedure", "constructor", "class_decl",
+                    "abstract_class", "check_command", "define_decl", "type_alias", "declaration",
+                ):
                     self.execute(module, node, [{}], top=True)
+                    self.execution_order.append(self.order_entry(module, node, "execute"))
         variables, objects = self.serialize_values()
         for module in order:
             for package, node in self.const_nodes:
-                if package == module.package and node in module.program.graph.nodes:
+                if (package == module.package and node in module.program.graph.nodes
+                        and (package, node) not in self.alias_nodes):
                     module.annotations.setdefault(node, {})["const"] = True
         for class_spec in self.classes.values():
             if class_spec.synthetic:
                 continue
             class_spec.module.annotations[class_spec.node] = {
                 "sort": class_spec.level, "dependent": class_spec.dependent, "public": class_spec.public,
+                "abstract": class_spec.abstract,
                 "evidenceTarget": str(class_spec.target) if class_spec.target is not None else None,
             }
             if class_spec.target is None:
@@ -2651,6 +3614,7 @@ class World:
                 "generator": function.generator, "unnamed": function.constructor is not None and not function.name,
                 "static": function.static,
                 "contract": function.contract,
+                "required": function.required,
                 "procedure": function.type.name == "Void",
             }
             function.module.types[function.node] = function.signature()
@@ -2663,17 +3627,69 @@ class World:
                     function_node = module.program.description(node).children[0]
                     module.types[node] = module.types[function_node]
                     module.annotations[node] = dict(module.annotations[function_node])
-        graphs = {module.package: export_program(module.program, module) for module in order}
+            for declaration in module.declarations.values():
+                if declaration.kind == "semantic type":
+                    module.types[declaration.node] = DataType("Sort", level=declaration.level)
+                    module.annotations[declaration.node] = {
+                        "semanticDefinition": str(declaration.type), "public": declaration.public,
+                    }
+                elif declaration.kind == "alias":
+                    module.types[declaration.node] = declaration.type
+                    module.annotations[declaration.node] = {
+                        "alias": True, "name": declaration.name, "public": declaration.public,
+                        "definition": str(self.static_values[self.symbol(module, declaration.node, declaration.name)].value),
+                    }
+            for node, kind in module.types.items():
+                spec = self.layout_class(kind)
+                module.annotations.setdefault(node, {}).update(
+                    semanticType=str(self.semantic(kind)),
+                    layout=str(spec.type) if spec is not None else None,
+                    typeOnly=kind.erased or spec is None,
+                )
+        graphs = {module.package: {**export_program(module.program, module), "package": module.package,
+                                  "files": module.files} for module in order}
+        file_checker = Module("", self.entry.program, set())
+        for module in order:
+            file_checker.types.update(module.types)
+            file_checker.bindings.update(module.bindings)
+            file_checker.annotations.update(module.annotations)
+        variable_views = {
+            (f"{module.package}.{name}" if module.package and module is not self.entry else name): {
+                "type": str(declaration.type), "semanticType": str(self.semantic(declaration.type)),
+                "layout": str(spec.type) if (spec := self.layout_class(declaration.type)) is not None else None,
+                "typeOnly": declaration.type.erased or spec is None,
+            }
+            for module in order for name, declaration in module.declarations.items()
+            if declaration.kind == "variable"
+        }
         result = {
             **graphs[self.entry.package], "package": self.entry.package, "packageGraphs": graphs,
             "output": self.output, "variables": variables, "objects": objects, "steps": self.steps,
+            "variableViews": variable_views,
+            "initializationOrder": [self.order_entry(module, declaration.node, "initialize", declaration.name)
+                                    for module, declaration in self.initialization_order],
+            "executionOrder": self.execution_order,
+            "fileGraphs": {
+                filename: export_program(program, file_checker) for filename, program in self.file_programs.items()
+            },
+            "sourceGraph": export_program(self.program, file_checker),
+            "semanticTypes": [
+                {"name": str(spec.type), "sort": spec.level, "public": spec.public,
+                 "builders": [fn.call_name() for fn in self.functions
+                              if fn.constructor is not None and not fn.generator
+                              and self.same_type(fn.module, fn.node, self.semantic(fn.type), spec.type)]}
+                for spec in self.classes.values() if spec.kind == "semantic type"
+            ],
             "functions": [
                 {"name": fn.call_name(),
                  "parameters": [(name, str(kind)) for name, kind, _ in fn.parameters],
                  "returns": None if fn.type.name == "Void" else str(fn.type),
+                 "semanticReturns": None if fn.type.name == "Void" else str(self.semantic(fn.type)),
+                 "layout": str(fn.constructor.type) if fn.constructor is not None else None,
                  "procedure": fn.type.name == "Void", "public": fn.public, "constructor": fn.constructor is not None,
                  "generator": fn.generator, "unnamed": fn.constructor is not None and not fn.name,
                  "static": fn.static, "contract": fn.contract,
+                 "required": fn.required,
                  "owner": str((fn.constructor or fn.receiver or fn.owner).type)}
                 for fn in self.functions
             ] + [
@@ -2681,16 +3697,24 @@ class World:
                  "public": class_spec.public, "implicit": True, "owner": str(class_spec.type),
                  "static": False, "constructor": False, "generator": False, "unnamed": False}
                 for class_spec in self.classes.values()
-                if not class_spec.synthetic and (class_spec.type, "Copy") not in self.methods and not class_spec.constructors and class_spec.level != 0
+                if not class_spec.synthetic and not class_spec.abstract and (class_spec.type, "Copy") not in self.methods and not class_spec.constructors and class_spec.level != 0
             ],
             "classes": [
                 {
                     "name": str(class_spec.type), "sort": class_spec.level, "public": class_spec.public,
+                    "abstract": class_spec.abstract,
+                    "requiredMethods": [
+                        {"name": name, "parameters": [(name, str(kind)) for name, kind, _ in fn.parameters],
+                         "returns": None if fn.type.name == "Void" else str(fn.type), "public": fn.public}
+                        for name, fn in class_spec.requirements.items()
+                    ],
                     "fields": [
                         {"name": name, "type": str(kind), "const": name in class_spec.const_fields, "public": public}
                         for name, (kind, public, _) in class_spec.fields.items()
                     ],
                     "constructors": [function.name or "(unnamed)" for function in class_spec.constructors],
+                    "semanticResults": [str(class_spec.result_contract)] if class_spec.result_contract is not None else [],
+                    "resultContract": str(class_spec.result_contract) if class_spec.result_contract is not None else None,
                     "aliases": [
                         {"name": name, "type": str(kind), "public": public}
                         for name, (kind, public, _) in class_spec.aliases.items()
@@ -2701,7 +3725,8 @@ class World:
             ],
             "generatedPropositions": [
                 {
-                    "type": str(kind), "sort": 0, "schema": str(proposition.schema.type),
+                    "type": str(kind), "semanticType": "Sort(0)", "layout": str(proposition.schema.type),
+                    "sort": 0, "schema": str(proposition.schema.type),
                     "source": proposition.source.number, "package": proposition.module.package,
                     "fields": {name: (
                                    format_static(self.normalize_static(proposition.module, proposition.source, value))
@@ -2719,7 +3744,11 @@ class World:
                     ],
                     "evidenceSpecifications": [
                         str(class_spec.type) for class_spec in self.classes.values()
-                        if class_spec.target is not None and self.same_type(class_spec.module, class_spec.node, class_spec.target, kind)
+                        if any(not fn.generator and (
+                            self.same_type(fn.module, fn.node, self.semantic(fn.type), kind)
+                            or fn.type.name == "$type" and fn.type.term in self.symbol_types
+                            and self.symbol_types[fn.type.term].layout == proposition.schema.type
+                        ) for fn in class_spec.constructors)
                     ],
                 }
                 for kind, proposition in self.propositions.items()

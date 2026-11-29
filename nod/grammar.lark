@@ -1,9 +1,11 @@
-start: package_decl? import_decl* item*
-package_decl: "package" path [";"]
+start: package_block*
+package_block: "package" path "{" import_decl* item* "}"
 import_decl: "import" path [";"]
 path: name ("." name)*
-item: function | static_function | constructor | class_decl | public_item | statement | check_command
-public_item: "public" (function | static_function | constructor | class_decl | declaration ";")
+item: function | static_function | constructor | class_decl | define_decl | public_item | statement | check_command
+public_item: "public" (function | static_function | constructor | class_decl | define_decl | type_alias | declaration ";")
+define_decl: "Define" name ":" result_atom ";"
+type_alias: "TypeAlias" name "=" expression ";"
 check_command: "check" expression ";"
 static_function: "static" function
 function: "func" path "(" parameters ")" result_type block
@@ -12,12 +14,23 @@ function: "func" path "(" parameters ")" result_type block
 constructor: "constructor" "func" path "(" parameters ")" result_type block
 result_type: "Sort" "(" INTEGER ")" -> sort_type
            | path -> named_type
+           | result_atom "@" result_atom -> layout_type
+           | "@@" result_atom -> erased_type
+result_atom: "Sort" "(" INTEGER ")" -> sort_type
+           | path -> named_type
 class_decl: "class" name class_sort? "{" field* "}" [";"]
+          | "class" "abstract" name "{" abstract_member* "}" [";"] -> abstract_class
+abstract_member: type_alias
+               | "public" type_alias -> public_abstract_alias
+               | required_method
+               | "public" required_method -> public_required_method
+required_method: "func" name "(" parameters ")" result_type ";"
+               | "func" name "(" parameters ")" ";" -> required_procedure
 class_sort: ":" path -> class_sort_name
           | ":" "Sort" "(" INTEGER ")" -> class_sort_level
 field: type name? ";"
-     | "TypeDef" name ":" expression ";" -> type_alias
-     | "public" "TypeDef" name ":" expression ";" -> public_type_alias
+     | "TypeAlias" name "=" expression ";" -> type_alias
+     | "public" "TypeAlias" name "=" expression ";" -> public_type_alias
      | "public" type name? ";" -> public_field
      | "const" field -> const_field
      | "public" "const" field -> public_const_field
@@ -26,11 +39,14 @@ parameter: type name?
          | "const" parameter -> const_parameter
 block: "{" statement* "}"
 statement: declaration ";"
+         | type_alias
          | assignment ";"
          | print_stmt ";"
          | return_stmt
          | if_stmt
          | while_stmt
+         | match_stmt
+         | require_stmt ";"
          | expression ";" -> expression_statement
 declaration: type name ["=" expression]
            | "const" declaration -> const_declaration
@@ -39,6 +55,13 @@ print_stmt: "print" "(" expression ")"
 return_stmt: "return" expression [";"]
 if_stmt: "if" "(" expression ")" block ["else" block]
 while_stmt: "while" "(" expression ")" block
+match_stmt: "match" match_subject "{" case_clause+ "}"
+match_subject: path -> variable
+             | match_subject "(" arguments ")" -> call
+             | match_subject "." name -> member
+             | "(" expression ")" -> atom
+case_clause: "case" path name block
+require_stmt: "require" "(" expression ")"
 expression: arrow_expr
           | arrow_expr ":" arrow_expr -> annotation
 arrow_expr: or_expr
@@ -56,6 +79,8 @@ sum: sum ADD product -> binary
 product: product MUL unary -> binary
        | unary
 unary: (UNARY | ADD) unary -> unary
+     | "@@" unary -> erased_type
+     | postfix "@" unary -> layout_type
      | postfix
 postfix: atom
        | postfix "." name -> member
@@ -63,6 +88,7 @@ postfix: atom
        | postfix "{" initializers "}" -> class_literal
 atom: INTEGER -> integer
     | DECIMAL -> decimal
+    | STRING -> string
     | TRUE -> boolean
     | FALSE -> boolean
     | NIL -> nil_literal
@@ -86,7 +112,8 @@ TRUE.2: /true(?![A-Za-z0-9_])/
 FALSE.2: /false(?![A-Za-z0-9_])/
 NIL.2: /nil(?![A-Za-z0-9_])/
 DECIMAL: /[0-9]+\.[0-9]+([eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+/
-NAME: /(?!(?:int|bool|Void|func|static|class|struct|constructor|const|TypeDef|package|import|public|return|print|if|else|while|true|false|nil|Sort|fun|axiom|def|check)\b)[A-Za-z_][A-Za-z0-9_]*/
+STRING: /"(?:[^"\\\x00-\x1f]|\\.)*"/
+NAME: /(?!(?:int|bool|Void|func|static|class|abstract|struct|constructor|const|TypeDef|TypeAlias|Define|package|import|public|return|print|if|else|while|match|case|require|true|false|nil|Sort|fun|axiom|def|check)\b)[A-Za-z_][A-Za-z0-9_]*/
 INTEGER: /[0-9]+/
 %import common.WS
 %ignore WS

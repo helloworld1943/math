@@ -1,0 +1,40 @@
+package main {
+class Truth:Prop {}
+constructor func Truth() Truth {}
+class Another:Prop {}
+constructor func Another() Another {}
+class Functions {}
+static func Functions.truth(Int x) Prop {return Truth;}
+static func Functions.another(Bool x) Prop {return Another;}
+
+class AnyBuilder:Sort(2) {
+    public const Type a;
+    public TypeAlias B=a->Prop;
+    public const B b;
+}
+constructor func AnyBuilder(a,b) AnyBuilder@Prop {this.a=a;this.b=b;}
+class AnyEvidence {
+    const AnyBuilder@Prop p;
+    TypeAlias H=((x:p.a)->p.b(x));
+    const @@H h;
+}
+constructor func AnyEvidence(AnyBuilder@Prop p,@@H h) AnyEvidence@p {
+    this.p=p;
+    this.h=h;
+}
+constructor func AnyEvidence.alternative(Int ignored,AnyBuilder@Prop q,@@H h) AnyEvidence@q {
+    this.p=q;
+    this.h=h;
+}
+const AnyBuilder@Prop P1=AnyBuilder(Int,Functions.truth);
+const AnyBuilder@Prop P2=AnyBuilder(Bool,Functions.another);
+class IntProofs {TypeAlias H=((x:P1.a)->P1.b(x));}
+class BoolProofs {TypeAlias H=((x:P2.a)->P2.b(x));}
+static func H IntProofs.prove {return Truth();}
+static func H BoolProofs.prove {return Another();}
+
+AnyEvidence@P1 first=AnyEvidence(P1,IntProofs.prove);
+AnyEvidence@P2 second=AnyEvidence.alternative(7,P2,BoolProofs.prove);
+print(first);
+print(second);
+}

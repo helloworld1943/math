@@ -1,11 +1,12 @@
-
+package main {
+import sys.numbers;
 public class Functions{}
 // Basic values are copied; class assignments alias runtime objects.
-Nat count = 10;
+@@Nat count = Numbers.fromInt(10);
 Int offset = -5;
 Bool ready = true;
 Float ratio = 1.5;
-print(count - 20); // Nat subtraction stops at zero.
+print(Numbers.toInt(Numbers.sub(count, Numbers.fromInt(20))));
 print(offset);
 print(ready);
 print(ratio);
@@ -31,13 +32,16 @@ Point alias = p;
 alias.move(3, 4);
 print(p.sum()); // 10
 
-Point copied = p.Copy(); // New outer object; nested classes would remain aliases.
+Point copied; // Copy after the mutation, not during package variable initialization.
+copied = p.Copy(); // New outer object; nested classes would remain aliases.
 copied.move(10, 0);
 print(p.sum());      // 10
 print(copied.sum()); // 20
 
-static func Functions.factorial(Nat n) Nat {
+static func Functions.factorial(Int n) Int {
     if (n <= 1) { return 1; }
     else { return n * Functions.factorial(n - 1); }
 }
 print(Functions.factorial(5));
+
+}

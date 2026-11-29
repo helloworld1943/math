@@ -1,7 +1,14 @@
 # Nod
 
 Nod is a graph-backed language with explicit class specifications, checked
-type aliases, named function contracts, and managed execution.
+type aliases, independent semantic type/layout views, named function contracts,
+and managed execution.
+
+All source code lives inside `package name { ... }` blocks. Executable requests
+have exactly one `package main` block in the entry source; filename-keyed
+additional sources merge non-main packages. Package variables initialize by
+dependencies before sequential statements. Abstract classes are structural
+instance-method contracts, not inheritance.
 
 The repository has two implementation components:
 
@@ -19,21 +26,23 @@ python3 -m venv .venv
 ```
 
 Open `http://127.0.0.1:8769/`. The
-[formal checker](./nod/theory.html) checks named class types and `TypeDef`
+[formal checker](./nod/theory.html) checks named semantic/class types and `TypeAlias`
 aliases without executing program effects.
 
 ```text
+package main {
 class Counter { Int value; }
 constructor func Counter(Int value) Counter { this.value=value; }
 Counter counter=Counter(3);
 print(counter.value);
+}
 ```
 
 Constructors always declare explicit result types. Ordinary functions may
 omit the result for a procedure: `static func Functions.show(Int n){print(n);}`.
 There is no source `Void` type. Named constructors use
 `constructor func Counter.named(Int value) Counter { ... }` and are called
-as `Counter.named(value)`. A complete named `TypeDef` contract remains
+as `Counter.named(value)`. A complete named `TypeAlias` contract remains
 `static func H Owner.prove { ... }`, with H supplying the entire function type.
 
 See the [language guide](./nod/nod.md),
@@ -41,10 +50,25 @@ See the [language guide](./nod/nod.md),
 [formal checking guide](./nod/theory.md), and complete examples:
 
 - [Scalar values and methods](./nod/example.nod).
+- [Native String and type-only scalar views](./nod/string_example.nod).
+- [Library Nat and checked data cases](./nod/nat_example.nod):
+  explicit `import sys.numbers;`, ordinary zero/successor objects, and Nod
+  arithmetic via `Numbers.add/sub/mul/div/mod`, `fromInt`, and `toInt`.
+  Int, Bool, Float, and String stay primitive; Nat has no native coercion/operators.
 - [Dependent classes](./nod/dependent_example.nod).
 - [Any and Exists evidence](./nod/proposition_example.nod).
+- [Semantic types and distinct Nat/Choice layouts](./nod/layout_example.nod):
+  `Define T:Type` introduces a fresh type with no initial builders;
+  `X@T value` preserves layout X, while `@@T value` erases only layout knowledge.
+  Construction rules belong to the semantic type's exact declaring package.
 - [Named class checks](./nod/theory_example.nod).
 - [Packages](./nod/package_example.json).
+- [Merged package initialization](./nod/package_dependency_example.json):
+  two files define `chain`; its variable order is `b,c,q,g,z`.
+- [Structural abstract methods](./nod/abstract_example.nod):
+  object aliases dispatch through checked `Display` and `@@Display` views.
+- [Dependent AnyEvidence results](./nod/any_evidence_example.nod):
+  one alpha-equivalent constructor contract specializes to distinct propositions.
 
 ## Validate
 
@@ -52,9 +76,11 @@ Run from the repository root:
 
 ```sh
 .venv/bin/python -m unittest discover
+node --test nod/test_project.cjs
 .venv/bin/python -m node.layer0_demo
 elan run leanprover/lean4:v4.35.0 lean nod/theory_reference.lean
 ```
 
-The Lean file is an independent reference for type contracts and evidence
-introduction. The playground does not invoke Lean.
+The Lean file independently models selected type contracts, natural-number
+layouts, and evidence introductions. It does not prove arbitrary Define rules
+sound, and the playground does not invoke Lean.

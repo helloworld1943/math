@@ -1,80 +1,81 @@
+package logic {
+    import sys.numbers;
+    public Define Truth:Prop;
+    public Define Falsehood:Prop;
+    public class TruthBuilder {}
+    public constructor func TruthBuilder() TruthBuilder@Truth {}
+    public class Functions {}
 
-public class Functions{}
-class Truth : Prop {}
-constructor func Truth() Truth {}
+    public class AnyBuilder:Sort(2) {
+        public const @@Type a;
+        public TypeAlias B = a -> Prop;
+        public const @@B b;
+    }
+    public constructor func AnyBuilder(@@Type a, @@B b) AnyBuilder@Prop {
+        this.a=a;
+        this.b=b;
+    }
+    public constructor func AnyBuilder.alternative(@@Type a, @@B b) AnyBuilder@Prop {
+        this.a=a;
+        this.b=b;
+    }
+    public static func Functions.always(Nat n) Prop { return Truth; }
+    public static func Functions.never(Nat n) Prop { return Falsehood; }
+    public const AnyBuilder@Prop P=AnyBuilder(Nat,Functions.always);
+    public const AnyBuilder@Prop P2=AnyBuilder.alternative(Nat,Functions.always);
+    public const AnyBuilder@Prop Q=AnyBuilder(Nat,Functions.never);
 
-class Falsehood : Prop {}
+    public class Evidence {
+        public TypeAlias H = ((x:P.a) -> P.b(x));
+        const @@H h;
+    }
+    public constructor func Evidence(@@H h) Evidence@P { this.h=h; }
+    public static func H Evidence.prove { return TruthBuilder(); }
+    public const Evidence@P universal=Evidence(Evidence.prove);
 
-class Any : Sort(2) {
-    const A : Type;
-    TypeDef B : A -> Prop;
-    const b : B;
+    public class ExistsBuilder:Sort(2) {
+        public const @@Type a;
+        public TypeAlias B = a -> Prop;
+        public const @@B b;
+    }
+    public constructor func ExistsBuilder(@@Type a, @@B b) ExistsBuilder@Prop {
+        this.a=a;
+        this.b=b;
+    }
+    public class Packed {
+        public const @@Prop p;
+        public const @@p h;
+    }
+    public constructor func Packed(p,h) Packed@Packed {
+        this.p=p;
+        this.h=h;
+    }
+    public static func Functions.project(Packed@Packed x) Prop { return x.p; }
+    public const ExistsBuilder@Prop Some=ExistsBuilder(Packed@Packed,Functions.project);
+    public class SomeEvidence {
+        public const Some.a witness;
+        public TypeAlias H = Some.b(witness);
+        const @@H h;
+    }
+    public constructor func SomeEvidence(Some.a witness, @@H h) SomeEvidence@Some {
+        this.witness=witness;
+        this.h=h;
+    }
+    public const Packed@Packed packed=Packed(Truth,TruthBuilder());
+    public const SomeEvidence@Some existential=SomeEvidence(packed,TruthBuilder());
 }
 
-constructor func Any(A a,B b) Prop {
-    this.A = a;
-    this.b = b;
+package main {
+import logic;
+import sys.numbers;
+const @@logic.P erased=logic.universal;
+print(logic.P);
+print(logic.P.a);
+print(logic.P.b(NatZero()));
+print(erased);
+print(logic.P==logic.P2);
+print(logic.Q);
+print(logic.Some);
+print(logic.existential);
+
 }
-
-constructor func Any.alternative(A a,B b) Prop {
-    this.A = a;
-    this.b = b;
-}
-
-static func Functions.always(Nat n) Prop { return Truth; }
-static func Functions.never(Nat n) Prop { return Falsehood; }
-
-const Prop P = Any(Nat,Functions.always);
-const Prop P2 = Any.alternative(Nat,Functions.always);
-const Prop Q = Any(Nat,Functions.never);
-
-class Evidence : P {
-    TypeDef H : ((x:P.A) -> P.b(x));
-    const h : H;
-}
-
-constructor func Evidence(H h) Evidence {
-    this.h = h;
-}
-
-static func H Evidence.prove { return Truth(); }
-P witness = Evidence(Evidence.prove);
-
-class Exists : Sort(2) {
-    const A : Type;
-    TypeDef B : A -> Prop;
-    const b : B;
-}
-
-constructor func Exists(A a,B b) Prop {
-    this.A = a;
-    this.b = b;
-}
-
-const Prop Some = Exists(Nat,Functions.always);
-const Prop SomeFalse = Exists(Nat,Functions.never);
-
-class SomeEvidence : Some {
-    const witness : Some.A;
-    TypeDef H : Some.b(witness);
-    const h : H;
-}
-
-constructor func SomeEvidence(Some.A witness, H h) Some {
-    this.witness = witness;
-    this.h = h;
-}
-
-Some existential = SomeEvidence(Nat(3),Truth());
-
-print(P);
-print(P.A);
-print(P.b(Nat(0)));
-print(witness);
-print(P == P2);
-// Q is a proposition description; no evidence of Q is constructed.
-print(Q);
-print(Some);
-print(existential);
-// SomeFalse is also a proposition description without constructed evidence.
-print(SomeFalse);

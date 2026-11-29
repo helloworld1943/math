@@ -1,6 +1,6 @@
 "use strict";
 const element = id => document.getElementById(id);
-let accepted = null, sourceAccepted = "", focus = 0, selected = 0;
+let accepted = null, sourceAccepted = "", sourcesAccepted = "", focus = 0, selected = 0;
 let generation = 0, timer = null, controller = null;
 const scope = () => element("graph-mode").value;
 const graph = () => accepted[scope()];
@@ -11,7 +11,7 @@ function status(state, text) {
 }
 function provenance() {
   element("provenance").textContent = accepted
-    ? sourceAccepted === element("source").value ? "Reports match the current source." : "Showing the previous successful proposal, NOT the current source."
+    ? sourceAccepted === element("source").value && sourcesAccepted === element("sources").value ? "Reports match the current sources." : "Showing the previous successful proposal, NOT the current sources."
     : "No checked result yet.";
 }
 function label(node) {
@@ -39,7 +39,9 @@ function select(id) {
   element("slots").textContent = JSON.stringify(node.childSlots);
   element("type").textContent = node.type || "Not a typed expression";
   element("constraints").textContent = [
-    node.alias ? `TypeDef: ${node.definition} (no runtime storage)` : "",
+    node.alias ? `TypeAlias: ${node.definition} (no runtime storage)` : "",
+    node.semanticType ? `semantic type: ${node.semanticType}` : "",
+    node.layout ? `known layout: ${node.layout}` : "",
     node.formalCheck ? "formal check, no execution" : "",
     node.contract ? "named complete-contract implementation" : "",
     node.const ? "const field/binding" : "",
@@ -100,18 +102,19 @@ function render() {
 }
 async function build() {
   clearTimeout(timer); controller?.abort(); controller = new AbortController();
-  const source = element("source").value, own = ++generation;
+  const source = element("source").value, sourcesText = element("sources").value, own = ++generation;
   status("pending", "Tokenize -> compose -> resolve binders -> check universes and dependent types...");
   provenance();
   try {
-    const response = await fetch("/api/theory", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source}),signal:controller.signal});
+    const sources = JSON.parse(sourcesText);
+    const response = await fetch("/api/theory", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source,sources}),signal:controller.signal});
     const result = await response.json();
-    if (own !== generation || source !== element("source").value) return;
+    if (own !== generation || source !== element("source").value || sourcesText !== element("sources").value) return;
     if (!response.ok || !result.ok) {
-      status("error", `${result.error.stage || "request"}${result.error.line ? ` at ${result.error.line}:${result.error.column}` : ""}: ${result.error.message}\nProposal rejected; previous result retained.`);
+      status("error", `${result.error.stage || "request"}${result.error.file ? ` in ${result.error.file}` : ""}${result.error.line ? ` at ${result.error.line}:${result.error.column}` : ""}: ${result.error.message}\nProposal rejected; previous result retained.`);
       provenance(); return;
     }
-    accepted = result; sourceAccepted = source; render();
+    accepted = result; sourceAccepted = source; sourcesAccepted = sourcesText; render();
     status("success", "Accepted: annotations, declaration types, and dependent applications checked.");
   } catch (error) {
     if (error.name === "AbortError" || own !== generation) return;
@@ -119,11 +122,13 @@ async function build() {
     provenance();
   }
 }
-element("source").addEventListener("input", () => {
+function changed() {
   clearTimeout(timer); controller?.abort(); generation++; provenance();
   status("pending", "Source changed; check again.");
   if (element("auto").checked) timer = setTimeout(build, 500);
-});
+}
+element("source").addEventListener("input", changed);
+element("sources").addEventListener("input", changed);
 element("source").addEventListener("keydown", event => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {event.preventDefault();build();} });
 element("check").addEventListener("click", build);
 element("auto").addEventListener("change", () => {clearTimeout(timer);if(element("auto").checked)build();});
@@ -137,7 +142,7 @@ async function load() {
   try {
     const response = await fetch("/theory_example.nod");
     if (!response.ok) throw new Error(`Example request failed (${response.status})`);
-    element("source").value = await response.text(); await build();
+    element("source").value = await response.text(); element("sources").value = "{}"; await build();
   } catch (error) { status("error", `Cannot load example: ${error.message}`); }
 }
 element("load-example").addEventListener("click", load);

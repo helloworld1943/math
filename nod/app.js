@@ -1,9 +1,13 @@
 "use strict";
 const el = id => document.getElementById(id);
 let accepted = null, selected = 0, timer = null, generation = 0, controller = null;
-let acceptedSource = "";
-let acceptedPackages = "";
-const graphData = () => accepted.packageGraphs ? accepted.packageGraphs[el("package-graph").value] : accepted;
+let acceptedProject = "";
+let project = new NodProject(), activeFile = "main.nod", selectedPath = "main.nod";
+let expandedFolders = new Set(), hasEdits = false, saveTimer = null, dialogRequest = null;
+const storageKey = "nod.virtual-project.v1";
+const graphData = () => el("file-graph").value
+  ? accepted.fileGraphs[el("file-graph").value]
+  : accepted.packageGraphs ? accepted.packageGraphs[el("package-graph").value] : accepted;
 function status(state, message) {
   el("status").dataset.state = state;
   el("status").textContent = message;
@@ -11,12 +15,183 @@ function status(state, message) {
 }
 function provenance() {
   el("provenance").textContent = !accepted ? "No successful proposal has been accepted."
-    : el("source").value === acceptedSource && el("packages").value === acceptedPackages ? "Graph and output match the current sources."
-      : "Showing the previous successful graph and output, NOT the current source.";
+    : project.snapshot() === acceptedProject ? "Graph and output match the current project files."
+      : "Showing the previous successful graph and output, NOT the current project.";
+}
+
+function persistProject() {
+  clearTimeout(saveTimer); saveTimer = null;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({
+      version: 1, ...project.state(), activeFile, selectedPath, expandedFolders: [...expandedFolders], hasEdits,
+    }));
+    el("storage-status").dataset.state = "success";
+    el("storage-status").textContent = "Saved in this browser. Export project to keep a portable copy.";
+  } catch (error) {
+    el("storage-status").dataset.state = "error";
+    el("storage-status").textContent = `Cannot save in this browser: ${error.message}. Your files are still open; export a copy before leaving.`;
+  }
+}
+
+function renderFiles() {
+  const root = document.createElement("ul"); root.setAttribute("role", "none");
+  let groupNumber = 0;
+  const children = folder => {
+    const prefix = folder ? folder + "/" : "";
+    return [...project.folders, ...project.files.keys()]
+      .filter(path => path.startsWith(prefix) && !path.slice(prefix.length).includes("/"))
+      .sort((a, b) => Number(project.folders.has(b)) - Number(project.folders.has(a)) || (a < b ? -1 : a > b ? 1 : 0));
+  };
+  const addRows = (list, folder) => {
+    for (const path of children(folder)) {
+      const isFolder = project.folders.has(path);
+      const item = document.createElement("li"), button = document.createElement("button");
+      item.setAttribute("role", "none");
+      button.type = "button"; button.className = "file-row"; button.dataset.path = path;
+      button.setAttribute("role", "treeitem");
+      button.setAttribute("aria-level", String(path.split("/").length));
+      button.setAttribute("aria-selected", String(path === selectedPath));
+      button.tabIndex = path === selectedPath ? 0 : -1;
+      button.title = path;
+      const icon = document.createElement("span"), name = document.createElement("span");
+      icon.className = "file-icon"; icon.setAttribute("aria-hidden", "true");
+      icon.textContent = isFolder ? expandedFolders.has(path) ? "v" : ">" : "-";
+      name.className = "file-label"; name.textContent = path.split("/").at(-1);
+      button.append(icon, name);
+      if (path === "main.nod") {
+        const tag = document.createElement("span"); tag.className = "entry-label"; tag.textContent = "entry"; button.append(tag);
+      }
+      if (isFolder) button.setAttribute("aria-expanded", String(expandedFolders.has(path)));
+      button.addEventListener("click", () => {
+        selectedPath = path;
+        if (isFolder) {
+          if (expandedFolders.has(path)) expandedFolders.delete(path); else expandedFolders.add(path);
+          renderFiles();
+        } else openFile(path);
+        focusTreePath(path);
+        persistProject();
+      });
+      item.append(button);
+      if (isFolder && expandedFolders.has(path)) {
+        const group = document.createElement("ul"); group.setAttribute("role", "group");
+        group.id = `file-group-${++groupNumber}`; button.setAttribute("aria-owns", group.id);
+        addRows(group, path); item.append(group);
+      }
+      list.append(item);
+    }
+  };
+  addRows(root, "");
+  el("file-tree").replaceChildren(root);
+  if (!el("file-tree").querySelector('[tabindex="0"]')) el("file-tree").querySelector(".file-row").tabIndex = 0;
+  el("file-count").textContent = `${project.files.size} file${project.files.size === 1 ? "" : "s"}`;
+  for (const id of ["rename-file", "delete-file"]) el(id).disabled = !selectedPath || selectedPath === "main.nod";
+}
+
+function focusTreePath(path) {
+  const button = [...el("file-tree").querySelectorAll(".file-row")].find(row => row.dataset.path === path);
+  if (button) {
+    for (const row of el("file-tree").querySelectorAll(".file-row")) row.tabIndex = row === button ? 0 : -1;
+    button.focus();
+  }
+}
+
+function openFile(path) {
+  activeFile = path; selectedPath = path;
+  for (const folder of project.parents(path)) expandedFolders.add(folder);
+  el("source").value = project.files.get(path);
+  el("source").setAttribute("aria-label", `Nod source: ${path}`);
+  el("file-path").textContent = path;
+  el("file-kind").textContent = path === "main.nod" ? "Entry file" : "Source file";
+  renderFiles();
+  if (accepted?.fileGraphs?.[path]) {
+    el("file-graph").value = path; renderGraph();
+  }
+}
+
+function installProject(next, {file = "main.nod", selected = file, expanded = [], edited = false} = {}) {
+  clearTimeout(timer); controller?.abort(); generation++;
+  project = next;
+  expandedFolders = new Set(expanded.filter(path => project.folders.has(path)));
+  hasEdits = edited;
+  openFile(project.files.has(file) ? file : "main.nod");
+  selectedPath = project.files.has(selected) || project.folders.has(selected) ? selected : activeFile;
+  renderFiles(); provenance();
+}
+
+function projectChanged() {
+  hasEdits = true;
+  clearTimeout(saveTimer); saveTimer = setTimeout(persistProject, 250);
+  sourceChanged();
+}
+
+function requestDialog({title, description, path, confirm = "Apply", perform}) {
+  if (dialogRequest) throw new Error("Finish the current file operation first.");
+  el("file-dialog-title").textContent = title;
+  el("file-dialog-description").textContent = description;
+  el("path-field").hidden = path === undefined;
+  el("file-name").value = path ?? "";
+  el("file-name").required = path !== undefined;
+  el("file-dialog-error").textContent = "";
+  el("file-confirm").textContent = confirm;
+  return new Promise(resolve => {
+    dialogRequest = {perform, resolve};
+    el("file-dialog").showModal();
+    if (path !== undefined) { el("file-name").focus(); el("file-name").select(); }
+    else el("file-cancel").focus();
+  });
+}
+
+function confirmReplacement() {
+  return hasEdits ? requestDialog({
+    title: "Replace project?", description: "This replaces all open files. Export a copy first if you want to keep them.",
+    confirm: "Replace", perform: () => true,
+  }) : Promise.resolve(true);
+}
+
+function finishDialog(result) {
+  const request = dialogRequest; dialogRequest = null;
+  el("file-dialog").close();
+  if (request) request.resolve(result);
+}
+
+function editPath(action) {
+  const folder = project.folders.has(selectedPath) ? selectedPath : project.parents(selectedPath).at(-1) || "";
+  const prefix = folder ? folder + "/" : "";
+  const isFolder = project.folders.has(selectedPath);
+  const deleting = action === "delete";
+  const path = action === "file" ? prefix + "new.nod" : action === "folder" ? prefix + "folder" : selectedPath;
+  const label = action === "file" ? "New source file" : action === "folder" ? "New folder" : deleting ? "Delete path?" : "Rename or move path";
+  const affected = [...project.files.keys()].filter(name => name === selectedPath || name.startsWith(selectedPath + "/")).length;
+  requestDialog({
+    title: label,
+    description: deleting ? `Delete '${selectedPath}'${isFolder ? ` and its ${affected} source files` : ""}? This cannot be undone.`
+      : "Use a relative project path, for example src/helpers.nod. Folders do not determine package names.",
+    path: deleting ? undefined : path, confirm: deleting ? "Delete" : "Apply",
+    perform: value => {
+      if (action === "file") {
+        project.addFile(value); openFile(value);
+      } else if (action === "folder") {
+        project.addFolder(value); selectedPath = value;
+        for (const name of [...project.parents(value), value]) expandedFolders.add(name);
+      } else if (deleting) {
+        project.remove(selectedPath);
+        expandedFolders = new Set([...expandedFolders].filter(name => project.folders.has(name)));
+        if (!project.files.has(activeFile)) openFile("main.nod");
+        selectedPath = activeFile;
+      } else {
+        const remap = project.rename(selectedPath, value);
+        expandedFolders = new Set([...expandedFolders].map(remap));
+        openFile(remap(activeFile)); selectedPath = value;
+        for (const name of project.parents(value)) expandedFolders.add(name);
+      }
+      renderFiles(); projectChanged(); persistProject(); focusTreePath(selectedPath);
+      return true;
+    },
+  });
 }
 function nodeLabel(node) {
   if (node.token) return node.text;
-  if (["name", "integer", "boolean"].includes(node.kind)) {
+  if (["name", "integer", "boolean", "decimal", "string"].includes(node.kind)) {
     const token = graphData().nodes.find(candidate => candidate.id === node.children[0]);
     return `${node.kind}: ${token.text}`;
   }
@@ -32,19 +207,25 @@ function select(id) {
   if (!node) throw new Error("Missing selected graph node");
   el("inspector-title").textContent = `n${node.id} / ${node.kind} / position ${node.position}`;
   el("kind").textContent = node.token ? `Token.${node.kind}` : `Composer.${node.kind}`;
-  el("location").textContent = `${node.line}:${node.column}`;
+  el("location").textContent = `${node.file || "generated"} / ${node.package || "root"} / ${node.line}:${node.column}`;
   el("value").textContent = node.text === null ? "vacant (None)" : JSON.stringify(node.text);
   el("bytes").textContent = node.value === null ? "None" : JSON.stringify(node.value);
   el("type").textContent = node.type || "Not a typed expression";
+  el("semantic-type").textContent = node.semanticType || "Not a typed expression";
+  el("layout").textContent = node.layout || "Type-only / no class layout";
   el("constraints").textContent = [
     node.const ? "const" : "", node.constructor === true ? `${node.unnamed === true ? "unnamed " : ""}constructor` : "",
     node.sort !== undefined ? `Sort(${node.sort})` : "", node.dependent ? "dependent fields" : "",
     node.generator === true ? "proposition generator -> Prop" : "",
     node.evidenceTarget ? `evidence target: ${node.evidenceTarget}` : "",
     node.static === true ? "class static function" : "",
-    node.contract === true ? "named TypeDef contract implementation" : "",
-    node.alias === true ? `TypeDef ${node.name} = ${node.definition} (no runtime storage)` : "",
+    node.contract === true ? "named TypeAlias contract implementation" : "",
+    node.alias === true ? `TypeAlias ${node.name} = ${node.definition} (no runtime storage)` : "",
+    node.semanticDefinition ? `fresh semantic type ${node.semanticDefinition}` : "",
+    node.caseLayout ? `case ${node.caseLayout} / refined ${node.caseBinding}` : "",
+    node.exhaustive ? `exhaustive cases: ${node.caseLayouts.join(", ")}` : "",
     node.formalCheck === true ? "formally checked without execution" : "",
+    node.abstract === true ? "structural method contract" : "",
   ].filter(Boolean).join(" / ") || "None";
   el("binding").textContent = node.binding === null ? "None" : `n${node.binding} (semantic annotation)`;
   el("child-slots").textContent = JSON.stringify(node.childSlots);
@@ -82,10 +263,10 @@ function render() {
   el("functions").replaceChildren();
   for (const fn of accepted.functions) {
     const span = document.createElement("span");
-    const result = fn.generator === true ? "Prop / Sort(0)" : fn.procedure === true ? "[no result]" : fn.returns;
+    const result = fn.procedure === true ? "[no result]" : fn.returns;
     const role = fn.generator === true ? `${fn.unnamed === true ? "unnamed " : ""}proposition generator`
       : fn.constructor === true ? `${fn.unnamed === true ? "unnamed " : ""}constructor`
-        : fn.contract === true ? "named TypeDef contract" : fn.procedure === true ? `${fn.static ? "static " : ""}procedure` : fn.static === true ? "class static function" : fn.implicit ? "implicit shallow copy" : "instance method";
+        : fn.required === true ? "required abstract method" : fn.contract === true ? "named TypeAlias contract" : fn.procedure === true ? `${fn.static ? "static " : ""}procedure` : fn.static === true ? "class static function" : fn.implicit ? "implicit shallow copy" : "instance method";
     span.textContent = `${fn.name}(${fn.parameters.map(([name, type]) => `${name}:${type}`).join(", ")}) ${result} [${role}]`;
     el("functions").append(span);
   }
@@ -95,10 +276,21 @@ function render() {
     const span = document.createElement("span");
     span.textContent = `${classInfo.name}${classInfo.evidenceTarget ? ` -> ${classInfo.evidenceTarget} [evidence specification]` : `:Sort(${classInfo.sort})`} { ${classInfo.fields.map(field => `${field.const ? "const " : ""}${field.name}:${field.type}`).join("; ")} }${classInfo.constructors.length ? ` / constructors: ${classInfo.constructors.join(", ")}` : ""}`;
     if (classInfo.aliases?.length)
-      span.textContent += ` / checked aliases (no storage): ${classInfo.aliases.map(alias => `${alias.public ? "public " : ""}TypeDef ${alias.name}:${alias.type}`).join("; ")}`;
+      span.textContent += ` / checked aliases (no storage): ${classInfo.aliases.map(alias => `${alias.public ? "public " : ""}TypeAlias ${alias.name}=${alias.type}`).join("; ")}`;
+    if (classInfo.resultContract)
+      span.textContent += ` / common result contract: ${classInfo.resultContract}`;
+    if (classInfo.abstract)
+      span.textContent += ` / abstract required methods: ${classInfo.requiredMethods.map(method => `${method.name}(${method.parameters.map(([name, type]) => `${name}:${type}`).join(", ")}) ${method.returns || "[no result]"}`).join("; ")}`;
     el("classes").append(span);
   }
   if (!accepted.classes?.length) el("classes").textContent = "None";
+  el("semantic-types").replaceChildren();
+  for (const type of accepted.semanticTypes || []) {
+    const span = document.createElement("span");
+    span.textContent = `${type.name}:Sort(${type.sort}) / registered introductions: ${type.builders.join(", ") || "None"}`;
+    el("semantic-types").append(span);
+  }
+  if (!accepted.semanticTypes?.length) el("semantic-types").textContent = "None";
   el("propositions").replaceChildren();
   for (const proposition of accepted.generatedPropositions || []) {
     const span = document.createElement("span");
@@ -110,12 +302,23 @@ function render() {
   }
   if (!accepted.generatedPropositions?.length) el("propositions").textContent = "None";
   el("objects").textContent = accepted.objects?.length ? JSON.stringify(accepted.objects, null, 2) : "No runtime class objects.";
+  el("execution-order").textContent = accepted.executionOrder?.length
+    ? accepted.executionOrder.map(step => `${step.phase}: ${step.package}.${step.name || "statement"} / ${step.file}:${step.line} / n${step.node}`).join("\n")
+    : "No execution.";
   el("package-graph").replaceChildren();
   for (const name of Object.keys(accepted.packageGraphs || {"": accepted})) {
     const option = document.createElement("option"); option.value = name; option.textContent = name || "(default)";
     el("package-graph").append(option);
   }
   el("package-graph").value = accepted.package || "";
+  el("file-graph").replaceChildren();
+  const merged = document.createElement("option"); merged.value = ""; merged.textContent = "Merged package";
+  el("file-graph").append(merged);
+  for (const filename of Object.keys(accepted.fileGraphs || {})) {
+    const option = document.createElement("option"); option.value = filename; option.textContent = filename;
+    el("file-graph").append(option);
+  }
+  el("file-graph").value = accepted.fileGraphs?.[activeFile] ? activeFile : "main.nod";
   renderGraph(); provenance();
 }
 function renderGraph() {
@@ -142,20 +345,19 @@ async function build() {
   clearTimeout(timer);
   controller?.abort();
   controller = new AbortController();
-  const own = ++generation, source = el("source").value, packageText = el("packages").value;
+  const own = ++generation, snapshot = project.snapshot(), payload = project.payload();
   status("pending", "Tokenize -> compose -> check -> execute...");
   provenance();
   try {
-    const packages = JSON.parse(packageText);
-    const response = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({source, packages}), signal: controller.signal});
+    const response = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload), signal: controller.signal});
     const result = await response.json();
-    if (own !== generation || source !== el("source").value || packageText !== el("packages").value) return;
+    if (own !== generation || snapshot !== project.snapshot()) return;
     if (!response.ok || !result.ok) {
       const error = result.error;
-      status("error", `${error.stage || "request"}${error.line ? ` at ${error.line}:${error.column}` : ""}: ${error.message}\nProposal rejected. Previous successful results are unchanged.`);
+      status("error", `${error.stage || "request"}${error.file ? ` in ${error.file}` : ""}${error.line ? ` at ${error.line}:${error.column}` : ""}: ${error.message}\nProposal rejected. Previous successful results are unchanged.`);
       provenance(); return;
     }
-    accepted = result; acceptedSource = source; acceptedPackages = packageText; selected = result.final;
+    accepted = result; acceptedProject = snapshot; selected = result.final;
     render(); status("success", result.theory
       ? "Accepted: type-theory declarations and annotations checked. No imperative execution was performed."
       : "Accepted: syntax, semantic checks, and execution succeeded.");
@@ -167,45 +369,129 @@ async function build() {
 }
 function sourceChanged() {
   clearTimeout(timer); controller?.abort(); generation++; provenance();
-  status("pending", el("auto").checked ? "Source changed; waiting to build..." : "Source changed. Click Build & run.");
+  status("pending", el("auto").checked ? "Project changed; waiting to build..." : "Project changed. Click Build & run.");
   if (el("auto").checked) timer = setTimeout(build, 500);
 }
-el("source").addEventListener("input", sourceChanged);
-el("packages").addEventListener("input", sourceChanged);
+el("source").addEventListener("input", () => {
+  project.setFile(activeFile, el("source").value);
+  projectChanged();
+});
 el("source").addEventListener("keydown", event => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); build(); } });
 el("run").addEventListener("click", build);
 el("show-tokens").addEventListener("change", draw);
 el("auto").addEventListener("change", () => { clearTimeout(timer); if (el("auto").checked) build(); });
-el("package-graph").addEventListener("change", renderGraph);
-async function loadExample() {
+el("package-graph").addEventListener("change", () => {el("file-graph").value = ""; renderGraph();});
+el("file-graph").addEventListener("change", renderGraph);
+async function loadExample(path = "/example.nod", json = false) {
   try {
-    const response = await fetch("/example.nod");
+    const response = await fetch(path);
     if (!response.ok) throw new Error(`Example request failed (${response.status})`);
-    el("source").value = await response.text(); el("packages").value = "{}"; await build();
+    const example = json ? await response.json() : {source: await response.text(), sources: {}};
+    if (!example || typeof example.source !== "string" || !example.sources
+        || typeof example.sources !== "object" || Array.isArray(example.sources)
+        || Object.hasOwn(example.sources, "main.nod"))
+      throw new Error("Example must contain an entry source and additional source files.");
+    const next = new NodProject({"main.nod": example.source, ...example.sources});
+    if (!await confirmReplacement()) return;
+    installProject(next, {expanded: [...next.folders]});
+    persistProject(); await build();
   } catch (error) { status("error", `Cannot load example: ${error.message}`); }
 }
-el("example").addEventListener("click", loadExample);
-el("dependent-example").addEventListener("click", async () => {
-  try {
-    const response = await fetch("/dependent_example.nod");
-    if (!response.ok) throw new Error(`Example request failed (${response.status})`);
-    el("source").value = await response.text(); el("packages").value = "{}"; await build();
-  } catch (error) { status("error", `Cannot load dependent-classInfo example: ${error.message}`); }
+for (const [id, path, json] of [
+  ["example", "/example.nod", false],
+  ["dependent-example", "/dependent_example.nod", false],
+  ["proposition-example", "/proposition_example.nod", false],
+  ["layout-example", "/layout_example.nod", false],
+  ["package-example", "/package_example.json", true],
+  ["nat-example", "/nat_example.nod", false],
+  ["string-example", "/string_example.nod", false],
+  ["any-evidence-example", "/any_evidence_example.nod", false],
+  ["abstract-example", "/abstract_example.nod", false],
+  ["dependency-example", "/package_dependency_example.json", true],
+]) {
+  el(id).addEventListener("click", () => loadExample(path, json));
+}
+el("project-root").addEventListener("click", () => { selectedPath = ""; renderFiles(); persistProject(); });
+for (const [id, action] of [["new-file", "file"], ["new-folder", "folder"], ["rename-file", "rename"], ["delete-file", "delete"]])
+  el(id).addEventListener("click", () => editPath(action));
+el("file-cancel").addEventListener("click", () => finishDialog(false));
+el("file-dialog").addEventListener("cancel", event => {
+  event.preventDefault(); finishDialog(false);
 });
-el("proposition-example").addEventListener("click", async () => {
+el("file-form").addEventListener("submit", event => {
+  event.preventDefault();
   try {
-    const response = await fetch("/proposition_example.nod");
-    if (!response.ok) throw new Error(`Example request failed (${response.status})`);
-    el("source").value = await response.text(); el("packages").value = "{}"; await build();
-  } catch (error) { status("error", `Cannot load proposition/evidence example: ${error.message}`); }
+    const result = dialogRequest.perform(el("file-name").value);
+    finishDialog(result);
+  } catch (error) { el("file-dialog-error").textContent = error.message; }
 });
-el("package-example").addEventListener("click", async () => {
+el("new-project").addEventListener("click", async () => {
+  if (!await confirmReplacement()) return;
+  installProject(new NodProject()); persistProject(); await build();
+});
+el("export-project").addEventListener("click", () => {
+  el("project-json").value = JSON.stringify({version: 1, ...project.state()}, null, 2) + "\n";
+  el("export-dialog").showModal();
+});
+el("close-export").addEventListener("click", () => el("export-dialog").close());
+el("select-project-json").addEventListener("click", () => { el("project-json").focus(); el("project-json").select(); });
+el("download-project").addEventListener("click", () => {
+  const blob = new Blob([el("project-json").value], {type: "application/json"});
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = "nod-project.json"; document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+el("import-project").addEventListener("click", () => el("project-upload").click());
+el("project-upload").addEventListener("change", async () => {
+  const file = el("project-upload").files[0]; el("project-upload").value = "";
+  if (!file) return;
   try {
-    const response = await fetch("/package_example.json");
-    if (!response.ok) throw new Error(`Example request failed (${response.status})`);
-    const example = await response.json();
-    el("source").value = example.source; el("packages").value = JSON.stringify(example.packages, null, 2);
-    el("packages").closest("details").open = true; await build();
-  } catch (error) { status("error", `Cannot load package example: ${error.message}`); }
+    if (file.size > 1_000_000) throw new Error("Project JSON exceeds 1 MB.");
+    const state = JSON.parse(await file.text());
+    const next = NodProject.fromState(state);
+    if (!await confirmReplacement()) return;
+    installProject(next, {expanded: [...next.folders]}); persistProject(); await build();
+  } catch (error) { status("error", `Cannot import project: ${error.message}. Existing files are unchanged.`); }
 });
-loadExample();
+el("file-tree").addEventListener("keydown", event => {
+  const current = event.target.closest(".file-row");
+  if (!current) return;
+  const rows = [...el("file-tree").querySelectorAll(".file-row")], index = rows.indexOf(current), path = current.dataset.path;
+  let target = null;
+  if (event.key === "ArrowDown") target = rows[Math.min(index + 1, rows.length - 1)].dataset.path;
+  else if (event.key === "ArrowUp") target = rows[Math.max(index - 1, 0)].dataset.path;
+  else if (event.key === "Home") target = rows[0].dataset.path;
+  else if (event.key === "End") target = rows.at(-1).dataset.path;
+  else if (event.key === "ArrowRight" && project.folders.has(path)) {
+    if (!expandedFolders.has(path)) { expandedFolders.add(path); renderFiles(); target = path; }
+    else target = rows[index + 1]?.dataset.path || path;
+  } else if (event.key === "ArrowLeft") {
+    if (project.folders.has(path) && expandedFolders.has(path)) { expandedFolders.delete(path); renderFiles(); target = path; }
+    else target = project.parents(path).at(-1) || path;
+  }
+  if (target !== null) { event.preventDefault(); focusTreePath(target); persistProject(); }
+});
+window.addEventListener("pagehide", () => { if (saveTimer !== null) persistProject(); });
+
+function restoreProject() {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved === null) return "missing";
+    const state = JSON.parse(saved);
+    if (!state || !Array.isArray(state.expandedFolders)) throw new Error("Unsupported saved project format.");
+    installProject(NodProject.fromState(state), {
+      file: state.activeFile, selected: state.selectedPath, expanded: state.expandedFolders, edited: state.hasEdits === true,
+    });
+    el("storage-status").textContent = "Restored this browser's project. Export project to keep a portable copy.";
+    return "loaded";
+  } catch (error) {
+    el("storage-status").dataset.state = "error";
+    el("storage-status").textContent = `Cannot restore saved project: ${error.message}. Saved data was not overwritten.`;
+    status("error", "Load an example, import a project, or start a new project to continue.");
+    return "error";
+  }
+}
+openFile("main.nod");
+const restored = restoreProject();
+if (restored === "missing") loadExample();
+else if (restored === "loaded") build();

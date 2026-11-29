@@ -1,0 +1,18 @@
+package main {
+class abstract Display {
+    TypeAlias Text=String;
+    func text() Text;
+    func set(Int value);
+}
+class Box {Int value;}
+func Box.text() String {return "box";}
+func Box.set(Int differentlyNamed) {this.value=differentlyNamed;}
+class Functions {}
+static func Functions.view(Display value) @@Display {return value;}
+Box box=Box{value:1};
+Display view=Functions.view(box);
+view.set(9);
+print(view.text());
+print(box.value);
+print(box==view);
+}

@@ -97,6 +97,116 @@ theorem existentialIff (spec : Specification) :
     rcases h with ⟨witness, evidence⟩
     exact .intro witness evidence
 
+theorem introduceUniversal (p : Specification) (h : H p) : Universal p :=
+  Universal.intro h
+
+example : Universal naturalSpecification :=
+  introduceUniversal naturalSpecification truthAt
+
+example : Universal packedSpecification :=
+  introduceUniversal packedSpecification packedEvidence
+
 end StructContracts
+
+namespace MethodContracts
+
+structure Display where
+  text : Unit → String
+
+structure Label where
+  value : String
+
+def labelText (label : Label) (_ : Unit) : String := label.value
+def asDisplay (label : Label) : Display := { text := labelText label }
+
+example : (asDisplay { value := "label" }).text () = "label" := rfl
+
+end MethodContracts
+
+namespace TypeLayouts
+
+inductive Natural : Type where
+  | zero
+  | successor (previous : Natural)
+
+structure ZeroLayout where
+
+structure SuccessorLayout where
+  currentNat : Natural
+
+def zeroValue (_ : ZeroLayout) : Natural := .zero
+def successorValue (layout : SuccessorLayout) : Natural :=
+  .successor layout.currentNat
+
+def one : Natural := successorValue { currentNat := zeroValue {} }
+
+example : one = Natural.successor Natural.zero := rfl
+example : Natural.zero ≠ Natural.successor Natural.zero := by
+  intro equality
+  cases equality
+
+def add : Natural → Natural → Natural
+  | .zero, right => right
+  | .successor previous, right => .successor (add previous right)
+
+def subtract : Natural → Natural → Natural
+  | left, .zero => left
+  | .zero, .successor _ => .zero
+  | .successor left, .successor right => subtract left right
+
+def multiply : Natural → Natural → Natural
+  | .zero, _ => .zero
+  | .successor previous, right => add right (multiply previous right)
+
+def toNat : Natural → Nat
+  | .zero => 0
+  | .successor previous => toNat previous + 1
+
+def ofNat : Nat → Natural
+  | 0 => .zero
+  | n + 1 => .successor (ofNat n)
+
+theorem toNatAdd (left right : Natural) :
+    toNat (add left right) = toNat left + toNat right := by
+  induction left with
+  | zero => simp [add, toNat]
+  | successor previous ih =>
+    simp [add, toNat, ih, Nat.add_comm, Nat.add_left_comm]
+
+example : toNat (add (ofNat 2) (ofNat 3)) = 5 := rfl
+example : toNat (subtract (ofNat 2) (ofNat 3)) = 0 := rfl
+example : toNat (subtract (ofNat 5) (ofNat 3)) = 2 := rfl
+example : toNat (multiply (ofNat 2) (ofNat 3)) = 6 := rfl
+
+inductive Choice (P Q : Prop) : Prop where
+  | left (h : P)
+  | right (h : Q)
+
+structure LeftLayout (P : Prop) where
+  left : P
+
+structure RightLayout (Q : Prop) where
+  right : Q
+
+theorem fromLeft (layout : LeftLayout P) : Choice P Q :=
+  .left layout.left
+
+theorem fromRight (layout : RightLayout Q) : Choice P Q :=
+  .right layout.right
+
+example : Choice Truth False := fromLeft ⟨Truth.intro⟩
+
+theorem choiceIff (P Q : Prop) : Choice P Q ↔ P ∨ Q := by
+  constructor
+  · intro evidence
+    cases evidence with
+    | left h => exact Or.inl h
+    | right h => exact Or.inr h
+  · intro evidence
+    cases evidence with
+    | inl h => exact Choice.left h
+    | inr h => exact Choice.right h
+
+end TypeLayouts
 
 end NodReference

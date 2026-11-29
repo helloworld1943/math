@@ -30,7 +30,7 @@ function closure(graph, final) {
 function label(node, graph) {
   if (node.label) return node.label;
   if (node.token) return `${node.kind}: ${node.text}`;
-  if (["name", "integer", "boolean"].includes(node.kind)) {
+  if (["name", "integer", "boolean", "decimal", "string"].includes(node.kind)) {
     return `${node.kind}: ${graph.nodes.find(candidate => candidate.id === node.children[0]).text}`;
   }
   if (node.kind === "binary" || (node.kind === "unary" && node.children.length === 2)) {

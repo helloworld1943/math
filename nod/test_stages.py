@@ -15,16 +15,16 @@ class StageTests(unittest.TestCase):
             {"Root", "TokenSequence"},
         )
         with self.assertRaises(LanguageError) as caught:
-            parse("Int x = ;")
+            parse('package main {Int x = ;\n}')
         self.assertEqual(caught.exception.stage, "syntax")
 
     def test_tokenizer_still_rejects_bad_characters(self):
         with self.assertRaises(LanguageError) as caught:
-            tokenize("print(@);")
+            tokenize("print($);")
         self.assertEqual(caught.exception.stage, "tokenizer")
 
     def test_grammar_inspection_neither_checks_types_nor_executes(self):
-        for source in ("Int x=true;", "print(unknown);", "print(1/0);", "while(true){}"):
+        for source in ('package main {Int x=true;\n}', 'package main {print(unknown);\n}', 'package main {print(1/0);\n}', 'package main {while(true){}\n}'):
             result = inspect_stage(source, syntax=True)
             self.assertNotIn("output", result)
             self.assertNotIn("variables", result)
@@ -33,7 +33,7 @@ class StageTests(unittest.TestCase):
                 run_source(source)
 
     def test_tokenizer_and_parser_preserve_the_same_token_occurrences(self):
-        source = "Int x=5; Bool z=true; print(x); // comment"
+        source = 'package main {Int x=5; Bool z=true; print(x); // comment\n}'
         lexical, syntax = tokenize(source), parse(source)
         self.assertEqual(
             [(lexical.description(node).kind, node.number, node.value) for node in lexical.tokens],
@@ -72,6 +72,7 @@ class RuleGraphTests(unittest.TestCase):
             self.assertEqual(shown["priority"], terminal.priority)
             self.assertEqual(shown["ignored"], terminal.name in self.parser.ignore_tokens)
         self.assertTrue(any(rule["name"] == "INTEGER" for rule in actual))
+        self.assertTrue(any(rule["name"] == "STRING" for rule in actual))
         self.assertTrue(any(rule["name"] == "NAME" for rule in actual))
         self.assertFalse(any(rule["name"] in ("INT", "BOOL", "AXIOM", "DEF") for rule in actual))
         self.assertTrue(any(rule["ignored"] for rule in actual))
