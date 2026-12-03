@@ -16,11 +16,12 @@ class Lower:
         self.facts: list[tuple[str, tuple, dict]] = []
         self.used: set[str] = set()
         self.shared: dict[tuple, str] = {}
+        self.containers: dict[str, str | None] = {}
         self.program = self.fresh("program")
         self.p: Program
         self.filename = ""
 
-    def fresh(self, hint: str) -> str:
+    def fresh(self, hint: str, context: str | None = None) -> str:
         base = re.sub(r"[^A-Za-z_0-9]", "_", hint)
         if not base or base[0].isdigit():
             base = "n_" + base
@@ -30,6 +31,7 @@ class Lower:
             symbol = f"{base}_{suffix}"
         self.used.add(symbol)
         self.symbols.append(symbol)
+        self.containers[symbol] = context
         return symbol
 
     def req(self, name: str, *args, source: Node | None = None):
@@ -77,7 +79,7 @@ class Lower:
                 return self.constant("Req_BuiltinType", spelling)
             if spelling in ("Type", "Prop"):
                 return self.constant("Req_Sort", 1 if spelling == "Type" else 0)
-            result = self.fresh("ref_" + spelling)
+            result = self.fresh("ref_" + spelling, scope)
             self.req("Req_Reference", Ref(result), Ref(scope), spelling, source=node)
             return result
         if kind in ("sort", "sort_type"):
@@ -85,7 +87,7 @@ class Lower:
         result = self.fresh({"integer": "integer", "decimal": "float", "call": "call",
                              "binary": "operation", "unary": "operation", "erased_type": "type_view",
                              "layout_type": "view", "arrow_type": "function_type",
-                             "class_literal": "record"}.get(kind, kind))
+                             "class_literal": "record"}.get(kind, kind), scope)
         if kind in ("integer", "decimal", "string", "boolean", "nil_literal"):
             predicates = {"integer": "Req_IntegerLiteral", "decimal": "Req_FloatLiteral",
                           "string": "Req_StringLiteral", "boolean": "Req_BooleanLiteral",
@@ -104,7 +106,7 @@ class Lower:
                 if self.p.description(binder).kind != "variable":
                     raise self.p.fail("translation", binder, "Dependent binders require a name")
                 name = self.p.path(self.p.description(binder).children[0])
-                parameter = self.fresh(name)
+                parameter = self.fresh(name, result)
                 self.req("Req_IsVar", Ref(parameter), source=binder)
                 self.req("Req_Name", Ref(parameter), name, source=binder)
                 self.own(result, parameter, binder)
@@ -145,7 +147,7 @@ class Lower:
 
     def binding(self, node: Node, owner: str) -> str:
         domain, name, constant, public = self.p.binding(node)
-        result = self.fresh(name or "input")
+        result = self.fresh(name or "input", owner)
         self.req("Req_IsVar", Ref(result), source=node)
         self.own(owner, result, node)
         if name is not None:
@@ -160,7 +162,7 @@ class Lower:
         return result
 
     def block(self, node: Node, owner: str) -> str:
-        result = self.fresh("body")
+        result = self.fresh("body", owner)
         self.req("Req_IsBlock", Ref(result), source=node)
         self.own(owner, result, node)
         for index, child in enumerate(self.p.description(node).children):
@@ -189,7 +191,7 @@ class Lower:
                 value = self.expr(children[2], scope)
                 self.req("Req_Initialize", Ref(result), Ref(value), source=node)
         elif kind in ("class_decl", "abstract_class"):
-            result = self.fresh(self.p.name(args[0]))
+            result = self.fresh(self.p.name(args[0]), scope)
             self.req("Req_IsClass", Ref(result), source=node)
             self.req("Req_Name", Ref(result), self.p.name(args[0]), source=node)
             self.own(scope, result, node)
@@ -201,7 +203,7 @@ class Lower:
                     if spelling in ("Type", "Prop"):
                         target = self.constant("Req_Sort", 1 if spelling == "Type" else 0)
                     else:
-                        target = self.fresh("class_target")
+                        target = self.fresh("class_target", scope)
                         self.req("Req_Reference", Ref(target), Ref(scope), spelling, source=child)
                 elif item.kind == "class_sort_level":
                     target = self.constant("Req_Sort", int(self.p.text(item.children[0])))
@@ -215,7 +217,7 @@ class Lower:
                 self.req("Req_Item", Ref(result), index, Ref(field), source=child)
         elif kind in ("function", "procedure", "constructor", "contract_function",
                       "required_method", "required_procedure"):
-            result = self.fresh("function")
+            result = self.fresh("function", scope)
             self.req("Req_IsFunction", Ref(result), source=node)
             self.own(scope, result, node)
             required = kind.startswith("required")
@@ -241,14 +243,14 @@ class Lower:
                 body = self.block(args[-1], result)
                 self.req("Req_Body", Ref(result), Ref(body), source=node)
         elif kind in ("type_alias", "public_type_alias", "define_decl"):
-            result = self.fresh(self.p.name(args[0]))
+            result = self.fresh(self.p.name(args[0]), scope)
             target = self.expr(args[1], scope)
             self.req("Req_Define" if kind == "define_decl" else "Req_TypeAlias", Ref(result), Ref(target), source=node)
             self.req("Req_Name", Ref(result), self.p.name(args[0]), source=node)
             self.own(scope, result, node)
             public |= kind == "public_type_alias"
         else:
-            result = self.fresh(kind.removesuffix("_stmt"))
+            result = self.fresh(kind.removesuffix("_stmt"), scope)
             self.own(scope, result, node)
             simple = {"assignment": "Req_Assign", "print_stmt": "Req_Print", "return_stmt": "Req_Return",
                       "require_stmt": "Req_Require", "expression_statement": "Req_Evaluate", "check_command": "Req_Check"}
@@ -265,12 +267,12 @@ class Lower:
                 cases = []
                 for clause in args[1:]:
                     layout_node, binder_node, body_node = self.p.description(clause).children
-                    case = self.fresh("case")
-                    binder = self.fresh(self.p.name(binder_node))
+                    case = self.fresh("case", result)
+                    binder = self.fresh(self.p.name(binder_node), case)
                     self.req("Req_IsVar", Ref(binder), source=binder_node)
                     self.req("Req_Name", Ref(binder), self.p.name(binder_node), source=binder_node)
                     self.own(case, binder, binder_node)
-                    layout = self.fresh("case_layout")
+                    layout = self.fresh("case_layout", scope)
                     self.req("Req_Reference", Ref(layout), Ref(scope), self.p.path(layout_node), source=layout_node)
                     body = self.block(body_node, case)
                     self.req("Req_Case", Ref(case), Ref(layout), Ref(binder), Ref(body), source=clause)
@@ -286,11 +288,11 @@ class Lower:
 
     def unit(self, filename: str, role: str, program: Program) -> str:
         self.p, self.filename = program, filename
-        unit = self.fresh("unit_" + filename.removesuffix(".nod"))
+        unit = self.fresh("unit_" + filename.removesuffix(".nod"), self.program)
         packages = []
         for block in program.top():
             path, *children = program.description(block).children
-            package = self.fresh("package_" + program.path(path))
+            package = self.fresh("package_" + program.path(path), unit)
             self.req("Req_IsPackage", Ref(package), program.path(path), source=block)
             self.own(unit, package, block)
             index = 0
@@ -306,6 +308,59 @@ class Lower:
         self.req("Req_Unit", Ref(unit), filename, role, *(Ref(value) for value in packages))
         self.req("Req_InContext", Ref(self.program), Ref(unit))
         return unit
+
+    def grouped(self):
+        from .composition import COMPOSITION
+        scope_kinds = COMPOSITION.expand("Req_ScopeNode")
+        origins = {args[0].name: origin for name, args, origin in self.facts if name in scope_kinds}
+        contexts = set(origins)
+        children, facts = {}, {}
+        for symbol in self.symbols:
+            owner = self.containers[symbol]
+            if owner is not None and owner not in contexts:
+                raise fail(f"Translation assigned {symbol} to non-context {owner}")
+            children.setdefault(owner, []).append(symbol)
+
+        def ancestors(scope):
+            chain = [scope]
+            while scope is not None:
+                scope = self.containers[scope]
+                chain.append(scope)
+            return chain
+
+        for fact in self.facts:
+            _, args, _ = fact
+            owners = [self.containers[arg.name] for arg in args if isinstance(arg, Ref)]
+            scope = max(owners, key=lambda value: len(ancestors(value)))
+            if any(owner not in ancestors(scope) for owner in owners):
+                raise fail(f"Translation would reach into a private context in {fact[0]}")
+            facts.setdefault(scope, []).append(fact)
+        lines, rows = [], []
+
+        def emit(scope, depth):
+            indent = "    " * depth
+            members = children.get(scope, [])
+            for symbol in members:
+                if symbol not in contexts:
+                    lines.append(f"{indent}node {symbol};")
+            for symbol in members:
+                if symbol in contexts:
+                    text = f"context {symbol} {{"
+                    lines.append(indent + text)
+                    rows.append({"line": len(lines), "symbol": symbol, "predicate": COMPOSITION.context,
+                                 "text": text, **origins[symbol]})
+                    emit(symbol, depth + 1)
+                    lines.append(indent + "}")
+            for name, arguments, origin in facts.get(scope, []):
+                text = f"{name}(" + ", ".join(
+                    arg.name if isinstance(arg, Ref) else json.dumps(arg, ensure_ascii=False)
+                    for arg in arguments) + ");"
+                lines.append(indent + text)
+                rows.append({"line": len(lines), "symbol": arguments[0].name, "predicate": name,
+                             "text": text, **origin})
+
+        emit(None, 0)
+        return "\n".join(lines) + "\n", sorted(rows, key=lambda row: row["line"])
 
 
 def translate(source: str, sources: dict[str, str] | None = None) -> dict[str, object]:
@@ -330,15 +385,7 @@ def translate(source: str, sources: dict[str, str] | None = None) -> dict[str, o
     lower.req("Req_Program", Ref(lower.program), *(Ref(unit) for unit in units))
     lower.req("Req_CheckProgram", Ref(lower.program))
     lower.item_assertions()
-    lines = [f"node {symbol};" for symbol in lower.symbols]
-    rows = []
-    for name, arguments, origin in lower.facts:
-        text = f"{name}(" + ", ".join(arg.name if isinstance(arg, Ref) else json.dumps(arg, ensure_ascii=False)
-                                    for arg in arguments) + ");"
-        lines.append(text)
-        rows.append({"line": len(lines), "symbol": arguments[0].name, "predicate": name,
-                     "text": text, **origin})
-    text = "\n".join(lines) + "\n"
+    text, rows = lower.grouped()
     if len(text) > MAX_X:
         raise fail("Semantic X exceeds its transport limit")
     return {"text": text, "rows": rows, "units": len(units),

@@ -33,7 +33,7 @@ def main() -> int:
         print(str(error), file=sys.stderr)
         return 1
     if not args.trace:
-        result = {key: value for key, value in result.items() if key not in ("events", "records", "roots", "runtimeTrace")}
+        result = {key: value for key, value in result.items() if key not in ("events", "records", "roots", "runtimeTrace", "grammarGraph")}
     print(json.dumps(result, indent=2))
     return 0 if result["accepted"] else 1
 

@@ -49,7 +49,7 @@ class GrammarPhaseTests(unittest.TestCase):
 
     def test_missing_body_is_a_grammar_error_before_semantic_checking(self):
         text = translate(SOURCE)["text"]
-        text = "\n".join(line for line in text.splitlines() if not line.startswith("Req_Body("))
+        text = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("Req_Body("))
         self.grammar_rejects(text)
 
     def test_missing_declared_type_is_a_grammar_error(self):
@@ -67,22 +67,23 @@ class GrammarPhaseTests(unittest.TestCase):
             f"Req_Body({first.arguments[0].name}, Int);")
         self.grammar_rejects(wrong_kind)
         wrong_owner = text.replace(
-            f"Req_InContext({first.arguments[0].name}, {first.arguments[1].name});",
-            f"Req_InContext({second.arguments[0].name}, {first.arguments[1].name});")
+            f"Req_InContext({second.arguments[0].name}, {second.arguments[1].name});",
+            f"Req_InContext({first.arguments[0].name}, {second.arguments[1].name});")
         self.grammar_rejects(wrong_owner)
 
     def test_result_contract_choice_is_grammar_not_a_type_rule(self):
         text = translate(SOURCE)["text"]
-        function = next(line.split("(")[1].split(",")[0] for line in text.splitlines() if line.startswith("Req_Result("))
-        self.grammar_rejects(text + f"\nReq_NoResult({function});")
+        function = next(line.split("(")[1].split(",")[0] for line in text.splitlines() if line.lstrip().startswith("Req_Result("))
+        self.grammar_rejects(text.replace(f"Req_Result({function},", f"Req_NoResult({function});\nReq_Result({function},"))
         missing = "\n".join(line for line in text.splitlines()
-                            if not line.startswith(f"Req_Result({function},"))
+                            if not line.lstrip().startswith(f"Req_Result({function},"))
         self.grammar_rejects(missing)
 
     def test_order_gaps_and_multiple_placements_reject_generically(self):
         text = translate("package main {Int x=3;print(x);}")["text"]
         self.grammar_rejects(text.replace("Req_Item(package_main, 1, print);", "Req_Item(package_main, 2, print);"))
-        self.grammar_rejects(text + "\nReq_Item(package_main, 2, x);")
+        self.grammar_rejects(text.replace("Req_Item(package_main, 1, print);",
+                                         "Req_Item(package_main, 1, print);\nReq_Item(package_main, 2, x);"))
 
     def test_parameter_ownership_is_grammar(self):
         text = translate(SOURCE)["text"]
@@ -91,7 +92,10 @@ class GrammarPhaseTests(unittest.TestCase):
 
     def test_field_initializer_property_is_forbidden_by_the_schema(self):
         text = translate("package main {class Box {Int n;}Box b=Box{n:3};}")["text"]
-        self.grammar_rejects(text + "\nReq_Initialize(n, integer);")
+        self.grammar_rejects(text.replace("Req_IsVar(n);", """Req_IsVar(n);
+node field_initializer;
+Req_IntegerLiteral(field_initializer, 3);
+Req_Initialize(n, field_initializer);"""))
 
     def test_const_storage_requires_an_initializer_but_parameter_assumptions_do_not(self):
         text = translate("package main {const Int x;}")["text"]
@@ -120,12 +124,14 @@ class GrammarPhaseTests(unittest.TestCase):
         text = translate("package main {class abstract Display {func get() Int;}}")["text"]
         function = next(row["symbol"] for row in translate(
             "package main {class abstract Display {func get() Int;}}")["rows"] if row["predicate"] == "Req_IsFunction")
-        self.grammar_rejects(text + f"\nReq_Static({function});")
+        self.grammar_rejects(text.replace(f"Req_IsFunction({function});",
+                                         f"Req_IsFunction({function});\nReq_Static({function});"))
         contract = translate("""package main {class F:Sort(2) {TypeAlias H=((T:Type)->(x:T)->T);}
 static func H F.id {return x;}}""")["text"]
         function = next(line.split("(")[1].split(",")[0] for line in contract.splitlines()
-                        if line.startswith("Req_Contract("))
-        self.grammar_rejects(contract + f"\nReq_NoResult({function});")
+                        if line.lstrip().startswith("Req_Contract("))
+        self.grammar_rejects(contract.replace(f"Req_Contract({function},",
+                                             f"Req_NoResult({function});\nReq_Contract({function},"))
 
     def test_grammar_only_does_not_reject_an_unported_semantic_form(self):
         source = """package main {class Box {Int n;}
@@ -163,14 +169,14 @@ constructor func Box(Int n) Box {if(n>0){this.n=n;}else{this.n=0;}}}"""
 
     def test_schema_is_authoritative_not_repeated_in_the_body_rule(self):
         text = translate(SOURCE)["text"]
-        text = text.replace("Req_InContext(function, body);", "Req_InContext(function_2, body);")
+        text = text.replace("Req_InContext(function_2, body_2);", "Req_InContext(function, body_2);")
         self.grammar_rejects(text)
         weakened = Composition(COMPOSITION.source.replace("%owned Req_Body 0 1\n", ""))
         with patch.object(x_rules, "COMPOSITION", weakened):
             # Only constants are returned in this graph: ownership has no additional dynamic-reference condition.
             constants = translate(SOURCE.replace("return n+1;", "return 1;").replace("return n+2;", "return 2;"))["text"]
-            constants = constants.replace("Req_InContext(function, body);",
-                                          "Req_InContext(function_2, body);")
+            constants = constants.replace("Req_InContext(function_2, body_2);",
+                                          "Req_InContext(function, body_2);")
             result = execute(constants, composition_only=True)
             self.assertTrue(result["accepted"], result["error"])
             semantic = execute(constants)

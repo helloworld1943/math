@@ -14,7 +14,7 @@ def execute(text: str, *, check_only: bool = False, focus: str | None = None,
             composition_only: bool = False) -> dict:
     """Use the same X checker/runtime as the playground; never translate input."""
     if isinstance(text, str) and re.match(r"\s*(?://[^\n]*(?:\n|$)\s*)*package\b", text):
-        raise XError("This is Nod-like source, not Language X. This executor accepts only node/Req statements; "
+        raise XError("This is Nod-like source, not Language X. This executor accepts node/context declarations and Req statements; "
                      "translate valid Nod separately. Draft placeholders are not executable.", stage="input")
     return check(text, check_only=check_only, focus=focus, composition_only=composition_only)
 
@@ -36,7 +36,7 @@ def main() -> int:
         return 1
     if args.json or args.trace:
         report = result if args.trace else {
-            key: value for key, value in result.items() if key not in ("events", "records", "roots", "runtimeTrace")
+            key: value for key, value in result.items() if key not in ("events", "records", "roots", "runtimeTrace", "grammarGraph")
         }
         print(json.dumps(report, indent=2))
     elif not result["accepted"]:

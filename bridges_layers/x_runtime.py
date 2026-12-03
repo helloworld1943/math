@@ -3,10 +3,13 @@
 from .rt_state import Cell, Instance, Frame, Returned
 from .rt_registry import RuntimeDispatch
 from . import rt_programs
+from .frozen_graph import FrozenGraph
 
 
 class Runtime(RuntimeDispatch):
     def __init__(self, checker):
+        if not isinstance(checker.m, FrozenGraph):
+            raise ValueError("Runtime requires the frozen output of grammar/build")
         self.c = checker
         self.globals = {node: Cell(checker.types[node]) for node in checker.globals.values() if checker.m.role(node) == 'var'}
         self.output = []

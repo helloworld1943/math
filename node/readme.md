@@ -1,7 +1,8 @@
 # Node graph
 
-This is the graph foundation for Nod. It has nodes, an ordered node array,
-and numbered output slots. Types, variables, functions, and execution
+This is the graph foundation for Nod. It has nodes, explicit entity/context
+node kinds, an ordered node array, and numbered output slots. Language types,
+variables, functions, and execution
 rules are not built in. The language and its checker are implemented in
 [Nod](../nod/nod.md).
 
@@ -14,6 +15,36 @@ The root's value is `None`. Values do not affect identity, link validation,
 or ordering. The Node layer assigns no encoding or type to these bytes.
 Published values cannot be reassigned; construct a new node for a new value.
 Snapshots and retained node handles preserve their values after deletion.
+
+### Entity and context identities
+
+Layer 0 exposes three immutable node classes:
+
+```text
+Node
++-- Non-entity          graph.create_node(...)     -> Node
++-- Entity
+    +-- Ordinary entity graph.create_entity(...)   -> Entity
+    +-- Context entity  graph.create_context(...)  -> Context
+```
+
+`Context` is a special `Entity`, and both are normal `Node` identities.
+Their read-only `kind` markers are `"context"`, `"entity"` and `"node"`.
+All three creation methods accept the same output count, insertion position
+and byte value. They share the same permanent ID sequence, link validation,
+deletion and snapshot rules. The foundation root remains a generic `Node`.
+
+The marker is independent of `value`: no JSON encoding, incoming count or
+member count is required. Incoming links do not automatically mean membership.
+Layer 0 does not enforce lexical visibility, prescribe a containment slot,
+require a particular parent kind, or restrict which node kinds may be targets.
+Those are policies of the language using the graph. Existing callers of
+`create_node` keep their generic nodes and unchanged behavior.
+
+Language X uses `Entity` for declared identities, `Context` for `context`
+declarations, and generic `Node` for Req applications. Its grammar/build stage
+still establishes containment and enforces source visibility; a Req application
+is not an addressable entity in X. Layer 0 itself remains language-neutral.
 
 ```text
 b[1] -> a
@@ -130,8 +161,9 @@ Every step goes to a smaller position, and no non-root output 0 can be
 empty after commit. This connects every committed node to root without
 a separate connectivity traversal.
 
-Later, Nod may interpret output 0 as a node's context.
-The Node layer requires every connection; it does not implement context types.
+Higher layers may interpret output 0 as a node's context.
+The Node layer recognizes a `Context` marker, but does not assign that
+meaning to any particular output slot.
 
 ## 7. One source cannot have duplicate targets
 

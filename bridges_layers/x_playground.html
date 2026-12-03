@@ -4,13 +4,13 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bridges Layers / Nod to Language X</title>
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/x_style.css">
-  <script src="/x_app.js" defer></script>
+  <script src="/grammar_graph.js" defer></script><script src="/x_app.js" defer></script>
 </head>
 <body><main>
   <header><div><p class="eyebrow">Bridges / Language X / independent semantic rules</p>
     <h1>From description to meaning.</h1>
-    <p class="intro" id="translator-intro">Real Nod on the left. Only <code>node</code> and <code>Req_xxx(...)</code>
-      on the right, describing variables, types, functions and values. Click a relation to follow its actual checks.</p>
+    <p class="intro" id="translator-intro">Real Nod on the left. Language X <code>node</code> declarations and <code>Req_xxx(...)</code>
+      relations on the right, grouped into opaque <code>context</code> blocks. Click a relation or context header to inspect its checks.</p>
     <p class="intro" id="direct-intro" hidden>Open or paste a node/Req program and run Language X directly.
       The independent X checker and runtime use only this graph. Nod translation is optional.</p>
     </div><span class="badge">Independent Language X semantics / staged coverage</span></header>
@@ -58,8 +58,44 @@
   <section class="panel">
     <div class="title"><h2>Check result</h2><span id="state" class="muted">Not checked</span></div>
     <p id="status" role="status">Loading Language X and its independent rule catalog...</p>
+    <p id="graph-boundary" class="notice">Grammar/build must finish and freeze the entity/Req graph before semantic checking.</p>
     <pre id="result">No result yet.</pre>
     <p id="trace-warning" class="hint"></p>
+  </section>
+  <section class="panel" id="grammar-graph-panel">
+    <div class="title"><h2>Frozen graph produced by grammar/build</h2><span id="grammar-graph-count" class="muted">No frozen graph</span></div>
+    <p class="hint">Entity identities (green), Req fact nodes (blue), foundation root (gray).
+      Arrows are actual physical output links, pointing from a fact to its entity arguments.
+      Nested boxes show opaque contexts: local names can see ancestors, never another context's internals.
+      Entity links point to their containing context (or the root); facts also link to their containing context.
+      Repeated logical arguments share physical slots. This is the grammar result, not a semantic or runtime call graph.</p>
+    <div class="graph-legend" aria-label="Selected node connection colors">
+      <span class="legend-selected">Selected node</span>
+      <span class="legend-output">Outputs: selected node points to these</span>
+      <span class="legend-input">Inputs: these nodes point to selected node</span>
+    </div>
+    <div class="actions">
+      <button id="graph-zoom-in" aria-label="Zoom in on grammar graph">Zoom +</button>
+      <button id="graph-zoom-out" aria-label="Zoom out of grammar graph">Zoom -</button>
+      <button id="graph-fit">Fit graph</button>
+      <button id="graph-all">Show all nodes</button>
+      <button id="graph-neighborhood">Selected neighborhood</button>
+      <button id="graph-download" disabled>Download graph JSON</button>
+    </div>
+    <form id="graph-search-form" class="actions graph-search">
+      <label for="graph-search">Find node</label>
+      <input id="graph-search" type="search" placeholder="x, Req_Initialize, n12..." autocomplete="off">
+      <button type="submit">Find</button>
+    </form>
+    <p id="grammar-graph-status" class="hint" role="status">Check composition to build a frozen graph.</p>
+    <div class="grammar-graph-layout">
+      <svg id="grammar-graph" tabindex="0" role="group" aria-label="Zoomable frozen grammar result graph"
+           viewBox="0 0 1100 500" preserveAspectRatio="none"></svg>
+      <aside><h3>Selected graph node</h3><pre id="grammar-node-details">Select a graph node.</pre>
+        <p class="hint">Mouse wheel or +/- to zoom; drag the background to pan. Keyboard:
+          focus the graph, use +/- to zoom, arrows to pan, 0 to fit.
+          Select a Req node to inspect its real code below.</p></aside>
+    </div>
   </section>
   <section class="panel">
     <div class="title"><h2>3. Actual layer-by-layer invocation</h2><span id="selected-row" class="muted">Select a Req line</span></div>
@@ -107,6 +143,11 @@
       owned edges, ordered positions, unique placements, and forbidden combinations.
       Those are validated once before semantic programs run. Type compatibility, visibility of
       resolved members, constructor authority and all-path return checking remain semantic obligations.</p>
+    <p class="hint">After grammar/build, entity nodes, Req fact nodes, payloads and links are read-only.
+      Checking calls (including Req_StaticValue), RT invocations, evaluation environments, computed types, results and
+      traces are evaluation state outside this graph; they never add program nodes.
+      Source-declared graph contexts are ordinary frozen entity nodes, not evaluation environments.
+      The schema contains declarations and constraints only, not executable semantic actions.</p>
     <pre id="composition-source" tabindex="0">Loading the composition schema...</pre>
     <details><summary>Expand every named alternative group</summary><div id="composition-groups"></div></details>
   </section>

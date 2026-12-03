@@ -38,6 +38,7 @@ CONTRACTS = {
                           "A checked owning introduction rule; ordered body initialization follows."),
 }
 NO_ACTION = {
+    "Req_Context": "Opaque graph containment and source name visibility are fixed at build time; a container is not a runtime frame or action.",
     "Req_DeclaredType": "A checked type contract supplies runtime metadata; it has no independent runtime effect.",
     "Req_IsFunction": "A function declaration does not execute its body. Req_Invoke_RT runs it when called.",
     "Req_Check": "Formal checking suppresses program runtime; it never runs an RT handler.",

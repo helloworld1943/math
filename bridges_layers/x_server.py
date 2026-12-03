@@ -14,6 +14,7 @@ from . import executor
 from . import rt_registry, rt_programs, rt_state
 from . import composition
 from . import composition_constraints
+from . import frozen_graph
 
 ROOT = Path(__file__).parent
 REPO = ROOT.parent
@@ -110,6 +111,7 @@ def catalog(grammar_debug=False):
                 ("Shared immutable semantic graph and schemas", semantic_model),
                 ("Generic composition-schema loader and template matcher", composition),
                 ("Generic graph-wide composition constraints", composition_constraints),
+                ("Frozen grammar/build output and independent graph builder", frozen_graph),
                 ("X judgment scheduling, contexts and fact access", x_engine),
                 ("Nominal views and immutable access/call contracts", x_values),
                 ("Independent record and construction rules", x_object_rules),

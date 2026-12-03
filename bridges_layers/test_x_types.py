@@ -151,6 +151,10 @@ static func H F.id {A=Bool;return x;}}""",
         source = """package main {class F:Sort(2) {TypeAlias H=((A:Type)->(x:A)->A);}
 static func H F.id {A=Bool;return x;}}"""
         text = translate(source)["text"]
+        # Exercise the semantic stability guard independently of opaque source
+        # boundaries, which already prevent this cross-context identity access.
+        text = "\n".join(f"node {line.split()[1]};" if line.startswith("context ") else line
+                         for raw in text.splitlines() if (line := raw.strip()) != "}")
         model = Model(text)
         assignment = next(row for row in model.records if row.name == "Req_Assign")
         target = assignment.arguments[1].name

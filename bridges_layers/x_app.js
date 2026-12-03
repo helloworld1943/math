@@ -5,6 +5,19 @@ let analysis = null, checkedText = "", selectedRow = null, generation = 0, contr
 let referenceSnapshot = "";
 let standaloneExample = "";
 let runtimePrograms = [];
+const graphViewer = new FrozenGraphViewer({
+  svg: el("grammar-graph"), status: el("grammar-graph-status"),
+  details: el("grammar-node-details"), count: el("grammar-graph-count"),
+  onSelect: node => {
+    if (node.predicate || node.isContext) selectRule(node.predicate || "Req_Context");
+    for (const button of el("x-lines").querySelectorAll("button"))
+      button.setAttribute("aria-pressed", String(Number(button.dataset.line) === node.line
+        && (node.kind === "requirement" || node.isContext)));
+  },
+});
+function clearGrammarGraph(message) {
+  graphViewer.clear(message); el("graph-download").disabled = true;
+}
 function rtProgram(program) {
   const section = document.createElement("section");
   const heading = document.createElement("h4"); heading.textContent = program.name;
@@ -96,6 +109,8 @@ function loadStandalone(text, label) {
   setMode(true); renderX();
   el("state").textContent = "Ready";
   el("result").textContent = "No check or execution has run for this input.";
+  clearGrammarGraph();
+  el("graph-boundary").textContent = "This input has not completed grammar/build. No frozen graph is accepted yet.";
   el("calls").textContent = "Check or execute X to inspect its actual rule invocations.";
   el("selected-row").textContent = "No current invocation selected";
   el("row-meaning").textContent = "Run or check this standalone X program, then click a Req line to inspect its actual checking.";
@@ -109,6 +124,7 @@ function loadStandalone(text, label) {
 function invalidate(message) {
   controller?.abort(); generation++; el("state").textContent = "Edited";
   status("stale", message + " Any earlier results and invocation trees are NOT current.");
+  graphViewer.stale();
   if (referenceSnapshot && referenceSnapshot !== JSON.stringify([el("nod-source").value, el("sources").value]))
     el("reference-result").textContent = "The Nod source changed. Any previous reference result is NOT current.";
 }
@@ -172,7 +188,7 @@ function renderX() {
   const records = new Map((analysis?.records || []).map(row => [row.line, row]));
   for (const [index, line] of xText().split("\n").entries()) {
     if (!line) continue;
-    const isReq = line.trim().startsWith("Req_"), row = records.get(index + 1);
+    const isReq = /^(?:Req_|context\s)/.test(line.trim()), row = records.get(index + 1);
     const element = document.createElement(isReq ? "button" : "span"); element.className = "x-line";
     const number = document.createElement("span"); number.className = "line-number"; number.textContent = index + 1;
     element.append(number, document.createTextNode(line));
@@ -201,6 +217,14 @@ async function performCheck(checkOnly = true, focus = null, compositionOnly = fa
     const result = await request("/api/x/check", payload, controller.signal);
     if (own !== generation || text !== xText()) return false;
     analysis = result; checkedText = text;
+    if (result.grammarGraph) {
+      graphViewer.load(result.grammarGraph);
+      el("graph-download").disabled = false;
+    } else clearGrammarGraph("Grammar/build failed. No frozen result graph is available for this input.");
+    el("graph-boundary").textContent = result.programGraph?.frozen
+      ? `Graph frozen after grammar/build: ${result.programGraph.entityNodes} entity nodes + ${result.programGraph.reqNodes} Req fact nodes + foundation root. `
+        + `Fingerprint: ${result.programGraph.fingerprint}. Semantic/RT calls and values are external state, not new program nodes.`
+      : "Grammar/build did not complete. Semantic checking and runtime cannot receive an accepted frozen graph.";
     el("state").textContent = result.accepted ? result.compositionOnly ? "Composition checked"
       : result.checkOnly ? "X checked" : "X executed"
       : result.error?.stage === "unsupported" ? "Unsupported" : "Rejected / failed";
@@ -212,6 +236,7 @@ async function performCheck(checkOnly = true, focus = null, compositionOnly = fa
       accepted: result.accepted, checkOnly: result.checkOnly, staticAccepted: result.staticAccepted,
       compositionOnly: result.compositionOnly, compositionAccepted: result.compositionAccepted,
       compositionReport: result.compositionReport,
+      programGraph: result.programGraph,
       error: result.error, execution: result.execution, ...result.summary,
     }, null, 2);
     el("trace-warning").textContent = `${result.events.length} actual X judgments, with shared context-sensitive subchecks. `
@@ -223,6 +248,7 @@ async function performCheck(checkOnly = true, focus = null, compositionOnly = fa
   } catch (error) {
     if (error.name === "AbortError" || own !== generation) return false;
     el("state").textContent = "Input / structural error";
+    clearGrammarGraph("Input or build error. No current frozen result graph is available.");
     status("error", `${error.message}. Any earlier results and calls are NOT current.`);
     return false;
   }
@@ -306,7 +332,7 @@ el("x-source").addEventListener("input", () => {
 el("x-source").addEventListener("click", () => {
   const text = el("x-source").value.slice(0, el("x-source").selectionStart);
   const line = text.split("\n").length;
-  if (el("x-source").value.split("\n")[line - 1]?.trim().startsWith("Req_")) inspectLine(line);
+  if (/^(?:Req_|context\s)/.test(el("x-source").value.split("\n")[line - 1]?.trim() || "")) inspectLine(line);
 });
 el("edit-x").addEventListener("change", () => {
   invalidate("Input view changed. Check the selected Language X text again.");
@@ -335,6 +361,20 @@ el("x-file").addEventListener("change", async () => {
   } finally { el("x-file").value = ""; }
 });
 el("rule-picker").addEventListener("change", () => selectRule(el("rule-picker").value));
+el("graph-zoom-in").addEventListener("click", () => graphViewer.zoom(1.4));
+el("graph-zoom-out").addEventListener("click", () => graphViewer.zoom(1 / 1.4));
+el("graph-fit").addEventListener("click", () => graphViewer.fit());
+el("graph-all").addEventListener("click", () => graphViewer.showAll());
+el("graph-neighborhood").addEventListener("click", () => graphViewer.neighborhood());
+el("graph-search-form").addEventListener("submit", event => {
+  event.preventDefault(); graphViewer.find(el("graph-search").value);
+});
+el("graph-download").addEventListener("click", () => {
+  if (!graphViewer.data) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(graphViewer.data, null, 2)], {type: "application/json"}));
+  const anchor = document.createElement("a"); anchor.href = url; anchor.download = "frozen-grammar-graph.json";
+  anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 el("rt-picker").addEventListener("change", () => showRuntimeProgram(el("rt-picker").value));
 el("reference").addEventListener("click", async () => {
   const source = el("nod-source").value, sources = el("sources").value;

@@ -2,6 +2,8 @@
 
 from .layer0 import (
     DuplicateLinkError,
+    Context,
+    Entity,
     Graph,
     GraphSnapshot,
     InputLink,
@@ -18,6 +20,8 @@ from .layer0 import (
 
 __all__ = [
     "DuplicateLinkError",
+    "Context",
+    "Entity",
     "Graph",
     "GraphSnapshot",
     "InputLink",

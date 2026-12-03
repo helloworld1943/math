@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
+from typing import TypeVar
 
 
 @dataclass(frozen=True, eq=False, slots=True)
 class Node:
-    """An identity with a permanent number and optional immutable byte value."""
+    """An identity with a permanent number, kind and optional immutable bytes."""
 
     number: int
     value: bytes | None = None
+    kind: str = field(default="node", init=False)
 
     def __post_init__(self) -> None:
         if (
@@ -23,6 +25,23 @@ class Node:
             raise ValueError("A node number must be a non-negative integer")
         if self.value is not None and not isinstance(self.value, bytes):
             raise TypeError("A node value must be immutable bytes or None")
+
+
+@dataclass(frozen=True, eq=False, slots=True)
+class Entity(Node):
+    """An addressable entity, independent of any language-specific payload."""
+
+    kind: str = field(default="entity", init=False)
+
+
+@dataclass(frozen=True, eq=False, slots=True)
+class Context(Entity):
+    """An entity marked as a graph context, without implicit membership rules."""
+
+    kind: str = field(default="context", init=False)
+
+
+_NodeT = TypeVar("_NodeT", bound=Node)
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,6 +252,24 @@ class Graph(_GraphQueries):
         value: bytes | bytearray | None = None,
     ) -> Node:
         """Insert at birth, appending by default; existing nodes never move."""
+        return self._create_node(Node, output_count, position=position, value=value)
+
+    def create_entity(
+        self, output_count: int = 1, *, position: int | None = None,
+        value: bytes | bytearray | None = None,
+    ) -> Entity:
+        return self._create_node(Entity, output_count, position=position, value=value)
+
+    def create_context(
+        self, output_count: int = 1, *, position: int | None = None,
+        value: bytes | bytearray | None = None,
+    ) -> Context:
+        return self._create_node(Context, output_count, position=position, value=value)
+
+    def _create_node(
+        self, node_type: type[_NodeT], output_count: int, *,
+        position: int | None, value: bytes | bytearray | None,
+    ) -> _NodeT:
         if (
             isinstance(output_count, bool)
             or not isinstance(output_count, int)
@@ -253,7 +290,7 @@ class Graph(_GraphQueries):
             )
         if value is not None and not isinstance(value, (bytes, bytearray)):
             raise TypeError("A node value must be bytes, bytearray, or None")
-        node = Node(self._next_number, bytes(value) if value is not None else None)
+        node = node_type(self._next_number, bytes(value) if value is not None else None)
         targets: list[Node | None] = [None] * output_count
         if position == len(self._links):
             self._links[node] = targets

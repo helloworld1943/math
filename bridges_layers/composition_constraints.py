@@ -154,13 +154,21 @@ def validate_topology(model, schema):
                 for symbol in subjects(Constraint("placed", (name,), (), constraint.source), model, schema):
                     require(len(placements.get(symbol, ())) == 1,
                             f"{symbol} needs exactly one ordered placement", model.definitions[symbol].line)
+    context_members = {}
+    for symbol, parent in model.containers.items():
+        if parent is not None:
+            context_members.setdefault(parent, []).append(symbol)
     reached, pending = set(), [model.goal]
     while pending:
         symbol = pending.pop()
         if symbol in reached:
             continue
         reached.add(symbol)
-        pending.extend(arg.name for row in model.by_subject[symbol] if row.name != "Req_InContext"
+        if model.containers[symbol] is not None:
+            pending.append(model.containers[symbol])
+        pending.extend(arg.name for row in model.by_subject[symbol] if row.name not in schema.reach_skip
                        for arg in row.arguments[1:] if isinstance(arg, Ref))
+        if symbol in model.contexts:
+            pending.extend(context_members.get(symbol, ()))
     require(reached == set(model.definitions), "Orphan X entities are not permitted", 1)
     return {"orderedLists": len(ordered), "placedEntities": len(placements), "reachableEntities": len(reached)}

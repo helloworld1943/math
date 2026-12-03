@@ -4,7 +4,9 @@ from itertools import product
 
 import node as node_package
 from node import (
+    Context,
     DuplicateLinkError,
+    Entity,
     Graph,
     GraphSnapshot,
     InputLink,
@@ -21,6 +23,106 @@ from node import (
 
 
 class Layer0Tests(unittest.TestCase):
+    def test_entity_and_context_are_explicit_node_subtypes(self) -> None:
+        graph = Graph()
+        ordinary = graph.create_node()
+        entity = graph.create_entity()
+        context = graph.create_context()
+        self.assertIs(type(graph.root), Node)
+        self.assertIs(type(ordinary), Node)
+        self.assertIs(type(entity), Entity)
+        self.assertIs(type(context), Context)
+        self.assertIsInstance(context, Entity)
+        self.assertIsInstance(context, Node)
+        self.assertEqual([node.number for node in graph.node_order], [0, 1, 2, 3])
+        self.assertEqual([node.kind for node in graph.node_order],
+                         ["node", "node", "entity", "context"])
+        self.assertIs(node_package.Entity, Entity)
+        self.assertIs(node_package.Context, Context)
+
+    def test_typed_nodes_keep_identity_semantics_and_immutable_values(self) -> None:
+        for node_type in (Entity, Context):
+            with self.subTest(kind=node_type.__name__):
+                node = node_type(1, b"arbitrary bytes, not a count")
+                self.assertIsNot(node, node_type(1, node.value))
+                self.assertNotEqual(node, node_type(1, node.value))
+                self.assertEqual(asdict(node), {"number": 1, "value": node.value, "kind": node.kind})
+                for attribute, value in (("number", 9), ("value", b"changed"), ("kind", "node")):
+                    with self.assertRaises(FrozenInstanceError):
+                        setattr(node, attribute, value)
+                with self.assertRaises(TypeError):
+                    node_type(1, bytearray(b"mutable"))
+                with self.assertRaises(ValueError):
+                    node_type(True)
+
+    def test_entity_factories_preserve_slot_position_and_payload_contracts(self) -> None:
+        for method in ("create_entity", "create_context"):
+            with self.subTest(method=method):
+                graph = Graph()
+                later = graph.create_node()
+                data = bytearray(b"\x00\xff")
+                typed = getattr(graph, method)(2, position=1, value=data)
+                data[0] = 9
+                self.assertEqual(graph.node_order, (graph.root, typed, later))
+                self.assertEqual(typed.number, 2)
+                self.assertEqual(typed.value, b"\x00\xff")
+                self.assertEqual(self._outputs(graph, typed), (None, None))
+                graph.edit_link(typed, 0, graph.root)
+                with self.assertRaises(DuplicateLinkError):
+                    graph.edit_link(typed, 1, graph.root)
+                with self.assertRaises(InvalidLinkOrderError):
+                    graph.edit_link(typed, 1, later)
+                with self.assertRaises(UnboundOutputError):
+                    graph.commit()
+
+    def test_invalid_typed_allocations_do_not_consume_ids(self) -> None:
+        for method in ("create_entity", "create_context"):
+            with self.subTest(method=method):
+                graph = Graph()
+                create = getattr(graph, method)
+                for count in (0, -1, True, 1.5):
+                    with self.assertRaises(InvalidOutputCountError):
+                        create(count)
+                with self.assertRaises(InvalidNodePositionError):
+                    create(position=0)
+                with self.assertRaises(TypeError):
+                    create(value="not bytes")
+                self.assertEqual(create().number, 1)
+
+    def test_context_marker_adds_no_membership_counts_or_target_restrictions(self) -> None:
+        graph = Graph()
+        ordinary = graph.create_node()
+        context = graph.create_context(value=b"opaque payload")
+        entity = graph.create_entity()
+        fact = graph.create_node(2)
+        graph.edit_link(ordinary, 0, graph.root)
+        graph.edit_link(context, 0, ordinary)
+        graph.edit_link(entity, 0, context)
+        graph.edit_link(fact, 0, context)
+        graph.edit_link(fact, 1, entity)
+        snapshot = graph.commit()
+        self.assertEqual(snapshot.inputs(context), [InputLink(entity.number, 0), InputLink(fact.number, 0)])
+        self.assertEqual(context.value, b"opaque payload")
+        self.assertEqual(asdict(context), {"number": context.number, "value": b"opaque payload", "kind": "context"})
+        self.assertFalse(hasattr(context, "members"))
+        self.assertFalse(hasattr(context, "member_count"))
+
+    def test_snapshots_and_retained_handles_preserve_actual_entity_kinds(self) -> None:
+        root, context, entity = Node(0), Context(1), Entity(2)
+        snapshot = GraphSnapshot({root: (), context: (root,), entity: (context,)}, root)
+        self.assertIs(type(snapshot.node_order[1]), Context)
+        self.assertIs(type(snapshot.node_order[2]), Entity)
+        graph = Graph()
+        context = graph.create_context()
+        entity = graph.create_entity()
+        graph.edit_link(context, 0, graph.root)
+        graph.edit_link(entity, 0, context)
+        saved = graph.commit()
+        graph.delete_node(context)
+        self.assertIsNone(graph.get_output(entity, 0))
+        self.assertIs(saved.get_output(entity, 0), context)
+        self.assertIs(type(saved.get_output(entity, 0)), Context)
+
     def test_optional_byte_values_are_immutable_and_preserved(self) -> None:
         graph = Graph()
         data = bytearray(b"\x00\xff")

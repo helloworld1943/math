@@ -7,8 +7,10 @@ from .x_runtime import Runtime
 from .x_syntax import XError
 from .x_engine import summary as describe
 from . import rt_registry
+from .frozen_graph import FrozenGraph
 
 SUPPORTED = [
+    "Opaque nested graph contexts with local/ancestor name lookup and no external member access",
     "Int, Bool, finite Float and String; scalar operators and contextual numeric literals",
     "Explicit lexical variables, const bindings, assignment and scalar defaults",
     "Class-owned static functions and instance methods, typed inputs/results, procedures and ordinary recursion",
@@ -46,11 +48,14 @@ def check(text: str, *, check_only: bool = True, focus: str | None = None,
     checker = Checker(model)
     error, accepted, summary = None, False, {}
     try:
-        checker.require("Req_GraphWellFormed" if composition_only else "Req_CheckProgram", model.goal)
+        checker.require("Req_GraphWellFormed", model.goal)
+        if not composition_only:
+            checker.require("Req_CheckProgram", model.goal)
     except XError as failure:
         error = failure.as_dict()
     else:
         accepted = True
+    model = checker.m
     static_accepted = None if composition_only else accepted
     formal_only = any(model.role(node) == "check" for node in model.definitions)
     execution = "not-run" if check_only or composition_only or formal_only or not accepted else "completed"
@@ -78,8 +83,11 @@ def check(text: str, *, check_only: bool = True, focus: str | None = None,
     return {
         "accepted": accepted, "staticAccepted": static_accepted, "checkOnly": check_only or composition_only or formal_only,
         "compositionOnly": composition_only, "error": error,
-        "compositionAccepted": model.structure_validated, "compositionReport": model.structure_report,
-        "execution": {"status": execution}, "events": events, "roots": [0] if events else [],
+        "compositionAccepted": model.structure_validated, "compositionReport": dict(model.structure_report),
+        "programGraph": model.describe() if isinstance(model, FrozenGraph) else {"frozen": False},
+        "grammarGraph": model.export() if isinstance(model, FrozenGraph) else None,
+        "execution": {"status": execution}, "events": events,
+        "roots": [event["id"] for event in events if event["parent"] is None],
         "runtimeTrace": runtime.rt_events if runtime else [],
         "runtimeTraceOmitted": runtime.rt_omitted if runtime else 0,
         "runtimeTraceComplete": not runtime or not runtime.rt_omitted,

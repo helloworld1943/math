@@ -2,10 +2,12 @@
 
 from dataclasses import dataclass, fields, is_dataclass
 import inspect
+from collections.abc import Mapping
 
 from .semantic_model import Model, SCHEMAS
 from .x_syntax import XError
 from .composition import COMPOSITION
+from .frozen_graph import FrozenGraph, freeze
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,16 @@ def rule(names, layer, meaning, primitive="None; composes the listed X judgments
 
 
 class Checker:
+    @property
+    def m(self):
+        return self._m
+
+    @m.setter
+    def m(self, model):
+        if isinstance(getattr(self, "_m", None), FrozenGraph) and model is not self._m:
+            raise ValueError("The frozen program graph cannot be replaced during evaluation")
+        self._m = model
+
     def __init__(self, model: Model):
         self.m = model
         self.events = []
@@ -103,8 +115,11 @@ class Checker:
                       "Req_CompositionConstraint", "Req_CompositionTopology", "Req_CompositionSupport",
                       "Req_CompositionOwnership",
                       *COMPOSITION.groups}
-        if not self.m.structure_validated and name not in structural:
-            self.require("Req_GraphWellFormed", self.m.goal)
+        if name not in structural and not isinstance(self.m, FrozenGraph):
+            if self.m.structure_validated:
+                self.m = freeze(self.m)
+            else:
+                self.require("Req_GraphWellFormed", self.m.goal)
         key = (name, args)
         parent = self.stack[-1] if self.stack else None
         if key in self.cache:
@@ -130,7 +145,8 @@ class Checker:
         elif name in COMPOSITION.groups:
             row = self.m.properties[symbol, name][0]
         event = {"id": len(self.events), "rule": name, "method": name,
-                 "inputs": summary(args), "status": "checking", "phase": "independent X checking",
+                 "inputs": summary(args), "status": "checking",
+                 "phase": "independent X checking" if isinstance(self.m, FrozenGraph) else "grammar/build",
                  "children": [], "parent": parent["id"] if parent else None, "omittedDescendantCalls": 0,
                  "origin": {"symbol": symbol, "record": row.id, "line": row.line, "lineKind": "Language X"} if row else None,
                  "relatedOrigins": []}
@@ -209,7 +225,7 @@ def summary(value):
         return {field.name: summary(getattr(value, field.name)) for field in fields(value)}
     if isinstance(value, tuple):
         return [summary(item) for item in value]
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         return {str(key): summary(item) for key, item in value.items()}
     return value
 

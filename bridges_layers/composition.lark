@@ -7,6 +7,11 @@
 // %group names are also writable unary X assertions. Their alternatives
 // must already have supporting facts about the SAME entity.
 // Templates inspect entity classifications, not relation-application nodes.
+// Generic build metadata: no executable actions or semantic callbacks.
+%ownership Req_InContext 0 1
+%entry Req_CheckProgram 0
+%reach_skip Req_InContext
+%context Req_Context
 
 %entity Req_Program program n n*
 %entity Req_Unit unit n s s n*
@@ -47,6 +52,7 @@
 
 %relation Req_Name n s
 %relation Req_InContext n n
+%relation Req_Context n
 %relation Req_DeclaredType n n
 %relation Req_Initialize n n
 %relation Req_Item n i n repeat
@@ -103,6 +109,7 @@ Req_DeclaredType: (Req_IsVar, Req_TypeNode)
 Req_Body: (Req_IsFunction, Req_IsBlock)
 Req_Parameter: (Req_IsFunction, integer, Req_IsVar)
 Req_InContext: (Req_ScopeNode, node)
+Req_Context: (node)
 Req_Name: (Req_NamedNode, text)
 Req_Program: (node, Req_Unit, Req_Unit*)
 Req_Unit: (node, text, text, Req_IsPackage*)

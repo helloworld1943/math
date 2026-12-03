@@ -10,6 +10,7 @@ from .x_values import View
 from .x_type_terms import Universe, TypeVariable, Pi, TypeValue, FunctionValue, alpha_key, substitute, depends_on
 from .composition import COMPOSITION
 from .composition_constraints import check_constraint, validate_topology, validate_ownership
+from .frozen_graph import FrozenGraph, freeze
 
 SCALARS = frozenset(("Int", "Bool", "Float", "String"))
 RESERVED = SCALARS | {"Type", "Prop", "SortU", "this", "true", "false", "nil", "class",
@@ -31,7 +32,13 @@ def check_program(c, node):
 
 @rule("Req_GraphWellFormed", "1 / Graph", "Every relation has a valid shape, role and placement.")
 def graph_well_formed(c, node):
-    return COMPOSITION.validate_graph(c.m, c.require)
+    if c.m.structure_validated:
+        if not isinstance(c.m, FrozenGraph):
+            c.m = freeze(c.m)
+        return c.m.structure_report
+    result = COMPOSITION.validate_graph(c.m, c.require)
+    c.m = freeze(c.m)
+    return result
 
 
 @rule("Req_RecordShape", "0 / Primitives", "Validate this exact written X relation.",
@@ -89,6 +96,12 @@ def composition_support(c, index):
       "Indexed fact lookup; ownership validity is not rechecked here.")
 def in_context(c, child):
     return c.owner(child)
+
+
+@rule("Req_Context", "1 / Graph", "An opaque lexical graph container declared during grammar/build.",
+      "Container identity and physical membership are frozen; this does not create a runtime frame.")
+def graph_context(c, node):
+    return {"context": node, "parent": c.m.containers[node]}
 
 
 @rule("Req_Program", "1 / Graph", "A program groups explicit compilation units.")

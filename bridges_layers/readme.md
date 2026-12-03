@@ -1,5 +1,177 @@
 # Bridges Layers: Language X owns its semantics
 
+## Enforced grammar/build boundary: a fixed program graph
+
+The pipeline now finishes grammar/build **before** invoking the program's
+semantic obligations:
+
+```text
+X text -> generic grammar/build -> immutable FrozenGraph
+                                  |
+                                  +-> semantic judgments (external state)
+                                  +-> runtime values/frames/storage (external state)
+```
+
+The frozen graph contains only declared entity nodes and Req-application
+nodes, plus the required foundation root. There are no added checker-operation,
+evaluation-context, result or runtime-invocation nodes. Source-declared graph
+contexts are ordinary addressable entities. Req statements do not return
+referenceable node handles.
+
+[frozen_graph.py](./frozen_graph.py) provides a standalone generic builder:
+
+```python
+from bridges_layers.frozen_graph import build_graph
+
+graph = build_graph(x_text)
+# graph.records, indexes, node payloads and physical links are now read-only.
+```
+
+It imports neither Nod nor the semantic/RT rule programs. A different schema
+can be supplied with `build_graph(x_text, schema=other_schema)`: tests use
+unrelated relation names and classifications to check that no X-specific
+dispatch is hidden in the builder.
+
+The `.lark` file is a declarative extension language, not executable Python
+or semantic actions. In addition to its templates and graph constraints, it
+explicitly declares how to select the entry and interpret ownership:
+
+```text
+%ownership Req_InContext 0 1
+%entry Req_CheckProgram 0
+%reach_skip Req_InContext
+%context Req_Context
+```
+
+These are schema data interpreted by general operations. The engine does not
+hardcode those particular relation names. Cardinality, tuple matching, graph
+traversal and freezing are generic interpreter mechanisms; all language-specific
+structural policy is in the schema. Mathematical type formation, compatibility,
+name-resolution meaning, proof checking and computation are later semantics,
+not part of this grammar interpreter.
+
+The evaluator receives a separate frozen data object, not the mutable builder.
+All index maps are read-only copies and index sequences are tuples; records,
+nodes and the physical GraphSnapshot are immutable. Retaining a builder
+dictionary cannot mutate the frozen view. A checker cannot replace its frozen
+program reference, and runtime rejects a graph that has not been frozen.
+These are application-level immutability guarantees, not a sandbox against
+arbitrary malicious Python reflection.
+
+`Req_StaticValue(...)`, other semantic subcalls and `Req_xxx_RT` invocations
+are calls made by evaluator programs, **not new program-graph facts**. Their
+arguments, computed types, memoized judgments, traces and frames are external
+state. The same fixed node can be evaluated repeatedly under different
+environments without graph allocation. This is the confirmed frozen-program
+design, not a claim that every possible evaluator call is pre-expanded as a
+program Req node.
+
+The HTML/API report `programGraph.frozen`, entity/Req counts and a SHA-256
+fingerprint of all program payloads and physical links. The fingerprint is
+the same after grammar-only checking, semantic checking and execution.
+Grammar failure produces no accepted frozen graph and starts no semantic or
+runtime phase. A semantic rejection still has a valid frozen input graph.
+Invocation logs are displayed separately and are never included in the
+program's node count.
+
+### Zoomable grammar/build result
+
+The HTML's **Frozen graph produced by grammar/build** panel visualizes the
+actual frozen snapshot, independently of semantic-checking and runtime call
+traces. It is available after **Check composition only**, including for a
+structurally valid graph whose later type checking fails.
+
+- Green nodes are declared entity identities; blue nodes are Req facts;
+  gray is the foundation root.
+- Nested boxes show source-declared opaque contexts, including their internal
+  entity nodes and Req facts. Context headers are actual selectable entity nodes.
+- Arrows are physical output slots, from fact nodes to their argument
+  entities and containing context, and from identity nodes to their containing
+  context (or the root). Logical argument order,
+  repeated argument slots, literal values and incoming uses are visible in
+  the node inspector.
+- Use the mouse wheel or Zoom +/- buttons, drag background to pan, and
+  Fit graph to see the whole view. Keyboard: focus the SVG, +/- to zoom,
+  arrow keys to pan and 0 to fit.
+- Search by entity name, relation name or `n` ID, then inspect its selected
+  neighborhood. Show all nodes restores the complete graph.
+- Graphs above 300 nodes initially show a neighborhood for readability, with
+  the reduced view explicitly labelled. All nodes are still present in the
+  data; Show all does not fetch or create program nodes.
+- Clicking a Req node selects its checking/runtime implementation below.
+  Selection colors mark the selected node in teal, all direct output targets
+  in gold and all direct incoming source nodes in purple, including their
+  connecting arrows. These refer to physical graph links, not data-flow guesses.
+  Graph JSON can be downloaded with the same fingerprint as the snapshot.
+
+### Opaque lexical graph contexts
+
+```text
+node shared;
+context parent {
+    node local;
+    context left {
+        node secret;
+    }
+    context right {
+        Req_Example(local, shared, left);
+        // Req_Example(left.secret); // Rejected: no qualified member access.
+        // Req_Example(secret);      // Rejected: sibling internals are private.
+    }
+}
+```
+
+This illustrates syntax and visibility; `Req_Example` needs a schema declaration
+before it can be built. Ordinary nodes still need their schema-required facts.
+
+A name resolves in the current context, then its parent, continuing to the
+root. The nearest declaration wins. Declarations must precede use, as in flat X.
+The context name is declared in its parent and is visible in its own body.
+Child/sibling internals are never searched; `qt.gg` is not valid source syntax.
+Separate contexts can reuse local spellings. Qualified identities may appear
+in diagnostics or exported JSON to distinguish them; they are not source
+access paths. Unique spellings retain their existing trace identities.
+
+`context qt { ... }` declares one real entity and emits `Req_Context(qt)`,
+selected by `%context` in the composition schema. An existing semantic entity
+(package, function, block, etc.) may also be a context; it is not duplicated.
+The entity/context distinction is represented directly by Layer 0's immutable
+`Entity(Node)` and `Context(Entity)` classes, not inferred from JSON values.
+Ordinary X identities use `create_entity`; context identities use
+`create_context`; Req applications and the foundation root remain generic
+nodes. Exported `layer0Kind` exposes that marker and the graph fingerprint
+includes it. No incoming/member counters or new Layer 0 visibility rules
+are introduced.
+Each contained entity physically points to its container. Contained Req facts
+carry an additional deduplicated output to their container, identified by
+`contextSlot` in their payload. These are structural membership links, not
+extra logical relation arguments. Both entity and fact containment are fixed
+before freezing and exported as `context` IDs; entity `isContext` marks headers.
+
+Graph containment does **not** implicitly create runtime frames, change
+semantic lexical ownership, execute internal facts or distribute an external
+relation over all members. `Req_InContext` remains the explicit semantic
+ownership relation. The Nod translator now groups program/unit/package,
+class/function/body, dependent-binder and control-flow scopes into nested
+contexts, keeping every existing semantic relation and explicit ordering.
+Flat handwritten X remains supported.
+- Input edits mark the displayed graph as previous/not current. Build failure
+  clears it; semantic failure retains the valid grammar result. No invalid
+  graph is presented as an accepted frozen output.
+
+The API exposes this detached visualization as `grammarGraph`, with exact
+node IDs and ordered physical outputs. Modifying the exported JSON does not
+modify the frozen graph. Plain CLI output remains program output;
+`--json` omits this potentially large view while `--trace` includes it.
+
+```sh
+.venv/bin/python -m unittest bridges_layers.test_grammar_graph
+```
+
+```sh
+.venv/bin/python -m unittest bridges_layers.test_frozen_graph
+```
+
 ## Declarative composition and explicit assertions
 
 [composition.lark](./composition.lark) is the source of the graph's argument
@@ -188,9 +360,10 @@ semantics that the X engine has not implemented.
 The primary page now implements the requested pipeline:
 
 1. **Real Nod source**, including filename-keyed additional sources.
-2. **Editable semantic Language X**, containing only `node x;` declarations
-   and `Req_xxx(...);` statements about variables, values, types, functions,
-   scopes and their relationships. No grammar nodes are exposed.
+2. **Editable semantic Language X**, containing `node x;` declarations
+   and `Req_xxx(...);` statements grouped in opaque `context name { ... }`
+   blocks, describing variables, values, types, functions, scopes and their
+   relationships. No parser-reduction nodes are exposed.
 3. **Click-to-inspect actual semantic calls**, with their nested invocations,
    argument summaries, results/errors and exact existing implementation code.
 
@@ -252,7 +425,8 @@ Not independently ported:
   and installed Nat/order library authority/porting.
 
 The original 58 relation kinds have real core implementations, and the schema
-adds seven explicit composition-assertion relations. This count is
+adds seven explicit composition-assertion relations and `Req_Context` for
+source-declared opaque graph containers. This count is
 **not a full Nod coverage claim**: supported forms are listed above and
 unsupported advanced forms still reject explicitly. The `Define & data`
 example implements recursive Nat-like data in X without a standard library;
@@ -335,7 +509,7 @@ declaration.
 
 The checker endpoint receives **X text only**, never Nod source or a hidden
 AST from the translator.
-[x_syntax.py](./x_syntax.py) parses node/Req syntax using the standard library.
+[x_syntax.py](./x_syntax.py) parses node/context/Req syntax using the standard library.
 [semantic_model.py](./semantic_model.py) builds identities, fact indexes and
 an immutable Node graph. [x_engine.py](./x_engine.py) records context-sensitive
 judgments, dependencies and failures. [x_rules.py](./x_rules.py) defines X's

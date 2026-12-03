@@ -17,6 +17,7 @@ ASSETS = {"/": ("x_playground.html", "text/html"),
           "/slice": ("playground.html", "text/html"),
           "/x_app.js": ("x_app.js", "text/javascript"),
           "/x_style.css": ("x_style.css", "text/css"),
+          "/grammar_graph.js": ("grammar_graph.js", "text/javascript"),
           "/app.js": ("app.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
 ASSETS["/composition.lark"] = ("composition.lark", "text/plain")

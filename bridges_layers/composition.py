@@ -28,6 +28,10 @@ class Composition:
         self.groups = {}
         self.templates = {}
         self.constraints = []
+        self.ownership = None
+        self.entry = None
+        self.context = None
+        self.reach_skip = set()
         statements, current = [], ""
         for line in source.splitlines():
             line = line.partition("//")[0].strip()
@@ -47,6 +51,26 @@ class Composition:
         for statement in statements:
             if statement.startswith("%"):
                 parts = statement.split()
+                if parts[0] == "%context":
+                    if len(parts) != 2 or self.context is not None:
+                        raise ValueError(f"Invalid context metadata: {statement}")
+                    self.context = parts[1]
+                    continue
+                if parts[0] in ("%ownership", "%entry", "%reach_skip"):
+                    directive, *values = parts
+                    if directive == "%reach_skip":
+                        if not values:
+                            raise ValueError("A reachability exclusion needs a relation name")
+                        self.reach_skip.update(values)
+                    else:
+                        expected = 3 if directive == "%ownership" else 2
+                        if len(values) != expected or any(not value.isdigit() for value in values[1:]):
+                            raise ValueError(f"Invalid build metadata: {statement}")
+                        attribute = "ownership" if directive == "%ownership" else "entry"
+                        if getattr(self, attribute) is not None:
+                            raise ValueError(f"Duplicate {directive} metadata")
+                        setattr(self, attribute, (values[0], *(int(value) for value in values[1:])))
+                    continue
                 if parts[0][1:] in KINDS:
                     self.constraints.append(parse_constraint(statement))
                     continue
@@ -95,6 +119,20 @@ class Composition:
         for name in self.groups:
             self.expand(name)
         self.validate_constraints()
+        for metadata in (self.ownership, self.entry):
+            if metadata is not None:
+                name, *slots = metadata
+                if name not in self.schemas or any(
+                    slot >= len(self.schemas[name].arguments) or self.schemas[name].arguments[slot] != "n"
+                    for slot in slots
+                ):
+                    raise ValueError(f"Invalid graph build metadata for {name}")
+        if not self.reach_skip <= self.schemas.keys():
+            raise ValueError("Unknown reachability-exclusion relation")
+        if self.context is not None and (
+            self.context not in self.schemas or self.schemas[self.context] != Schema("n")
+        ):
+            raise ValueError("Context metadata needs a unary, non-classifying relation")
 
     def validate_constraints(self):
         for constraint in self.constraints:
@@ -155,6 +193,8 @@ class Composition:
                 self.validate(row, model)
                 if row.name in self.groups:
                     model.consumed.add(row.id)
+            if row.name == self.context:
+                model.consumed.add(row.id)
         if invoke:
             invoke("Req_CompositionOwnership", model.goal)
         else:
@@ -181,6 +221,8 @@ class Composition:
                                    for value in self.expand(alternative, (*active, name))))
 
     def validate(self, row, model):
+        if row.name == self.context and row.arguments[0].name not in model.contexts:
+            raise XError(f"{row.name} requires a context declaration", row.line, "composition")
         if row.name in self.groups:
             allowed = self.expand(row.name)
             subject = row.arguments[0].name
@@ -211,11 +253,15 @@ class Composition:
             return False
         if name == "node":
             return value.name in model.definitions
+        if name == self.context:
+            return value.name in model.contexts
         return model.definitions[value.name].name in self.expand(name)
 
     def report(self):
         return {"file": "bridges_layers/composition.lark", "source": self.source,
                 "constraints": [item.source for item in self.constraints],
+                "build": {"ownership": self.ownership, "entry": self.entry,
+                          "reachSkip": sorted(self.reach_skip), "context": self.context},
                 "groups": [{"name": name, "alternatives": values, "expanded": self.expand(name)}
                            for name, values in self.groups.items()],
                 "templates": [{"name": name, "alternatives": values} for name, values in self.templates.items()]}

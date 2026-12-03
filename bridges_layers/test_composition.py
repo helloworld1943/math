@@ -23,7 +23,7 @@ class CompositionTests(unittest.TestCase):
         catalog = program_catalog()
         self.assertEqual({rule["name"] for rule in catalog["rules"] if rule["writtenInX"]}, set(SCHEMAS))
         self.assertEqual(len(COMPOSITION.groups), 7)
-        self.assertEqual(len(COMPOSITION.templates), 58)
+        self.assertEqual(len(COMPOSITION.templates), 59)
 
     def test_explicit_assertion_has_real_earlier_support_on_the_same_entity(self):
         result = execute(EXAMPLE)
@@ -80,7 +80,8 @@ class CompositionTests(unittest.TestCase):
         box = next(symbol for symbol, row in model.definitions.items() if row.name == "Req_IsClass")
         output = next(symbol for symbol, row in model.definitions.items() if row.name == "Req_Print")
         extra = f"Req_Item({box}, 1, {output});"
-        result = execute(x + extra)
+        line = x.splitlines()[model.definitions[output].line - 1]
+        result = execute(x.replace(line, line + "\n" + extra))
         self.assertFalse(result["accepted"])
         self.assertIn("Composition mismatch for Req_Item", result["error"]["message"])
 
@@ -204,7 +205,7 @@ class CompositionTransportTests(unittest.TestCase):
         composition = json.loads(body)["composition"]
         self.assertEqual(composition["source"], PATH.read_text())
         self.assertEqual(len(composition["groups"]), 7)
-        self.assertEqual(len(composition["templates"]), 58)
+        self.assertEqual(len(composition["templates"]), 59)
         status, body = self.get("/")
         self.assertEqual(status, 200)
         self.assertIn(b'id="composition-source"', body)
