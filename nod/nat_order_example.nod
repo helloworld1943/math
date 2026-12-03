@@ -1,0 +1,26 @@
+package main {
+import sys.numbers;
+import sys.numbers.order;
+
+const sys.numbers.NatZero@sys.numbers.Nat zero=sys.numbers.NatZero();
+const sys.numbers.NatSuccessor@sys.numbers.Nat one=sys.numbers.NatSuccessor(zero);
+const sys.numbers.NatSuccessor@sys.numbers.Nat two=sys.numbers.NatSuccessor(one);
+const sys.numbers.NatSuccessor@sys.numbers.Nat three=sys.numbers.NatSuccessor(two);
+const sys.numbers.NatSuccessor@sys.numbers.Nat four=sys.numbers.NatSuccessor(three);
+const sys.numbers.NatSuccessor@sys.numbers.Nat five=sys.numbers.NatSuccessor(four);
+const sys.numbers.NatSuccessor@sys.numbers.Nat six=sys.numbers.NatSuccessor(five);
+const sys.numbers.NatSuccessor@sys.numbers.Nat seven=sys.numbers.NatSuccessor(six);
+
+TypeAlias SevenGreaterFive=sys.numbers.order.Order.gt(seven,five);
+TypeAlias FiveLessSeven=sys.numbers.order.Order.lt(five,seven);
+TypeAlias SixLeSeven=sys.numbers.order.Le(six,seven);
+TypeAlias SixLeSix=sys.numbers.order.Le(six,six);
+const SixLeSix reflexivity=sys.numbers.order.Refl(six);
+const SevenGreaterFive seven_gt_five=sys.numbers.order.Step(six,six,reflexivity);
+const FiveLessSeven sameProof=seven_gt_five;
+const SixLeSeven reducedProof=seven_gt_five;
+print("7 > 5 = 5 < 7 = 6 <= 7");
+const Prop proposition=sys.numbers.order.Order.gt(seven,five);
+print(proposition);
+print(seven_gt_five);
+}

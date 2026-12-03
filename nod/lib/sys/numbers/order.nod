@@ -1,0 +1,45 @@
+package sys.numbers.order {
+import sys.numbers;
+
+public class Le {
+    public const @@sys.numbers.Nat n;
+    public const @@sys.numbers.Nat m;
+}
+public constructor func Le(n,m) Le@Prop { this.n=n; this.m=m; }
+
+public class Refl {
+    public const @@sys.numbers.Nat n;
+}
+public constructor func Refl(n) Refl@Le(n,n) { this.n=n; }
+
+public class Step {
+    public const @@sys.numbers.Nat n;
+    public const @@sys.numbers.Nat m;
+    public TypeAlias H=Le(n,m);
+    const H h;
+}
+public constructor func Step(n,m,H h) Step@Le(n,sys.numbers.NatSuccessor(m)) {
+    this.n=n; this.m=m; this.h=h;
+}
+
+public class ZeroLe { public const @@sys.numbers.Nat n; }
+public constructor func ZeroLe(n) ZeroLe@Le(sys.numbers.NatZero(),n) { this.n=n; }
+
+public class Lift {
+    public const @@sys.numbers.Nat n;
+    public const @@sys.numbers.Nat m;
+    public TypeAlias H=Le(n,m);
+    const H h;
+}
+public constructor func Lift(n,m,H h) Lift@Le(sys.numbers.NatSuccessor(n),sys.numbers.NatSuccessor(m)) {
+    this.n=n; this.m=m; this.h=h;
+}
+
+public class Order {}
+public static func Order.lt(const @@sys.numbers.Nat n,const @@sys.numbers.Nat m) Prop {
+    return Le(sys.numbers.NatSuccessor(n),m);
+}
+public static func Order.gt(const @@sys.numbers.Nat n,const @@sys.numbers.Nat m) Prop {
+    return Order.lt(m,n);
+}
+}

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bridges / Separate systems</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div><p class="eyebrow">Bridges / a composition experiment</p>
+      <h1>Small systems.<br>Explicit connections.</h1>
+      <p class="intro">Numbers calculate. Types classify. Functions bind.
+        The bridges decide how these meanings work together.</p></div>
+    <span class="badge">Live Python execution / immutable Node graph</span>
+  </header>
+
+  <section aria-label="Independent systems" class="systems">
+    <article class="system number">
+      <p class="eyebrow">01 / number system</p><h2>Calculate</h2>
+      <p>Integer literals and arithmetic. Knows nothing about types or functions.</p>
+      <code>6 * 7 = 42</code>
+      <div class="actions"><button data-demo="number">Run numbers alone</button><button class="quiet" data-code="number">Inspect code</button></div>
+      <pre id="demo-number" class="demo" aria-live="polite">Ready to run without the bridge.</pre>
+    </article>
+    <article class="system type">
+      <p class="eyebrow">02 / type system</p><h2>Classify</h2>
+      <p>Nominal types and explicit typing facts. No arithmetic, arrows, or application.</p>
+      <code>opaque node : Token</code>
+      <div class="actions"><button data-demo="type">Run types alone</button><button class="quiet" data-code="type">Inspect code</button></div>
+      <pre id="demo-type" class="demo" aria-live="polite">Ready to run without the bridge.</pre>
+    </article>
+    <article class="system function">
+      <p class="eyebrow">03 / function system</p><h2>Bind &amp; apply</h2>
+      <p>Parameters and opaque values. A callback interprets the body; no numeric or type knowledge.</p>
+      <code>identity("hello") = "hello"</code>
+      <div class="actions"><button data-demo="function">Run functions alone</button><button class="quiet" data-code="function">Inspect code</button></div>
+      <pre id="demo-function" class="demo" aria-live="polite">Ready to run without the bridge.</pre>
+    </article>
+  </section>
+
+  <section class="connections" aria-label="Explicit bridge policies">
+    <div><span class="connection">Numbers &harr; Types</span><p>Classify literals as Int. Require Int operands.</p></div>
+    <div><span class="connection">Functions &harr; Types</span><p>Check parameter, body, and result contracts.</p></div>
+    <div><span class="connection">Functions &harr; Evaluation</span><p>Evaluate arguments, bind values, dispatch the body.</p></div>
+    <button class="quiet" data-code="bridge">Inspect bridge code</button>
+  </section>
+
+  <section class="workspace" aria-label="Composed language">
+    <div class="panel">
+      <div class="section-title"><h2>Compose a program</h2><span class="muted">All three systems connected</span></div>
+      <nav id="examples" class="actions" aria-label="Program examples">
+        <button data-example="combined">Combined</button><button data-example="arithmetic">Arithmetic</button>
+        <button data-example="nominal">Nominal identity</button><button data-example="reject">Type mismatch</button>
+        <button data-example="sharing">Shared node</button>
+      </nav>
+      <label for="source">Editable source</label>
+      <textarea id="source" spellcheck="false" autocapitalize="off" disabled></textarea>
+      <div class="actions"><button id="run" class="primary" disabled>Check &amp; run</button><span class="muted">Ctrl / Command + Enter</span></div>
+      <p class="hint">Immutable bindings, first-order functions, earlier declarations only.
+        <code>type</code>, <code>let</code>, <code>fn</code>, <code>print</code>.
+        No recursion, mutation, or dependent types.</p>
+    </div>
+    <div class="panel results">
+      <div class="section-title"><h2>Execution</h2><span id="run-state" class="muted">Not run</span></div>
+      <p id="status" role="status">Loading the experiment...</p>
+      <h3>Printed output</h3><pre id="output">No run yet.</pre>
+      <h3>Immutable bindings</h3><pre id="variables">No run yet.</pre>
+      <p class="hint">The composed runtime currently evaluates integers. Declaring Token does not
+        construct a Token value. Type assertions are trusted bridge facts, not kernel proofs.</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="section-title"><h2>What did the bridges do?</h2><span class="muted">Actual construction + runtime trace</span></div>
+    <p class="hint">These are semantic decisions, not grammar rules. Pure shared expressions may be
+      evaluated more than once, so runtime events can repeat.</p>
+    <div id="trace" class="trace-grid">
+      <div><h3>Numbers / Types</h3><ol id="trace-number"></ol></div>
+      <div><h3>Functions / Types</h3><ol id="trace-type"></ol></div>
+      <div><h3>Functions / Evaluation</h3><ol id="trace-function"></ol></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="section-title"><h2>One graph, distinct owners</h2><span id="graph-count" class="muted">No graph yet</span></div>
+    <p class="hint">Select a node below. Arrows point to earlier dependencies, not execution order.
+      A repeated logical operand can share one physical link. The root is infrastructure, not a value.</p>
+    <div class="graph-layout">
+      <div>
+        <div id="graph" aria-label="Selected node and its dependencies"></div>
+        <div id="nodes" class="node-columns"></div>
+      </div>
+      <aside><h3>Selected description</h3><pre id="node-details">Select a graph node.</pre>
+        <button id="node-code" class="quiet" disabled>Inspect owning system</button></aside>
+    </div>
+  </section>
+
+  <section class="panel" id="implementation">
+    <div class="section-title"><h2>Where does the meaning live?</h2><label for="component">Implementation</label></div>
+    <select id="component" disabled aria-label="Implementation component"></select>
+    <p id="code-role" class="hint"></p><p id="code-file" class="muted"></p>
+    <pre id="code" tabindex="0">Loading actual implementation source...</pre>
+    <p class="hint">This shows complete files, including shared graph storage and syntax lowering.
+      Separating modules does not make their contracts automatically compatible.
+      There is no Nod execution or old Req-engine fallback.</p>
+  </section>
+  <footer>A bounded experiment in semantic composition, not a general type theory or full language implementation.</footer>
+</main>
+</body>
+</html>

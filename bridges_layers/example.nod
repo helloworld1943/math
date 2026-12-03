@@ -1,0 +1,8 @@
+package main {
+    class Functions {}
+    static func Functions.twice(Int x) Int {
+        return x + x;
+    }
+    Int result = Functions.twice(3);
+    print(result);
+}

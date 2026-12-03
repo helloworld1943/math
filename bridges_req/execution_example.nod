@@ -1,0 +1,25 @@
+package main {
+    class Functions {}
+    Int offset = 10;
+
+    static func Functions.addOffset(Int value) Int {
+        return value + offset;
+    }
+
+    class Counter {
+        Int value;
+    }
+    constructor func Counter(Int value) Counter {
+        this.value = value;
+    }
+    func Counter.add(Int amount) {
+        this.value = this.value + amount;
+    }
+
+    Counter counter = Counter(Functions.addOffset(3));
+    Counter alias = counter;
+    alias.add(2);
+    print(counter.value);
+    print(counter == alias);
+    print("Req programs execute this graph.");
+}

@@ -619,7 +619,16 @@ and [proposition_example.nod](./proposition_example.nod), plus
 [abstract_example.nod](./abstract_example.nod), and
 [package_dependency_example.json](./package_dependency_example.json).
 Not implemented: full Lean elimination/induction, symbolic universe levels,
-symbolic generator fields with unresolved runtime arguments,
+symbolic generator fields with arbitrary unresolved runtime arguments (bound
+immutable algebraic indices are supported),
 arbitrary type-level effects, full dependent constructor flow inference,
 collections, implicit conversions, `for`, package import aliases,
 and native inductive/theorem declarations.
+
+## Checked natural-number order
+
+The **7 > 5 / checked proof** example constructs explicit Peano values and
+checks `Step(six,six,Refl(six))` against the definitionally equal goals
+`Order.gt(seven,five)`, `Order.lt(five,seven)`, and `Le(six,seven)`.
+See [the full Nat-order guide](nat_order.md) for source rules, the complete
+Lean comparison, immutable index staging, and API proof-description graphs.

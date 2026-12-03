@@ -47,3 +47,6 @@ footer{margin-top:24px;padding-top:18px;border-top:1px solid #d6ded1;font-size:1
 @media(max-width:480px){main{padding:22px 14px}.panel{padding:14px}.inspector dl{grid-template-columns:85px minmax(0,1fr)}.tag{white-space:normal}}
 @media(max-width:600px){.example-toolbar{flex-direction:column;gap:4px}.example-toolbar-label{line-height:20px}.project-workspace{grid-template-columns:minmax(0,1fr)}.file-explorer{border-right:0;border-bottom:1px solid #d6ded1}#file-tree{max-height:190px}.source-editor textarea{height:330px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.proof-scroll { overflow: auto; max-height: 34rem; }
+#proof-graph { min-width: 100%; }
+#proof-details { max-height: 22rem; overflow: auto; }

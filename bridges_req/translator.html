@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bridges / Nod to requirements</title>
+  <link rel="stylesheet" href="/translator.css">
+  <script src="/graph.js" defer></script>
+  <script src="/translator.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div><p class="eyebrow">Bridges / description experiment</p><h1>One construction. Explicit relationships.</h1>
+    <p class="intro">Nod source on the left. A flat node-and-requirement description on the right, with real Node dependencies and traceable source locations.</p></div>
+    <span class="badge">Descriptions → explicit rule programs</span>
+  </header>
+  <p class="coverage-notice">Independent execution is a working ordinary-program subset, not yet full Nod equivalence. <a href="#engine-coverage">Inspect supported rules, explicit gaps, and shared implementation costs below.</a></p>
+  <nav class="examples" aria-label="Translation examples">
+    <span>Examples</span><button data-example="/example.nod" type="button">AnyBuilder</button>
+    <button data-example="/dependent.nod" type="button">Dependent evidence</button>
+    <button data-example="/abstract.nod" type="button">Abstract methods</button>
+    <button data-example="/execution.nod" type="button">Run a program</button>
+    <button data-example="/numbers.nod" type="button">Library Nat</button>
+    <button data-example="/order.nod" type="button">Nat order proof</button>
+    <button data-example="/multifile.json" data-json="true" type="button">Merged sources</button>
+  </nav>
+  <div class="workspace">
+    <section class="panel source-panel" aria-labelledby="source-title">
+      <div class="heading"><h2 id="source-title">Nod source</h2><span>Input description</span></div>
+      <label class="sr-only" for="source">Nod source to translate</label>
+      <textarea id="source" spellcheck="false" autocapitalize="off" placeholder="Loading a runnable example..."></textarea>
+      <div class="controls"><label><input id="auto" type="checkbox" checked> Translate automatically</label>
+        <button id="translate" class="primary" type="button">Translate</button></div>
+      <label class="check-option"><input id="check" type="checkbox" checked> Check Nod specifications first (no execution)</label>
+      <details class="additional-sources"><summary>Additional source files</summary>
+        <label class="sr-only" for="sources">Additional filename-keyed Nod source files as JSON</label>
+        <textarea id="sources" spellcheck="false">{}</textarea>
+        <p class="hint">Only the translation and explicit comparison use this Nod source map. Running the right-hand graph uses requirement text alone.</p>
+      </details>
+      <p class="hint">Ctrl/Command + Enter to translate. Source must use package blocks. The context of a method or constructor comes from its declaration; this adapter does not invent a proof-context language.</p>
+    </section>
+    <section class="panel output-panel" aria-labelledby="output-title">
+      <div class="heading"><h2 id="output-title">Bridges requirements</h2><div class="output-actions">
+        <button id="copy" type="button" disabled>Copy</button><button id="download" type="button" disabled>Download</button>
+      </div></div>
+      <div id="output" role="region" aria-label="Generated node and Req source" tabindex="0"><p class="empty">No accepted translation yet.</p></div>
+      <label class="check-option"><input id="edit-requirements" type="checkbox" disabled> Edit the requirement program directly</label>
+      <label class="sr-only" for="requirement-source">Editable node and Req program</label>
+      <textarea id="requirement-source" spellcheck="false" hidden></textarea>
+      <div class="controls">
+        <button id="run-requirements" class="primary" type="button" disabled>Run Req programs</button>
+        <button id="validate-requirements" type="button" disabled>Check only</button>
+        <button id="compare" type="button" disabled>Compare with Nod</button>
+      </div>
+      <p class="hint">Req execution consumes only this description. Comparison deliberately runs the original Nod program separately as a reference. Editing the right side does not change the left-hand Nod source.</p>
+      <p id="provenance" class="hint">Generated descriptions are requirements—not proof evidence.</p>
+      <p id="copy-status" class="hint" role="status"></p>
+    </section>
+  </div>
+  <div id="status" role="status" aria-live="polite">Connecting to the translator...</div>
+  <p id="metrics" class="hint"></p>
+  <section class="panel execution-panel" aria-labelledby="execution-title">
+    <div class="heading"><h2 id="execution-title">Independent requirement execution</h2><span id="execution-state">Not run</span></div>
+    <p id="execution-status" class="hint" role="status" aria-live="polite">Translate a program, then run its explicit requirements or compare both execution paths.</p>
+    <div class="execution-results">
+      <div><h3>Req program result</h3><pre id="req-result">No requirement run.</pre></div>
+      <div><h3>Original Nod result — comparison only</h3><pre id="nod-result">Nod has not been run as an oracle.</pre></div>
+    </div>
+    <p id="equivalence" class="hint">No equivalence claim has been tested.</p>
+    <details><summary>Rule execution trace / statistics</summary><pre id="rule-trace">No rule trace.</pre></details>
+  </section>
+  <section class="panel programs-panel" aria-labelledby="programs-title">
+    <div class="heading"><h2 id="programs-title">What does each Req program know?</h2><button id="reload-programs" type="button">Refresh catalog</button></div>
+    <p class="hint">Inspect actual implementation source, local line count, declared concepts, other rules, and shared semantic services. A short wrapper is not counted as independent of its dependencies. Line counts measure code size, not correctness or mathematical complexity.</p>
+    <p id="programs-status" class="hint" role="status">Implementation catalog has not loaded.</p>
+    <div id="engine-coverage" class="coverage-notice" role="note">Coverage has not loaded. Do not assume full Nod equivalence.</div>
+    <div class="program-browser">
+      <div><label for="program-picker">Rule or shared service</label><select id="program-picker" size="12" aria-label="Rule implementation"></select></div>
+      <div><h3 id="program-name">No program selected</h3><p id="program-metrics" class="hint"></p>
+        <dl id="program-dependencies"></dl><p id="program-closure" class="hint"></p><pre id="program-source"></pre></div>
+    </div>
+  </section>
+  <section class="panel vocabulary">
+    <h2>Small vocabulary, no duplicate meaning</h2>
+    <p class="hint">An alias relation already identifies a type alias; a function-type relation already establishes type formation. We do not add redundant IsTypeAlias or IsType facts. Membership, constness, public visibility, and typing express independent requirements.</p>
+    <div class="table-scroll"><table><thead><tr><th>Relation</th><th>Meaning</th><th>Implied facts — not repeated</th></tr></thead><tbody id="schemas"></tbody></table></div>
+  </section>
+  <div class="inspection">
+    <section class="panel">
+      <div class="heading"><h2>Real requirement graph</h2><label><input id="show-all" type="checkbox"> Show entire graph</label></div>
+      <p class="hint">Select a generated line to inspect its node, direct dependencies, and source. Arrows point to earlier information. Repeated logical arguments share physical slots.</p>
+      <div id="graph-scroll"><svg id="graph" role="group" aria-label="Bridges requirement graph"></svg></div>
+    </section>
+    <section class="panel inspector">
+      <h2 id="inspector-title">Select a generated line</h2>
+      <pre id="details">No selected description.</pre>
+    </section>
+  </div>
+  <footer>The adapter uses Nod's parser; an optional source check and explicit comparison use Nod as a reference. Requirement execution is a separate path from node/Req descriptions. Its rule and shared-service dependencies are inspectable above. The original Bridges integer experiment remains independent.</footer>
+</main>
+<dialog id="copy-dialog" aria-labelledby="copy-title">
+  <h2 id="copy-title">Copy Bridges description</h2>
+  <p>Clipboard access is unavailable. Select and copy the source below.</p>
+  <label class="sr-only" for="copy-text">Complete generated description</label>
+  <textarea id="copy-text" readonly spellcheck="false"></textarea>
+  <button id="close-copy" type="button">Close</button>
+</dialog>
+<noscript>JavaScript and the local Bridges server are required.</noscript>
+</body>
+</html>

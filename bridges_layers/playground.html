@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bridges / Layers of meaning</title>
+  <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div><p class="eyebrow">Bridges / layered semantic computation</p>
+      <h1>One concept at a time.</h1>
+      <p class="intro">Expand a requirement into smaller obligations. Follow the actual evidence.
+        Define common meaning once, then reuse it.</p></div>
+    <span class="badge">Function-call checking / first vertical slice</span>
+  </header>
+  <section class="guide" aria-label="How the layers work">
+    <div><span>01</span><strong>Describe</strong><p>Source creates descriptions, not satisfied constraints.</p></div>
+    <div><span>02</span><strong>Require</strong><p>Whole operations expand into precise sub-obligations.</p></div>
+    <div><span>03</span><strong>Establish</strong><p>Passing premises justify a judgment. Failures stay visible.</p></div>
+    <div><span>04</span><strong>Execute</strong><p>Only accepted programs run. Runtime is a separate mechanism.</p></div>
+  </section>
+  <section class="workspace">
+    <div class="panel">
+      <div class="title"><h2>Program descriptions</h2><span class="muted">Editable source</span></div>
+      <nav id="examples" class="actions" aria-label="Examples"></nav>
+      <label for="source">Small expression language</label>
+      <textarea id="source" disabled spellcheck="false" autocapitalize="off"></textarea>
+      <div class="actions"><button id="run" class="primary" disabled>Check &amp; run</button><button id="check" disabled>Check only</button><span class="muted">Ctrl / Command + Enter</span></div>
+      <p class="hint">Int, Bool, nominal types; immutable bindings; earlier named functions.
+        Booleans: <code>True</code>, <code>False</code>. No recursion, mutation, subtyping or dependent types.</p>
+    </div>
+    <div class="panel">
+      <div class="title"><h2>Judgments &amp; computation</h2><span id="state" class="muted">Not checked</span></div>
+      <p id="status" role="status">Loading rule definitions...</p>
+      <div class="result-grid"><div><h3>Static acceptance</h3><pre id="acceptance">No judgment yet.</pre></div>
+        <div><h3>Runtime status</h3><pre id="execution">Not run.</pre></div></div>
+      <h3>Printed output</h3><pre id="output">No run yet.</pre>
+      <h3>Bindings</h3><pre id="variables">No run yet.</pre>
+      <details><summary>Runtime events (not checking evidence)</summary><pre id="runtime"></pre></details>
+      <p class="hint">A checked function parameter is a local assumption, not a constructed value.
+        A static pass does not imply termination or freedom from runtime errors.</p>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="title"><h2>Why does this program pass or fail?</h2><span id="counts" class="muted">No obligations yet</span></div>
+    <p class="hint">Open a requirement to see its immediate premises. Click its name for its contract and exact code.
+      <strong>Shared</strong> links point to the same checked judgment, not a second implementation.
+      Only premises actually visited are shown; a failed prerequisite stops that branch.</p>
+    <div class="actions tree-tools"><button id="expand">Expand all</button><button id="collapse">Collapse all</button><button id="failures">Open failure paths</button></div>
+    <div class="explanation">
+      <div id="tree" aria-label="Actual requirement dependency DAG">Run a program to build its obligations.</div>
+      <aside class="inspector">
+        <p class="eyebrow">Selected concept</p><h2 id="rule-name">Select a rule</h2>
+        <p id="rule-meaning"></p><span id="rule-layer" class="badge"></span>
+        <dl id="contract"></dl>
+        <h3>Selected judgment instance</h3><pre id="instance">No instance selected.</pre>
+        <h3>Exact rule implementation</h3><p id="rule-file" class="muted"></p><pre id="rule-code" tabindex="0"></pre>
+      </aside>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="title"><h2>Learn the vocabulary, layer by layer</h2><span class="muted">One definition per rule</span></div>
+    <p class="hint">These are learning groups, not a strict evaluation schedule.
+      Expression typing revisits call checking on nested subexpressions.
+      The dependency DAG below a judgment is the authority on what was actually used.</p>
+    <div id="layers" class="layers"></div>
+  </section>
+  <section class="panel">
+    <div class="title"><h2>What is shared underneath?</h2><label for="shared">Implementation file</label></div>
+    <p class="hint">Abstraction must not hide a second language interpreter.
+      Inspect the scheduler, syntax lowering, runtime, and orchestration separately.
+      Primitive work is declared in every rule's contract.</p>
+    <select id="shared" aria-label="Shared implementation" disabled></select>
+    <p id="shared-role" class="hint"></p><pre id="shared-code" tabindex="0"></pre>
+    <details><summary>Source description graph (separate from the requirement DAG)</summary><pre id="descriptions"></pre></details>
+  </section>
+  <footer>A small executable design experiment, not full Nod compatibility or a proof kernel. No old checker fallback.</footer>
+</main>
+</body>
+</html>

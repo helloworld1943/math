@@ -3,7 +3,10 @@
 from pathlib import Path
 
 
-SOURCES = {"sys.numbers": Path(__file__).parent / "lib" / "sys" / "numbers.nod"}
+SOURCES = {
+    "sys.numbers": Path(__file__).parent / "lib" / "sys" / "numbers.nod",
+    "sys.numbers.order": Path(__file__).parent / "lib" / "sys" / "numbers" / "order.nod",
+}
 
 
 def protected(package: str) -> bool:

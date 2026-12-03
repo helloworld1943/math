@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bridges Layers / Nod to Language X</title>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/x_style.css">
+  <script src="/x_app.js" defer></script>
+</head>
+<body><main>
+  <header><div><p class="eyebrow">Bridges / Language X / independent semantic rules</p>
+    <h1>From description to meaning.</h1>
+    <p class="intro" id="translator-intro">Real Nod on the left. Only <code>node</code> and <code>Req_xxx(...)</code>
+      on the right, describing variables, types, functions and values. Click a relation to follow its actual checks.</p>
+    <p class="intro" id="direct-intro" hidden>Open or paste a node/Req program and run Language X directly.
+      The independent X checker and runtime use only this graph. Nod translation is optional.</p>
+    </div><span class="badge">Independent Language X semantics / staged coverage</span></header>
+  <p class="notice">Language X owns the checker and runtime. Checking does not import Nod, generate Nod syntax,
+    construct a Nod World, or fall back to another checker. Nod is only the input translator and an explicit reference.
+    Unported concepts return Unsupported.</p>
+  <details class="notice" id="coverage"><summary>Independent coverage and explicit gaps</summary>
+    <h3>Currently implemented</h3><ul id="supported"></ul><h3>Not yet ported</h3><ul id="unsupported"></ul></details>
+  <section class="actions direct-tools" aria-label="Direct Language X execution">
+    <button id="standalone" class="primary" disabled>Standalone X example</button>
+    <button id="open-x" disabled>Open X file</button>
+    <input id="x-file" type="file" accept=".x,.txt,text/plain" hidden>
+    <button id="translator-mode" hidden>Show optional Nod translator</button>
+    <span class="muted">Run node/Req programs directly. No Nod source is needed.</span>
+  </section>
+  <nav id="examples" class="actions" aria-label="Nod examples"></nav>
+  <section class="workspace">
+    <div class="panel nod-panel">
+      <div class="title"><h2>1. Raw Nod program</h2><span class="muted">main.nod</span></div>
+      <label for="nod-source">Nod source</label>
+      <textarea id="nod-source" spellcheck="false" disabled></textarea>
+      <details><summary>Additional files (filename-to-source JSON)</summary>
+        <label for="sources">Additional Nod files</label><textarea id="sources" spellcheck="false">{}</textarea></details>
+      <div class="actions"><button id="translate" class="primary" disabled>Translate &amp; check</button></div>
+      <p class="hint">Translation parses syntax, not semantics. Invalid calls can still be translated,
+        then rejected by the checker operating on Language X.</p>
+      <button id="reference" disabled>Check Nod reference separately</button>
+      <p class="hint">Optional oracle only. This never supplies a successful X result.</p>
+      <pre id="reference-result">Nod reference not invoked.</pre>
+    </div>
+    <div class="panel">
+      <div class="title"><h2 id="x-title">2. Translated Language X</h2><button id="download" disabled>Download X</button></div>
+      <p class="hint">Nodes are semantic entities. Req_IsVar classifies a variable; Req_DeclaredType records
+        its contract; Req_Initialize requires checking its value. No tokens, parentheses, or parser reductions are exposed.</p>
+      <div id="x-lines" aria-label="Clickable Language X program">No translation yet.</div>
+      <label><input id="edit-x" type="checkbox" disabled> Edit Language X directly</label>
+      <label for="x-source" class="sr-only">Editable Language X</label>
+      <textarea id="x-source" spellcheck="false" hidden></textarea>
+      <div class="actions"><button id="grammar-x" disabled>Check composition only</button>
+        <button id="check-x" disabled>Check X only</button>
+        <button id="run-x" disabled>Check &amp; execute X</button></div>
+      <p id="provenance" class="hint">Checking receives only the semantic X graph, never the left-hand Nod source.</p>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="title"><h2>Check result</h2><span id="state" class="muted">Not checked</span></div>
+    <p id="status" role="status">Loading Language X and its independent rule catalog...</p>
+    <pre id="result">No result yet.</pre>
+    <p id="trace-warning" class="hint"></p>
+  </section>
+  <section class="panel">
+    <div class="title"><h2>3. Actual layer-by-layer invocation</h2><span id="selected-row" class="muted">Select a Req line</span></div>
+    <p id="row-meaning" class="hint">Click a translated Req statement. Its relation-schema checks and actual
+      semantic invocations are distinguished below.</p>
+    <p class="hint">Returned false is a predicate result, not automatically a program rejection.
+      An exception may be handled by its caller. These are real operational calls, not fabricated proof evidence.</p>
+    <div class="explanation">
+      <div id="calls" aria-label="Actual Req invocation tree">No invocation selected.</div>
+      <aside class="inspector">
+        <p class="eyebrow">Selected semantic rule</p><h2 id="rule-name">Select an invocation</h2>
+        <p id="rule-group" class="hint"></p><p id="large-rule" class="notice"></p>
+        <h3>Composition schema (before semantic checking)</h3>
+        <pre id="rule-composition"></pre>
+        <h3>Inputs, result and source identity</h3><pre id="instance"></pre>
+        <h3>Exact invoked implementation</h3><p id="rule-file" class="muted"></p><pre id="rule-code" tabindex="0"></pre>
+        <p id="boundary" class="hint"></p>
+        <h3>Runtime programs under this rule</h3>
+        <p id="rt-policy" class="hint">Select a rule to inspect its optional runtime behavior.</p>
+        <div id="rt-code"></div>
+      </aside>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="title"><h2>Actual Req_xxx_RT execution calls</h2><span id="rt-count" class="muted">Runtime not invoked</span></div>
+    <p class="hint">These are actual runtime calls, not checker judgments or a dependency scheduler.
+      A repeated node can execute many times with different frames and state. Initialization is not
+      repeated by a read. Only selected branches execute. Return control is not a failure.</p>
+    <div id="rt-trace" aria-label="Actual runtime handler calls">Check &amp; execute X to record runtime calls.</div>
+    <label for="rt-picker">Inspect any runtime program, including shared operations</label>
+    <select id="rt-picker" disabled></select>
+    <div id="rt-helper"></div>
+  </section>
+  <section class="panel" id="composition-panel">
+    <div class="title"><h2>Language X composition schema</h2>
+      <a href="/composition.lark" download="composition.lark">Download composition.lark</a></div>
+    <p class="hint">This Lark-style GRAPH schema is the source used by structural validation, not a grammar
+      for parsing X text. Every template names the permitted argument connections.
+      An explicit Req_PackageItem(x) requires an earlier allowed fact on the SAME entity x;
+      it does not create x, return a node handle, or prove its type correctness.</p>
+    <p class="hint">The current X format still uses raw integer positions and literal text: integer and text
+      below mean those literals, not node classifications. Node arguments match Req classifications.
+      Named alternatives expand declaratively; there is no language-specific membership program.</p>
+    <p class="hint">The same file also declares required relations, exclusive signature choices,
+      owned edges, ordered positions, unique placements, and forbidden combinations.
+      Those are validated once before semantic programs run. Type compatibility, visibility of
+      resolved members, constructor authority and all-path return checking remain semantic obligations.</p>
+    <pre id="composition-source" tabindex="0">Loading the composition schema...</pre>
+    <details><summary>Expand every named alternative group</summary><div id="composition-groups"></div></details>
+  </section>
+  <section class="panel">
+    <div class="title"><h2>The semantic Language X vocabulary</h2><span id="vocabulary-count" class="muted"></span></div>
+    <p class="hint">Classifications describe entities; relations connect them and specify obligations.
+      An annotation is not proof that its initializer has that type. Argument letters: n = node, s = text,
+      i = nonnegative integer. A trailing * means ordered operands.</p>
+    <div id="vocabulary" class="semantic-vocabulary"></div>
+  </section>
+  <section class="panel">
+    <div class="title"><h2>Language X rule programs &amp; shared subrules</h2><span id="catalog-count" class="muted"></span></div>
+    <p class="hint">One implementation per shared operation. Calls reuse it; executions are not memoized or skipped.
+      Checking reuses identical judgments with their lexical context. Runtime calls are not memoized.
+      Every written X relation has a catalog entry, including explicitly unsupported ones.</p>
+    <label for="rule-picker">Inspect a semantic rule</label><select id="rule-picker" disabled></select>
+    <p id="catalog-notice" class="hint"></p>
+  </section>
+  <section class="panel">
+    <h2>Shared foundations are not hidden</h2>
+    <label for="shared">Inspect common implementation</label><select id="shared" disabled></select>
+    <pre id="shared-code" tabindex="0"></pre>
+    <p class="hint">These are the independent X parser, graph, judgment engine and runtime.
+      No backend source generator or Nod checker is used here. Standard library units are Unsupported until ported.
+      Old extraction code survives only in explicit reference/debug APIs, never as a fallback.</p>
+  </section>
+  <footer>Independent semantic rules with explicit supported forms. Full Nod feature equivalence is not claimed.
+    <a href="/slice">Earlier small layered slice</a>.</footer>
+</main></body></html>

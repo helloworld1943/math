@@ -5,7 +5,7 @@ public class NatZero {}
 public class NatSuccessor { public const @@Nat previous; }
 
 public constructor func NatZero() NatZero@Nat {}
-public constructor func NatSuccessor(@@Nat previous) NatSuccessor@Nat {
+public constructor func NatSuccessor(const @@Nat previous) NatSuccessor@Nat {
     this.previous=previous;
 }
 

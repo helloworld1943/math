@@ -29,6 +29,8 @@
             <button id="proposition-example" type="button">Propositions / evidence</button>
             <button id="layout-example" type="button">Semantic types / layouts</button>
             <button id="nat-example" type="button">Library Nat / cases</button>
+            <button id="nat-order-example" type="button">7 &gt; 5 / checked proof</button>
+            <button id="nat-bound-example" type="button">Every Nat: n + 2 &ge; 1</button>
             <button id="string-example" type="button">Native String</button>
             <button id="any-evidence-example" type="button">AnyEvidence@p</button>
             <button id="abstract-example" type="button">Abstract classes</button>
@@ -65,6 +67,11 @@
         <h3>Class specifications</h3><div id="classes" class="facts"></div>
         <h3>Declared semantic types</h3><p class="hint">Define introduces a fresh type with no initial construction rules. X@Y records layout and semantic type; @@Y erases layout knowledge, never type validity.</p><div id="semantic-types" class="facts"></div>
         <h3>Generated propositions</h3><p class="hint">AnyBuilder@Prop generates an immutable proposition P with known metadata layout. Evidence@P constructs an opaque proof. TypeAlias B names a predicate type, not stored data. Universal evidence supplies every b(x); existential evidence supplies a witness and b(witness). These are declared same-package rules, not a general soundness theorem.</p><div id="propositions" class="facts"></div>
+        <h3>Checked proof descriptions</h3>
+        <p class="hint">Read-only derivations from actual checked constructor calls; proof fields remain opaque to Nod code. <a href="/nat_order.md" target="_blank" rel="noopener">Nat order guide</a> · <a href="/nat_order_reference.lean" target="_blank" rel="noopener">Full Lean reference</a></p>
+        <div id="proof-reports" class="facts"></div>
+        <pre id="proof-details">No checked proof selected.</pre>
+        <div class="proof-scroll"><svg id="proof-graph" role="group" aria-label="Checked proof description graph"></svg></div>
         <h3>Runtime objects / aliases</h3><p class="hint">Type x; allocates a fresh default object. Explicit nil resolves to the shared mutable Type(nil) object, shown with "nil":true. Nested class defaults reference their type's nil object.</p><pre id="objects"></pre>
         <h3>Initialization / execution order</h3><pre id="execution-order"></pre>
         <div id="metrics" class="metrics">No accepted graph.</div>

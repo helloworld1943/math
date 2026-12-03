@@ -1,0 +1,17 @@
+// x is symbolic until one evaluation supplies its fixed binding.
+node x;
+Req_Nat(x);
+Req_BiggerThan(x, 5);
+
+// Keep this operation and its two uses of x after evaluation.
+z = x + x;
+Req_Equal(z, 14);
+
+ctx gg {
+    node y;
+    Req_Nat(y);
+    Req_IsParam(y, gg);
+    Req_BiggerThan(y, x);
+
+    total = z + y;
+}

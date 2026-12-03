@@ -55,6 +55,9 @@ class ServerTests(unittest.TestCase):
             ("/dependent_example.nod", "text/plain"),
             ("/proposition_example.nod", "text/plain"),
             ("/nat_example.nod", "text/plain"),
+            ("/nat_order_example.nod", "text/plain"),
+            ("/nat_order_reference.lean", "text/plain"),
+            ("/nat_order.md", "text/plain"),
             ("/string_example.nod", "text/plain"),
         ):
             status, headers, body = self.request("GET", path)
@@ -92,6 +95,41 @@ class ServerTests(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertEqual(payload["output"], ["5"])
         self.assertEqual(payload["nodes"][-1]["id"], payload["final"])
+
+    def test_checked_nat_order_proof_round_trip(self):
+        status, _, body = self.request("GET", "/nat_order_example.nod")
+        self.assertEqual(status, 200)
+        source = body.decode()
+        status, payload = self.run_source(source)
+        self.assertEqual(status, 200, payload)
+        report = next(item for item in payload["proofReports"] if "seven_gt_five" in item["names"])
+        self.assertEqual(report["fields"]["n"]["numeral"], 6)
+        self.assertEqual(report["fields"]["m"]["numeral"], 7)
+        self.assertTrue(payload["proofGraph"]["nodes"])
+        status, failed = self.run_source(source.replace("Step(six,six,reflexivity)",
+                                                       "Step(six,six,true)"))
+        self.assertEqual(status, 400, failed)
+        for key in ("output", "nodes", "proofReports", "proofGraph"):
+            self.assertNotIn(key, failed)
+        status, _, body = self.request("GET", "/app.js")
+        self.assertEqual(status, 200)
+        for selector in ("nat-order-example", "proof-reports", "proof-details", "proof-graph"):
+            self.assertIn(selector, body.decode())
+
+    def test_universal_nat_bound_example_round_trip(self):
+        status, _, body = self.request("GET", "/nat_bound_example.nod")
+        self.assertEqual(status, 200)
+        status, payload = self.run_source(body.decode())
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["output"][0], "For every Nat n: n + 2 >= 1")
+        self.assertTrue(any(function["name"] == "Bounds.prove" for function in payload["functions"]))
+        self.assertTrue(any("atZero" in report["names"] for report in payload["proofReports"]))
+        status, _, body = self.request("GET", "/nat_bound_reference.lean")
+        self.assertEqual(status, 200)
+        self.assertIn(b"every_nat_add_two_ge_one", body)
+        status, _, body = self.request("GET", "/app.js")
+        self.assertEqual(status, 200)
+        self.assertIn(b"nat-bound-example", body)
 
     def test_native_string_example_and_scalar_views_round_trip(self):
         from pathlib import Path

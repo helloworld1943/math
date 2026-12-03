@@ -67,6 +67,9 @@ def format_static(term: Static) -> str:
         return "<pure lambda>"
     if term.kind == "record":
         return str(term.value)
+    if term.kind == "value-record":
+        name = str(term.value.layout or term.value)
+        return f"{name}({', '.join(format_static(child.children[0]) for child in term.children)})"
     if term.kind == "proposition":
         fields = ", ".join(
             f"{field.value}={format_static(field.children[0])}" for field in term.children

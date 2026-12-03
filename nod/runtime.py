@@ -101,6 +101,7 @@ class Instance:
     nil: bool = False
     constructing: bool = False
     layout: ClassSpec | None = None
+    derivation: tuple[Function, Module, Node, tuple[Value, ...]] | None = None
 
 
 @dataclass(frozen=True)
@@ -420,7 +421,7 @@ class World:
             raise self.fail(declaration.module, declaration.node, "Cyclic construction of a type/proposition description: " +
                             self.declaration_cycle(self.static_stack, declaration))
         declared = self.variable_type(declaration)
-        if declared.name not in ("Sort", "SortU"):
+        if declared.name not in ("Sort", "SortU") and not self.value_semantics(declared):
             return
         args = declaration.module.program.description(declaration.node).children
         if len(args) != 3:
@@ -516,8 +517,10 @@ class World:
                 (item for item in target.declarations.values() if item.node is source),
                 None,
             ) if target is not None else None
-            if declaration is not None and declaration.type is not None and declaration.type.name in ("Sort", "SortU"):
-                self.static_declaration(declaration)
+            if declaration is not None:
+                declared = self.variable_type(declaration)
+                if declared.name in ("Sort", "SortU") or self.value_semantics(declared):
+                    self.static_declaration(declaration)
         if term in self.static_values:
             return self.normalize_static(module, node, self.static_values[term], active | {term})
         if term.kind == "type":
@@ -530,7 +533,7 @@ class World:
                 if field is None:
                     raise self.fail(module, node, f"Unknown proposition metadata field '{term.value}'")
                 return self.normalize_static(module, node, field, active)
-            if owner.kind == "record":
+            if owner.kind in ("record", "value-record"):
                 for field_value in owner.children:
                     if field_value.value == term.value:
                         return self.normalize_static(module, node, field_value.children[0], active)
@@ -591,7 +594,41 @@ class World:
             declared = self.static_reference_type(term)
             level = declared.level if declared is not None and declared.name == "Sort" else kind.level
             return DataType("$type", term=term, level=level)
+        if kind.name == "$generated":
+            fields = tuple((child.value, self.normalize_static(module, node, child.children[0]))
+                           for child in kind.term.children)
+            if kind in self.propositions and all(value == child.children[0]
+                                                for (_, value), child in zip(fields, kind.term.children)):
+                return self.classes[kind].type
+            schema = next(spec for spec in self.classes.values()
+                          if not spec.synthetic and spec.node == kind.term.value[1]
+                          and spec.module.package == kind.term.value[0])
+            return self.intern_proposition(module, node, schema, fields)
         return kind
+
+    def value_semantics(self, kind: DataType, active=None) -> bool:
+        """Only immutable layouts of a declared algebraic semantic type are values."""
+        kind = self.semantic(kind)
+        if kind.name in BUILTINS and not kind.nominal:
+            return True
+        spec = self.classes.get(kind)
+        if spec is None or spec.kind != "semantic type" or spec.level == 0:
+            return False
+        active = set() if active is None else active
+        if kind in active:
+            return True
+        for fn in self.functions:
+            if (fn.constructor is not None and fn.module is spec.module
+                    and fn.type is None and not fn.resolving):
+                self.resolve_signature(fn)
+        builders = [fn for fn in self.functions if fn.constructor is not None
+                    and fn.type is not None and self.semantic(fn.type) == kind]
+        return bool(builders) and all(
+            fn.constructor.const_fields == set(fn.constructor.fields)
+            and all(self.value_semantics(field_type, active | {kind})
+                    for field_type, _, _ in fn.constructor.fields.values())
+            for fn in builders
+        )
 
     def same_type(self, module: Module, node: Node, actual: DataType, expected: DataType) -> bool:
         actual, expected = self.normalize_type(module, node, actual), self.normalize_type(module, node, expected)
@@ -820,6 +857,7 @@ class World:
             binder = self.symbol(module, binder_node, name) if name is not None else None
             if binder is not None:
                 self.const_nodes.add((module.package, binder_node))
+                self.parameter_nodes.add((module.package, binder_node))
                 self.symbol_types[binder] = domain
                 scopes = [*scopes, {name: (domain, binder_node)}]
             result = self.elaborate_type(module, result_node, scopes)
@@ -917,9 +955,12 @@ class World:
                     for symbol, argument in zip(function.symbols, p.description(args[1]).children)
                     if symbol in needed
                 }
+                algebraic = (self.value_semantics(function.type)
+                             and all(value.kind != "unresolved-field"
+                                     for value in function.field_values.values()))
                 return Static(
-                    "record", function.type,
-                    (Static("identity", (module.package, node)),) +
+                    "value-record" if algebraic else "record", function.type,
+                    (() if algebraic else (Static("identity", (module.package, node)),)) +
                     tuple(Static("fieldvalue", name, (replace_static(value, replacements),))
                           for name, value in function.field_values.items()
                           if name in function.constructor.const_fields and value.kind != "unresolved-field"),
@@ -1527,6 +1568,7 @@ class World:
                     result_scope[parameter_name] = declared, parameter
                     if constant or declared.name in ("Sort", "SortU"):
                         self.const_nodes.add((module.package, parameter))
+                    self.parameter_nodes.add((module.package, parameter))
                     schema_field = self.schema_field(function.constructor, module, parameter, declared,
                                                      parameter_name, result_fields,
                                                      next(iter(parameter_fields[parameter_name]))
@@ -1691,6 +1733,7 @@ class World:
                     statement = p.description(statement).children[0]
                 if statement is None or p.description(statement).kind != "return_stmt":
                     raise self.fail(module, body, "Type-producing functions must be pure single-return expressions")
+                self.expression(module, p.description(statement).children[0], [scope], function.type)
                 function.static_body = self.static_value(module, p.description(statement).children[0], [scope])
         finally:
             function.resolving = False
@@ -1707,7 +1750,7 @@ class World:
         return matched[0] if len(matched) == 1 else None
 
     def validate_result_contracts(self) -> None:
-        for spec in self.classes.values():
+        for spec in tuple(self.classes.values()):
             if not spec.constructors:
                 continue
             for function in spec.constructors:
@@ -1906,26 +1949,41 @@ class World:
         frozen_fields = []
         for name, value in raw_fields:
             normalized = self.normalize_static(module, node, value)
-            if references(normalized):
+            unresolved = references(normalized)
+            if any((ref.value[0], ref.value[1]) not in self.const_nodes
+                   or not self.value_semantics(self.symbol_types[ref])
+                   or not self.symbol_types[ref].nominal
+                   or ((ref.value[0], ref.value[1]) not in self.parameter_nodes
+                       and not any(ref in spec.symbols.values() for spec in self.classes.values()
+                                   if not spec.synthetic))
+                   for ref in unresolved):
                 raise self.fail(module, node, "Proposition generation requires statically established field information, not an unresolved runtime argument")
             frozen_fields.append(Static("fieldvalue", name, (normalized,)))
-        identity = Static(
-            "proposition",
-            (function.constructor.module.package, function.constructor.node, function.constructor.name),
-            tuple(frozen_fields),
-        )
-        schema_name = str(function.constructor.type)
-        label = f"{schema_name}({', '.join(f'{name}={format_static(value)}' for name, value in raw_fields)})"
-        result = DataType("$generated", nominal=True, term=identity, level=0, label=label)
-        if result not in self.propositions:
-            self.propositions[result] = Proposition(function.constructor, raw_fields, node, module)
-            self.classes[result] = ClassSpec(
-                str(result), function.constructor.module, function.constructor.node,
-                function.constructor.public, "generated proposition", result,
-                level=0, resolved=True, synthetic=True,
-            )
+        result = self.intern_proposition(module, node, function.constructor,
+                                        tuple((field.value, field.children[0]) for field in frozen_fields),
+                                        raw_fields)
         self.generated_calls[module.package, node] = result
         self.type_values[module.package, node] = result
+        return result
+
+    def intern_proposition(self, module: Module, node: Node, schema: ClassSpec,
+                           fields: tuple[tuple[str, Static], ...],
+                           raw_fields: tuple[tuple[str, Static], ...] | None = None) -> DataType:
+        identity = Static(
+            "proposition",
+            (schema.module.package, schema.node, schema.name),
+            tuple(Static("fieldvalue", name, (value,)) for name, value in fields),
+        )
+        raw_fields = fields if raw_fields is None else raw_fields
+        label = f"{schema.type}({', '.join(f'{name}={format_static(value)}' for name, value in raw_fields)})"
+        result = DataType("$generated", nominal=True, term=identity, level=0, label=label)
+        if result not in self.propositions:
+            self.propositions[result] = Proposition(schema, raw_fields, node, module)
+            self.classes[result] = ClassSpec(
+                str(result), schema.module, schema.node,
+                schema.public, "generated proposition", result,
+                level=0, resolved=True, synthetic=True,
+            )
         return result
 
     def lookup(self, module: Module, node: Node, scopes) -> tuple[DataType, Access]:
@@ -3052,6 +3110,11 @@ class World:
             return self.runtime_type(module, node, term.value)
         if term.kind == "function":
             return FunctionValue(self.static_functions[term])
+        if term.kind == "value-record":
+            return Instance(self.semantic(term.value),
+                            {child.value: self.materialize_static(module, node, child.children[0])
+                             for child in term.children},
+                            layout=self.layout_class(term.value))
         if term.kind == "call" and term.children[0].kind == "function":
             function = self.static_functions[term.children[0]]
             arguments = term.children[1:]
@@ -3116,6 +3179,8 @@ class World:
                 return function
             if isinstance(value, (int, bool, float, str)):
                 return Static("literal", value)
+            if isinstance(value, Instance) and self.value_semantics(value.type):
+                return self.freeze_value(value)
             raise self.runtime_error(module, node, "A type expression cannot consume mutable object contents implicitly")
         if term.kind == "type":
             return Static("type", self.runtime_type(module, node, term.value))
@@ -3125,7 +3190,9 @@ class World:
         if kind.layout is not None or kind.erased:
             return replace(self.runtime_type(module, node, self.semantic(kind)), layout=kind.layout, erased=kind.erased)
         if kind.name == "$generated":
-            return kind
+            replacements = {symbol: self.runtime_static(module, node, symbol)
+                            for symbol in type_references(kind)}
+            return self.normalize_type(module, node, replace_type(kind, replacements))
         if kind.domain is not None:
             replacements = {
                 symbol: self.runtime_static(module, node, symbol)
@@ -3137,6 +3204,13 @@ class World:
                 kind.name, term=self.runtime_static(module, node, kind.term), level=kind.level,
             ))
         return kind
+
+    def freeze_value(self, value: Value) -> Static:
+        if isinstance(value, Instance):
+            return Static("value-record", replace(value.type, layout=value.layout.type),
+                          tuple(Static("fieldvalue", name, (self.freeze_value(child),))
+                                for name, child in value.fields.items()))
+        return Static("literal", value)
 
     def invoke(self, module: Module, node: Node, function: FunctionValue, values: list[Value]) -> Value:
         self.depth += 1
@@ -3163,7 +3237,10 @@ class World:
             self.runtime_bindings.append(bindings)
             try:
                 if definition.constructor and not definition.generator:
-                    receiver.type = self.semantic(self.runtime_type(definition.module, definition.node, definition.type))
+                    checked_result = module.types.get(node)
+                    result_type = (checked_result if checked_result is not None
+                                   and not type_references(checked_result) else definition.type)
+                    receiver.type = self.semantic(self.runtime_type(definition.module, definition.node, result_type))
                 try:
                     for statement in definition.module.program.description(definition.body).children:
                         self.execute(definition.module, statement, [frame])
@@ -3184,6 +3261,8 @@ class World:
                 receiver.constructing = False
                 if definition.generator:
                     raise RuntimeError("Proposition generators are checked static constructions, not runtime function invocations")
+                if self.proof_type(module, node, receiver.type):
+                    receiver.derivation = definition, module, node, tuple(consumed)
             if trailing:
                 if not isinstance(result, FunctionValue):
                     raise RuntimeError("Checked application did not return a function")
@@ -3471,6 +3550,151 @@ class World:
         }
         return variables, objects
 
+    def proof_descriptions(self):
+        """Read-only descriptions of completed checked constructions, not eliminators."""
+        from .rules import RuleGraph
+
+        graph = RuleGraph()
+        evidence, terms, reports = {}, {}, []
+
+        def source(module, node):
+            info = module.program.description(node)
+            return {"node": node.number, "file": info.file, "line": info.line,
+                    "column": info.column, "package": module.package}
+
+        def expression_text(module, node):
+            p = module.program
+            node = p.type_node(node)
+            info = p.description(node)
+            if info.kind in ("variable", "named_type"):
+                return p.path(info.children[0])
+            if info.kind == "call":
+                target, arguments = info.children
+                return f"{expression_text(module, target)}({', '.join(expression_text(module, arg) for arg in p.description(arguments).children)})"
+            if info.kind in ("integer", "string", "boolean"):
+                return p.text(info.children[0])
+            return info.kind
+
+        def numeral(term):
+            # Presentation only: certificates and equality use constructor trees.
+            count = 0
+            while term.kind == "value-record" and term.value.layout is not None:
+                layout = term.value.layout
+                if layout.package != "sys.numbers":
+                    return None
+                if layout.name == "NatZero" and not term.children:
+                    return count
+                if (layout.name != "NatSuccessor" or len(term.children) != 1
+                        or term.children[0].value != "previous"):
+                    return None
+                count += 1
+                term = term.children[0].children[0]
+            return None
+
+        def proof_term(value, expanded=False):
+            function, module, call, arguments = value.derivation
+            rendered = []
+            for argument in arguments:
+                if isinstance(argument, Instance) and argument.derivation is not None:
+                    rendered.append(proof_term(argument, expanded))
+                    continue
+                aliases = [name if package == self.entry.package else f"{package}.{name}"
+                           for (package, name), item in self.globals.items() if item is argument]
+                if aliases and not expanded:
+                    rendered.append(aliases[0])
+                elif isinstance(argument, Instance) and self.value_semantics(argument.type):
+                    rendered.append(format_static(self.freeze_value(argument)))
+                else:
+                    rendered.append(self.display(argument))
+            return f"{function.call_name()}({', '.join(rendered)})"
+
+        def term_node(term):
+            if term in terms:
+                return terms[term]
+            children = tuple(term_node(child) for child in term.children)
+            label = (str(term.value.layout or term.value) if term.kind == "value-record"
+                     else str(term.value) if term.kind == "fieldvalue" else format_static(term))
+            result = graph.node("ConstructorTerm" if term.kind == "value-record" else "StaticTerm",
+                                label, children, value=label)
+            terms[term] = result
+            return result
+
+        def describe(value):
+            if id(value) in evidence:
+                return evidence[id(value)]
+            if value.derivation is None:
+                return None
+            function, module, call, arguments = value.derivation
+            dependencies, premises = [], []
+            for (name, kind, _), argument in zip(function.parameters, arguments):
+                if isinstance(argument, Instance) and self.proof_type(module, call, argument.type):
+                    premise = describe(argument)
+                    if premise is not None:
+                        dependencies.append(premise)
+                        premises.append(premise.number)
+                elif isinstance(argument, Instance) and self.value_semantics(argument.type):
+                    dependencies.append(term_node(self.freeze_value(argument)))
+                elif isinstance(argument, (int, bool, float, str, DataType)):
+                    dependencies.append(term_node(Static("type", argument) if isinstance(argument, DataType)
+                                                  else Static("literal", argument)))
+            proposition = term_node(value.type.term) if value.type.name == "$generated" else graph.node(
+                "Proposition", str(value.type), value=str(value.type))
+            rule = graph.node("IntroductionRule", function.call_name(), value=function.call_name())
+            graph.rows[rule]["source"] = source(function.module, function.node)
+            result = graph.node("CheckedEvidence", function.call_name(),
+                                (proposition, rule, *dependencies), value=str(value.type))
+            graph.rows[result].update(
+                source=source(module, call), ruleSource=source(function.module, function.node),
+                proposition=str(value.type), premises=premises,
+            )
+            evidence[id(value)] = result
+            return result
+
+        for (package, name), value in self.globals.items():
+            if not isinstance(value, Instance) or not self.proof_type(self.modules[package],
+                                                                    self.modules[package].program.final, value.type):
+                continue
+            node = describe(value)
+            if node is None:
+                continue
+            qualified = f"{package}.{name}" if package != self.entry.package else name
+            existing = next((report for report in reports if report["node"] == node.number), None)
+            if existing is not None:
+                existing["names"].append(qualified)
+                continue
+            fields = {}
+            if value.type.name == "$generated":
+                fields = {child.value: {"term": format_static(child.children[0]),
+                                         "node": term_node(child.children[0]).number,
+                                         "numeral": numeral(child.children[0])}
+                          for child in value.type.term.children}
+            aliases = [
+                (m, declaration)
+                for m in self.modules.values() for declaration in m.declarations.values()
+                if declaration.kind == "alias" and self.same_type(
+                    m, declaration.node, self.static_values[
+                        self.symbol(m, declaration.node, declaration.name)].value, value.type)
+            ]
+            reports.append({
+                "names": [qualified], "node": node.number, "proposition": str(value.type),
+                "rule": value.derivation[0].call_name(), "fields": fields,
+                "proofTerm": proof_term(value), "expandedProofTerm": proof_term(value, True),
+                "source": graph.rows[node]["source"],
+                "ruleSource": graph.rows[node]["ruleSource"],
+                "premises": graph.rows[node]["premises"],
+                "typeAliases": [f"{m.package}.{decl.name}" if m is not self.entry else decl.name
+                                for m, decl in aliases],
+                "definitionallyEqual": [
+                    {"alias": decl.name, "expression": expression_text(
+                        m, m.program.description(decl.node).children[1]),
+                     "source": source(m, decl.node), "normal": str(value.type)}
+                    for m, decl in aliases
+                ],
+            })
+        final = graph.node("CheckedDerivations", "checked proof descriptions",
+                           tuple(evidence.values()))
+        return reports, graph.export(final)
+
     def formal_graph(self, reports):
         """Encode established judgments, without inventing nominal alias types."""
         from .language import Composer, Description
@@ -3662,9 +3886,11 @@ class World:
             for module in order for name, declaration in module.declarations.items()
             if declaration.kind == "variable"
         }
+        proof_reports, proof_graph = self.proof_descriptions()
         result = {
             **graphs[self.entry.package], "package": self.entry.package, "packageGraphs": graphs,
             "output": self.output, "variables": variables, "objects": objects, "steps": self.steps,
+            "proofReports": proof_reports, "proofGraph": proof_graph,
             "variableViews": variable_views,
             "initializationOrder": [self.order_entry(module, declaration.node, "initialize", declaration.name)
                                     for module, declaration in self.initialization_order],
@@ -3730,7 +3956,8 @@ class World:
                     "source": proposition.source.number, "package": proposition.module.package,
                     "fields": {name: (
                                    format_static(self.normalize_static(proposition.module, proposition.source, value))
-                                   if check_only else self.display(self.materialize_static(proposition.module, proposition.source, value))
+                                   if check_only or references(value)
+                                   else self.display(self.materialize_static(proposition.module, proposition.source, value))
                                )
                                for name, value in proposition.fields},
                     "aliases": [

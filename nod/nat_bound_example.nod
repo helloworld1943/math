@@ -1,0 +1,33 @@
+package main {
+import sys.numbers;
+import sys.numbers.order;
+
+const sys.numbers.NatZero@sys.numbers.Nat zero=sys.numbers.NatZero();
+const sys.numbers.NatSuccessor@sys.numbers.Nat one=sys.numbers.NatSuccessor(zero);
+
+class Bounds {
+    // n+2 is the canonical Peano term succ(succ(n)); >= reverses <=.
+    TypeAlias AllNat=((n:sys.numbers.Nat) ->
+        sys.numbers.order.Le(one,sys.numbers.NatSuccessor(sys.numbers.NatSuccessor(n))));
+}
+
+// For arbitrary n: zero <= succ(n), hence one <= succ(succ(n)).
+static func AllNat Bounds.prove {
+    return sys.numbers.order.Lift(
+        zero,
+        sys.numbers.NatSuccessor(n),
+        sys.numbers.order.ZeroLe(sys.numbers.NatSuccessor(n)));
+}
+
+const Bounds.AllNat everyNat=Bounds.prove;
+
+// These are applications of the universal proof, not its justification.
+TypeAlias AtZero=sys.numbers.order.Le(one,sys.numbers.NatSuccessor(sys.numbers.NatSuccessor(zero)));
+const AtZero atZero=everyNat(zero);
+TypeAlias AtOne=sys.numbers.order.Le(one,sys.numbers.NatSuccessor(sys.numbers.NatSuccessor(one)));
+const AtOne atOne=everyNat(one);
+
+print("For every Nat n: n + 2 >= 1");
+print(atZero);
+print(atOne);
+}

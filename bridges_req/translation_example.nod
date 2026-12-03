@@ -1,0 +1,12 @@
+package main {
+    public class AnyBuilder : Sort(2) {
+        public const Type a;
+        public TypeAlias B = a -> Prop;
+        public const B b;
+    }
+
+    constructor func AnyBuilder(a,b) AnyBuilder@Prop {
+        this.a = a;
+        this.b = b;
+    }
+}

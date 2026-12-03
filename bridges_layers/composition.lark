@@ -1,0 +1,216 @@
+// Language X GRAPH composition schema, not a Lark text-parser grammar.
+// %entity: relation name, internal classification, argument shape.
+// %relation: relation name, argument shape, optional "repeat".
+// n = entity node; s = literal text; i = literal nonnegative integer.
+// Each argument marker is separated by a space: n i, not ni.
+// n* is a variadic tail. Raw text/integer data remain unchanged.
+// %group names are also writable unary X assertions. Their alternatives
+// must already have supporting facts about the SAME entity.
+// Templates inspect entity classifications, not relation-application nodes.
+
+%entity Req_Program program n n*
+%entity Req_Unit unit n s s n*
+%entity Req_IsPackage package n s
+%entity Req_IsBlock block n
+%entity Req_IsVar var n
+%entity Req_IsFunction function n
+%entity Req_IsClass class n
+%entity Req_TypeAlias alias n n
+%entity Req_Define define n n
+%entity Req_BuiltinType builtin n s
+%entity Req_Sort sort n i
+%entity Req_IntegerLiteral integer n i
+%entity Req_FloatLiteral float n s
+%entity Req_StringLiteral string n s
+%entity Req_BooleanLiteral boolean n s
+%entity Req_Nil nil n
+%entity Req_Reference reference n n s
+%entity Req_Apply call n n n*
+%entity Req_Member member n n s
+%entity Req_Operation operation n s n n*
+%entity Req_Annotation annotation n n n
+%entity Req_FunctionType arrow n n n
+%entity Req_DependentFunctionType dependent n n n
+%entity Req_LayoutType layout n n n
+%entity Req_TypeOnly erased n n
+%entity Req_ClassValue record n n
+%entity Req_Assign assign n n n
+%entity Req_Print print n n
+%entity Req_Return return n n
+%entity Req_Require require n n
+%entity Req_Evaluate evaluate n n
+%entity Req_If if n n n n*
+%entity Req_While while n n n
+%entity Req_Match match n n n*
+%entity Req_Case case n n n n
+%entity Req_Check check n n
+
+%relation Req_Name n s
+%relation Req_InContext n n
+%relation Req_DeclaredType n n
+%relation Req_Initialize n n
+%relation Req_Item n i n repeat
+%relation Req_Import n s repeat
+%relation Req_Parameter n i n repeat
+%relation Req_FunctionPath n s
+%relation Req_Result n n
+%relation Req_NoResult n
+%relation Req_Contract n n
+%relation Req_Body n n
+%relation Req_SortOf n n
+%relation Req_InitializerField n i s n repeat
+%relation Req_Const n
+%relation Req_Public n
+%relation Req_Static n
+%relation Req_Constructor n
+%relation Req_Required n
+%relation Req_Abstract n
+%relation Req_Anonymous n
+%relation Req_CheckProgram n
+
+%group Req_PackageItem
+%group Req_StatementItem
+%group Req_ClassMember
+%group Req_ValueNode
+%group Req_TypeNode
+%group Req_ScopeNode
+%group Req_NamedNode
+
+Req_PackageItem: Req_IsVar | Req_IsFunction | Req_IsClass | Req_TypeAlias | Req_Define
+              | Req_Assign | Req_Print | Req_Return | Req_Require | Req_Evaluate
+              | Req_If | Req_While | Req_Match | Req_Check
+Req_StatementItem: Req_IsVar | Req_TypeAlias | Req_Assign | Req_Print | Req_Return
+                | Req_Require | Req_Evaluate | Req_If | Req_While | Req_Match
+Req_ClassMember: Req_IsVar | Req_TypeAlias | Req_IsFunction
+Req_ValueNode: Req_IntegerLiteral | Req_FloatLiteral | Req_StringLiteral | Req_BooleanLiteral
+             | Req_Nil | Req_Reference | Req_IsVar | Req_IsFunction | Req_Operation
+             | Req_Apply | Req_Member | Req_ClassValue | Req_Annotation
+             | Req_BuiltinType | Req_Sort | Req_FunctionType | Req_DependentFunctionType
+             | Req_LayoutType | Req_TypeOnly
+Req_TypeNode: Req_BuiltinType | Req_Sort | Req_Reference | Req_Member | Req_Apply
+            | Req_FunctionType | Req_DependentFunctionType | Req_LayoutType | Req_TypeOnly
+            | Req_Annotation | Req_IsClass | Req_Define | Req_TypeAlias
+Req_ScopeNode: Req_Program | Req_Unit | Req_IsPackage | Req_IsBlock | Req_IsClass
+             | Req_IsFunction | Req_DependentFunctionType | Req_Case | Req_If | Req_While | Req_Match
+Req_NamedNode: Req_IsVar | Req_IsClass | Req_TypeAlias | Req_Define
+
+// Each alternative is a complete argument tuple; not a Cartesian product.
+Req_Item: (Req_IsPackage, integer, Req_PackageItem)
+        | (Req_IsBlock, integer, Req_StatementItem)
+        | (Req_IsClass, integer, Req_ClassMember)
+Req_Initialize: (Req_IsVar, Req_ValueNode)
+Req_DeclaredType: (Req_IsVar, Req_TypeNode)
+Req_Body: (Req_IsFunction, Req_IsBlock)
+Req_Parameter: (Req_IsFunction, integer, Req_IsVar)
+Req_InContext: (Req_ScopeNode, node)
+Req_Name: (Req_NamedNode, text)
+Req_Program: (node, Req_Unit, Req_Unit*)
+Req_Unit: (node, text, text, Req_IsPackage*)
+Req_IsPackage: (node, text)
+Req_IsBlock: (node)
+Req_IsVar: (node)
+Req_IsFunction: (node)
+Req_IsClass: (node)
+Req_TypeAlias: (node, Req_TypeNode)
+Req_Define: (node, Req_TypeNode)
+Req_BuiltinType: (node, text)
+Req_Sort: (node, integer)
+Req_IntegerLiteral: (node, integer)
+Req_FloatLiteral: (node, text)
+Req_StringLiteral: (node, text)
+Req_BooleanLiteral: (node, text)
+Req_Nil: (node)
+Req_Reference: (node, Req_ScopeNode, text)
+Req_Apply: (node, Req_ValueNode, Req_ValueNode*)
+Req_Member: (node, Req_ValueNode, text)
+Req_Operation: (node, text, Req_ValueNode)
+             | (node, text, Req_ValueNode, Req_ValueNode)
+Req_Annotation: (node, Req_ValueNode, Req_TypeNode)
+Req_FunctionType: (node, Req_TypeNode, Req_TypeNode)
+Req_DependentFunctionType: (node, Req_IsVar, Req_TypeNode)
+Req_LayoutType: (node, Req_TypeNode, Req_TypeNode)
+Req_TypeOnly: (node, Req_TypeNode)
+Req_ClassValue: (node, Req_TypeNode)
+Req_Assign: (node, Req_Reference, Req_ValueNode)
+          | (node, Req_IsVar, Req_ValueNode)
+          | (node, Req_Member, Req_ValueNode)
+Req_Print: (node, Req_ValueNode)
+Req_Return: (node, Req_ValueNode)
+Req_Require: (node, Req_ValueNode)
+Req_Evaluate: (node, Req_ValueNode)
+Req_If: (node, Req_ValueNode, Req_IsBlock)
+      | (node, Req_ValueNode, Req_IsBlock, Req_IsBlock)
+Req_While: (node, Req_ValueNode, Req_IsBlock)
+Req_Match: (node, Req_ValueNode, Req_Case, Req_Case*)
+Req_Case: (node, Req_TypeNode, Req_IsVar, Req_IsBlock)
+Req_Check: (node, Req_ValueNode)
+Req_Import: (Req_IsPackage, text)
+Req_FunctionPath: (Req_IsFunction, text)
+Req_Result: (Req_IsFunction, Req_TypeNode)
+Req_NoResult: (Req_IsFunction)
+Req_Contract: (Req_IsFunction, Req_Reference)
+Req_SortOf: (Req_IsClass, Req_TypeNode)
+Req_InitializerField: (Req_ClassValue, integer, text, Req_ValueNode)
+Req_Const: (Req_IsVar) | (Req_TypeAlias)
+Req_Public: (Req_IsVar) | (Req_IsClass) | (Req_TypeAlias) | (Req_Define) | (Req_IsFunction)
+Req_Static: (Req_IsFunction)
+Req_Constructor: (Req_IsFunction)
+Req_Required: (Req_IsFunction)
+Req_Abstract: (Req_IsClass)
+Req_Anonymous: (Req_IsVar)
+Req_CheckProgram: (Req_Program)
+
+// Graph-wide grammar constraints. Argument slots are zero-based.
+// %owned says the child must have Req_InContext(parent, child).
+// "placement" edges introduce ordered declarations/statements/binders once.
+%ordered Req_Item 0 1
+%ordered Req_Parameter 0 1
+%ordered Req_InitializerField 0 1
+%owned Req_Program 0 1*
+%owned Req_Unit 0 3*
+%owned Req_Item 0 2 placement
+%owned Req_Parameter 0 2 placement
+%owned Req_Body 0 1
+%owned Req_DependentFunctionType 0 1 placement
+%owned Req_If 0 2*
+%owned Req_While 0 2
+%owned Req_Match 0 2* placement
+%owned Req_Case 0 2 placement
+%owned Req_Case 0 3
+%unique Req_Program 1*
+%unique Req_Unit 3*
+%placed Req_IsVar Req_IsFunction Req_IsClass Req_TypeAlias Req_Define Req_Assign Req_Print Req_Return Req_Require Req_Evaluate Req_If Req_While Req_Match Req_Case Req_Check
+
+// Selectors may require a fact, !exclude it, or inspect owner= / owner!=.
+%owner Req_Unit : Req_Program
+%owner Req_IsPackage : Req_Unit
+%owner Req_IsClass : Req_IsPackage
+%owner Req_Define : Req_IsPackage
+%owner Req_TypeAlias : Req_IsPackage | Req_IsBlock | Req_IsClass
+%owner Req_IsBlock : Req_IsFunction | Req_If | Req_While | Req_Case
+%owner Req_DependentFunctionType : Req_ScopeNode
+%owner Req_Case : Req_Match
+%owner Req_IsVar : Req_IsPackage | Req_IsBlock | Req_IsClass | Req_IsFunction | Req_DependentFunctionType | Req_Case
+%owner Req_IsFunction !Req_Required : Req_IsPackage
+%owner Req_IsFunction Req_Required : Req_IsClass
+%owner Req_Public : Req_IsPackage | Req_IsClass
+%owner Req_Anonymous : Req_IsFunction | Req_IsClass
+%require Req_IsClass : Req_SortOf
+%require Req_IsVar owner!=Req_Case : Req_DeclaredType
+%forbid Req_IsVar owner=Req_Case : Req_DeclaredType Req_Initialize Req_Const Req_Anonymous
+%forbid Req_IsVar owner=Req_IsClass : Req_Initialize
+%forbid Req_IsVar owner=Req_IsFunction : Req_Initialize
+%forbid Req_IsVar owner=Req_DependentFunctionType : Req_Initialize Req_Const Req_Anonymous
+%require Req_IsVar Req_Const owner=Req_IsPackage : Req_Initialize
+%require Req_IsVar Req_Const owner=Req_IsBlock : Req_Initialize
+%forbid Req_Anonymous : Req_Name
+%require Req_IsFunction : Req_FunctionPath
+%require Req_IsFunction !Req_Required : Req_Body
+%oneof Req_IsFunction !Req_Contract : Req_Result | Req_NoResult
+%require Req_Contract : Req_Static
+%forbid Req_Contract : Req_Parameter Req_Result Req_NoResult Req_Required Req_Constructor
+%forbid Req_Constructor : Req_Static Req_NoResult
+%ownerfact Req_Required : Req_Abstract
+%forbid Req_Required : Req_Body Req_Static Req_Constructor Req_Contract
+%children Req_Abstract : Req_Item 2 Req_TypeAlias Req_Required
+%children Req_IsClass : Req_Item 2 Req_IsVar Req_TypeAlias Req_Required

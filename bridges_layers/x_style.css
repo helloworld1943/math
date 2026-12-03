@@ -1,0 +1,21 @@
+.notice{font-size:11px;line-height:1.9;padding:12px 15px;border:1px solid #d8caa7;background:#f6f0df;color:#77653e;border-radius:5px}
+#examples{margin-bottom:20px}#nod-source{height:350px}#sources{height:100px}#x-source{height:380px}
+#x-lines{height:380px;overflow:auto;background:#f2f5eb;border:1px solid #c8d7c6;border-radius:5px;padding:9px;font:10px/1.8 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.x-line{display:block;width:100%;border:0;border-radius:2px;background:transparent;text-align:left;padding:1px 5px;font:inherit;color:#2d5a48}
+button.x-line:hover,button.x-line[aria-pressed=true]{background:#dce7d4}span.x-line{color:#8a9988}.x-line .line-number{display:inline-block;width:38px;color:#95a38f;user-select:none}
+#calls{max-height:900px;overflow:auto;min-width:0}.call{border-left:1px solid #d3ddcd;margin:7px 0 7px 9px;padding-left:9px}.call summary{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;list-style:none}.call summary::before{content:"+";font:11px ui-monospace,monospace;color:#71816b}.call[open]>summary::before{content:"-"}
+.call .hint{margin:4px 0 6px}.state.returned{background:#e2edde;color:#476c43}.state.raised{background:#f3e5cf;color:#8a6633}select{max-width:100%;margin-bottom:14px}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0)}
+#result{max-height:260px;overflow:auto}#rule-name{overflow-wrap:anywhere}#shared-code{max-height:500px;overflow:auto}#trace-warning{color:#8b663d}
+[hidden]{display:none!important}.inspector .notice:empty{display:none}
+.semantic-vocabulary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.semantic-vocabulary code{font-size:10px;padding:7px;border:1px solid #d5dfce;border-radius:4px;overflow-wrap:anywhere}
+.direct-tools{margin:18px 0}.direct-tools .muted{margin-left:5px}
+body[data-mode=x] .nod-panel,body[data-mode=x] #examples{display:none}
+body[data-mode=x] .workspace{grid-template-columns:minmax(0,1fr)}
+body[data-mode=x] #x-source{height:470px}
+#rt-code pre,#rt-helper pre{background:#183c35;color:#e0e9d8;max-height:360px;overflow:auto}
+#rt-trace{max-height:500px;overflow:auto}#rt-code h4,#rt-helper h4{font:12px ui-monospace,monospace;overflow-wrap:anywhere}
+.rt-subcalls{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}.rt-subcalls button{font:10px ui-monospace,monospace}
+#composition-source{max-height:520px;overflow:auto;background:#183c35;color:#e0e9d8}
+#composition-groups pre,#rule-composition{overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:700px){.call{margin-left:3px;padding-left:5px}#x-lines{height:330px}}
+@media(max-width:700px){.semantic-vocabulary{grid-template-columns:1fr 1fr}}

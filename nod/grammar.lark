@@ -18,6 +18,7 @@ result_type: "Sort" "(" INTEGER ")" -> sort_type
            | "@@" result_atom -> erased_type
 result_atom: "Sort" "(" INTEGER ")" -> sort_type
            | path -> named_type
+           | path "(" arguments ")" -> result_application
 class_decl: "class" name class_sort? "{" field* "}" [";"]
           | "class" "abstract" name "{" abstract_member* "}" [";"] -> abstract_class
 abstract_member: type_alias

@@ -1,0 +1,10 @@
+# Arithmetic and named functions connect only through the bridge.
+type Token
+fn identity(x:Token) -> Token = x
+let offset = 10
+fn addOffset(x:Int) -> Int = x + offset
+fn twice(x:Int) -> Int = x + x
+let result = twice(addOffset(3))
+print result
+print (7 - 2) * 4
+print -7 // 3

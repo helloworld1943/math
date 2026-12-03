@@ -55,6 +55,13 @@ See the [language guide](./nod/nod.md),
   explicit `import sys.numbers;`, ordinary zero/successor objects, and Nod
   arithmetic via `Numbers.add/sub/mul/div/mod`, `fromInt`, and `toInt`.
   Int, Bool, Float, and String stay primitive; Nat has no native coercion/operators.
+- [Checked `Nat 7 > Nat 5`](./nod/nat_order.md):
+  source-level reflexivity/step rules, explicit Peano indices, full proof
+  description graphs, and an independent Lean reference.
+- [Every Nat `n`: `n + 2 >= 1`](./nod/nat_bound_example.nod):
+  a symbolic function proof using general zero-bound/successor order rules,
+  available in the Nod playground, with an
+  [independent Lean theorem](./nod/nat_bound_reference.lean).
 - [Dependent classes](./nod/dependent_example.nod).
 - [Any and Exists evidence](./nod/proposition_example.nod).
 - [Semantic types and distinct Nat/Choice layouts](./nod/layout_example.nod):
@@ -69,6 +76,21 @@ See the [language guide](./nod/nod.md),
   object aliases dispatch through checked `Display` and `@@Display` views.
 - [Dependent AnyEvidence results](./nod/any_evidence_example.nod):
   one alpha-equivalent constructor contract specializes to distinct propositions.
+
+## Run semantic Language X directly
+
+The separate [Bridges Layers experiment](./bridges_layers/readme.md) runs
+semantic `node` / `Req_xxx` graphs without using Nod as its checker or runtime:
+
+```sh
+.venv/bin/python -m bridges_layers bridges_layers/direct_example.x
+# 15
+.venv/bin/python -m bridges_layers.server --port 8772
+```
+
+Open <http://127.0.0.1:8772/?mode=x> to paste or open an X file and run it
+directly. The Nod translator remains optional. See the
+[supported forms and explicit gaps](./bridges_layers/readme.md).
 
 ## Validate
 

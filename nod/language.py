@@ -194,6 +194,9 @@ class Composer(Transformer):
     def __default__(self, data, children, meta):
         if str(data).startswith("__"):
             return Tree(data, children)
+        if str(data) == "result_application":
+            target = self.compose("variable", (children[0],))
+            return self.compose("call", (target, children[1]))
         return self.compose(str(data), tuple(
             self.by_position[child.start_pos] if isinstance(child, Token) else child for child in children
         ))

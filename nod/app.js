@@ -301,6 +301,7 @@ function render() {
     el("propositions").append(span);
   }
   if (!accepted.generatedPropositions?.length) el("propositions").textContent = "None";
+  renderProofs();
   el("objects").textContent = accepted.objects?.length ? JSON.stringify(accepted.objects, null, 2) : "No runtime class objects.";
   el("execution-order").textContent = accepted.executionOrder?.length
     ? accepted.executionOrder.map(step => `${step.phase}: ${step.package}.${step.name || "statement"} / ${step.file}:${step.line} / n${step.node}`).join("\n")
@@ -309,6 +310,39 @@ function render() {
   for (const name of Object.keys(accepted.packageGraphs || {"": accepted})) {
     const option = document.createElement("option"); option.value = name; option.textContent = name || "(default)";
     el("package-graph").append(option);
+  }
+  function renderProofs() {
+    const graph = accepted.proofGraph, reports = accepted.proofReports || [];
+    el("proof-reports").replaceChildren();
+    el("proof-details").textContent = reports.length
+      ? "Select a proof or a dependency to inspect its checked description."
+      : "No completed constructor derivations in this run.";
+    for (const report of reports) {
+      const button = document.createElement("button");
+      button.type = "button";
+      const endpoints = Object.entries(report.fields).map(([name, field]) =>
+        `${name}=${field.numeral ?? field.term}`).join(", ");
+      button.textContent = `${report.names.join(" / ")}: ${endpoints || report.proposition} by ${report.rule}`;
+      button.addEventListener("click", () => {
+        el("proof-details").textContent = JSON.stringify(report, null, 2);
+      });
+      el("proof-reports").append(button);
+      for (const view of report.definitionallyEqual || []) {
+        const line = document.createElement("span");
+        line.textContent = `${view.alias} := ${view.expression} (same checked proposition)`;
+        el("proof-reports").append(line);
+      }
+    }
+    el("proof-graph").replaceChildren();
+    if (reports.length && graph) {
+      drawNodGraph(el("proof-graph"), graph.nodes, {
+        label: node => node.label, final: graph.final, selected: graph.final,
+        onSelect: id => {
+          const node = graph.nodes.find(item => item.id === id);
+          el("proof-details").textContent = JSON.stringify(node, null, 2);
+        },
+      });
+    }
   }
   el("package-graph").value = accepted.package || "";
   el("file-graph").replaceChildren();
@@ -404,6 +438,8 @@ for (const [id, path, json] of [
   ["layout-example", "/layout_example.nod", false],
   ["package-example", "/package_example.json", true],
   ["nat-example", "/nat_example.nod", false],
+  ["nat-order-example", "/nat_order_example.nod", false],
+  ["nat-bound-example", "/nat_bound_example.nod", false],
   ["string-example", "/string_example.nod", false],
   ["any-evidence-example", "/any_evidence_example.nod", false],
   ["abstract-example", "/abstract_example.nod", false],
