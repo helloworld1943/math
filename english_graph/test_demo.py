@@ -8,7 +8,11 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from . import ai
-from .catalog import BY_NAME, KINDS, LITERAL_REQUIREMENTS, REQUIREMENTS, SCENE_CLIPS, describe, export
+from .catalog import (
+    BY_NAME, KINDS, LITERAL_REQUIREMENTS, REQUIREMENTS, SCENE_CLIPS,
+    context_rule_patterns, describe, describe_basic_rules as describe_rules, export, implication_rules,
+)
+from .corpus import compiled_rules
 from .model import DemoError, answer, build, validate
 from .sample import PROPOSAL, TEXT
 from .article import example as article_example
@@ -16,44 +20,69 @@ from .server import Handler
 
 
 class ModelTests(unittest.TestCase):
-    def test_text_grammar_contains_only_bare_signatures_and_implications(self):
-        lines = [line for line in describe().split("\n[\n", 1)[0].splitlines() if line]
-        atom = r"Req_\w+\([A-Za-z_]\w*(?:, [A-Za-z_]\w*)*\)"
+    def test_text_grammar_has_canonical_signatures_with_optional_literal_slots(self):
+        lines = [line for line in describe_rules().splitlines() if line.startswith("Req_")]
         for line in lines:
-            self.assertRegex(line, rf"^{atom}(?: <- {atom}(?: && {atom})*)?$")
+            self.assertRegex(line, r"^Req_\w+\(x(?:, y)?(?:, \{v\})?\)$")
         self.assertCountEqual(
-            [line for line in lines if " <- " not in line],
-            [f"{spec.name}({', '.join(spec.inputs)})" for spec in REQUIREMENTS],
+            lines,
+            [f"{spec.name}({', '.join(('x', 'y')[:len(spec.inputs)])}"
+             f"{', {v}' if spec.name in LITERAL_REQUIREMENTS else ''})" for spec in REQUIREMENTS],
         )
 
     def test_determines_signature_precedes_word_role_implications(self):
-        lines = describe().split("\n[\n", 1)[0].splitlines()
-        declaration = lines.index("Req_Determines(determiner, noun)")
-        for name, rule in (
-            ("Req_IsDeterminer", "Req_IsDeterminer(x) <- Req_Determines(x, y)"),
-            ("Req_IsNoun", "Req_IsNoun(x) <- Req_Determines(d, x)"),
+        text = describe_rules()
+        declaration = text.index("\nReq_Determines(x, y)\n")
+        for name, head_args in (
+            ("Req_IsDeterminer", "x"),
+            ("Req_IsNoun", "y"),
         ):
-            derived = lines.index(f"{name}(entity)")
-            self.assertEqual(lines.count(rule), 1)
+            derived = text.index(f"\n{name}(x)\n")
             self.assertLess(declaration, derived)
-            self.assertLess(derived, lines.index(rule))
+            matching = [pattern for pattern in context_rule_patterns()
+                        if pattern == f"[{name}({head_args})<=Req_Determines(x, y)]"]
+            self.assertEqual(len(matching), 1)
+            self.assertLess(derived, text.index(matching[0]))
 
     def test_noun_signature_and_rules_close_the_grammar(self):
-        declarations, rules = describe().split("\n[\n", 1)[0].rstrip().rsplit("\n\n", 1)
-        self.assertEqual(declarations.splitlines()[-1], "Req_IsNoun(entity)")
-        noun_rules = [
-            "Req_IsNoun(x) <- Req_IsProperNoun(x)",
-            "Req_IsNoun(x) <- Req_IsCommonNoun(x)",
-            "Req_IsNoun(x) <- Req_Determines(d, x)",
+        signatures = [line for line in describe_rules().splitlines() if line.startswith("Req_")]
+        self.assertEqual(signatures[-1], "Req_IsNoun(x)")
+        rules = context_rule_patterns()
+        expected_bodies = [
+            "Req_IsProperNoun(x)", "Req_IsCommonNoun(x)", "Req_Determines(x, y)",
         ]
-        self.assertEqual(rules.splitlines()[-len(noun_rules):], noun_rules)
-        self.assertEqual([rule for rule in rules.splitlines() if rule.startswith("Req_IsNoun(")], noun_rules)
+        for pattern, body in zip(rules[-3:], expected_bodies, strict=True):
+            self.assertTrue(pattern.startswith("[Req_IsNoun("))
+            self.assertTrue(pattern.endswith(f"<={body}]"))
+        self.assertEqual(sum(pattern.startswith("[Req_IsNoun(") for pattern in rules), 3)
+
+    def test_context_patterns_preserve_every_registered_implication(self):
+        atom = r"Req_\w+\([xy](?:, [xy])?\)"
+        pattern_syntax = rf"\[{atom}<={atom}\]"
+        patterns = context_rule_patterns()
+        self.assertEqual(len(patterns), len(implication_rules()))
+        self.assertEqual(len(patterns), len(set(patterns)))
+        for pattern, (head, head_args, body, body_args) in zip(patterns, compiled_rules(), strict=True):
+            self.assertRegex(pattern, f"^{pattern_syntax}$")
+            bindings = dict(zip(body_args, ("x", "y")[:len(body_args)], strict=True))
+            expected = [
+                (head, ", ".join(bindings[arg] for arg in head_args)),
+                (body, ", ".join(bindings[arg] for arg in body_args)),
+            ]
+            self.assertEqual(re.findall(r"(Req_\w+)\(([^()]+)\)", pattern), expected)
+            head_names = expected[0][1].split(", ")
+            premise_names = expected[1][1].split(", ")
+            self.assertLessEqual(set(head_names), set(premise_names))
+            self.assertEqual(len(head_names), len(set(head_names)))
+            self.assertNotIn("g", head_names)
+        self.assertNotIn("<-", describe_rules())
+        self.assertNotIn("Program_", describe_rules())
 
     def test_listed_implications_are_anchored_ordered_and_kind_safe(self):
-        lines = describe().split("\n[\n", 1)[0].splitlines()
+        lines = describe_rules().splitlines()
         signatures = {line.split("(")[0]: index for index, line in enumerate(lines)
-                      if line and " <- " not in line}
-        rules = [line for line in lines if " <- " in line]
+                      if line.startswith("Req_")}
+        rules = implication_rules()
         self.assertEqual(len(rules), len(set(rules)))
         for rule in rules:
             head, body = rule.split(" <- ")
@@ -76,7 +105,8 @@ class ModelTests(unittest.TestCase):
 
     def test_animal_species_reach_animal_without_conflating_referents(self):
         parents = {}
-        for parent, child in re.findall(r"^(Req_Is\w+)\(x\) <- (Req_Is\w+)\(x\)$", describe(), re.M):
+        for parent, child in re.findall(r"^(Req_Is\w+)\(x\) <- (Req_Is\w+)\(x\)$",
+                                       "\n".join(implication_rules()), re.M):
             parents.setdefault(child, set()).add(parent)
 
         def ancestors(name):

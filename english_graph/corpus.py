@@ -104,7 +104,6 @@ class Clip:
             ]
             suffix = "".join(f" {item}" for item in annotations if item)
             lines.append(f"    {fact.atom}{suffix};")
-        lines.extend(f"    {rule};" for rule in self.rules)
         lines.extend((
             "",
             f"    // '{self.tag}'",
@@ -916,13 +915,13 @@ def main() -> None:
     from .catalog import describe
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="Regenerate AI/grammar.text")
+    parser.add_argument("--write", action="store_true", help="Regenerate AI/grammar-rules.text")
     args = parser.parse_args()
     clips = build_corpus()
     for clip in clips:
         validate(clip.english, clip.proposal())
     if args.write:
-        path = Path(__file__).resolve().parent.parent / "AI/grammar.text"
+        path = Path(__file__).resolve().parent.parent / "AI/grammar-rules.text"
         path.write_text(describe(), encoding="utf-8")
     print(json.dumps(corpus_metrics(clips), indent=2))
 

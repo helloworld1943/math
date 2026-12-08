@@ -10,7 +10,12 @@ Req_xx(global,x2,x1); //allowed
 Req_xx(global,x2,x2); //not allowed 
 node (global.p1,x1);  //not allowed as p1 context not created yet
 ctx  (global,p1);     //p1 is a new context node under global context
-node (global.p1,x1);
+node (global.p1,x1); //allowed 
+
+ctx_seq(global,p5); //p5 is a new context node where its internal things has sequence
+node (global.p5,b); //allowed 
+node (global.p5,a); //allowed , a is after b in sequence in the ctx_seq container
+ 
 
 ///// grammar u+ ,more readable for human //////
 //// the later line information can depend on previous line information
@@ -23,6 +28,12 @@ global{
     Req_xx(x1,x2); //overlap should be treated as bypass
     Req_xxx(x1);
 
+    //p5 is a ctx_seq node under the global context
+    p5[
+        node start;
+        node middle;
+        node end; 
+    ]
 
     //p1 is the sub context inside the global context
     p1{
@@ -51,6 +62,7 @@ global{
 
     Req_IsHorse(x3)
 
+    
 
 }
 
@@ -187,6 +199,7 @@ Req_Number(x,v)
         CheckCtx(x); //x must be a context 
         CheckSameRef(x,y); // x,y actually samething ,pointing finally 
                            // to the same non-ref node
+        
 
     3.3.1 Simple computation grammar rules that user can 
     instantiating an approved rule in their program.
@@ -199,23 +212,71 @@ Req_Number(x,v)
     more Req on the current graph which is 
     the  "decoration" stage. That is using the rule 
     to Append more Req to the underline language. 
+    
+    Simple decoration may unpack, filter, 
+    or generalize an existing connection—not
+    manufacture connections by combining unrelated nodes.
 
-    Simple computation only happen under one context , 
-    you can't have multi context object derive.
-    "A simple rule reads premise applications owned by context c.
-     Its argument nodes must be direct members of c; 
-     a child context itself counts as a direct member,
-     but its contents do not. The derived application is also owned by c."
-    p {
-        node x1;
-        p2 {
-            node x2;
+    below are grammar examples , each grammar rule 
+    inside <! !>; all the a,b,...z represent variables ;
+    we can from later part of <= to derive the previous part;
+    
+    for the right part the sequence doesn't matters when 
+    ctx is used , the sequence matters for ctx_seq
+    In ctx_seq, direct ordinary nodes, references, 
+    and child contexts form the ordered member sequence.
+    Req applications are decorations matched without
+    ordering constraints.
+
+
+    
+    but there maybe 
+    some noise between the matched lines which is ok. 
+    
+    e.g:
+    
+    <!  
+        Req_Owns(x, y) <= 
+        Req_IsPerson(x);
+        Req_IsBook(y); 
+    !>  //bad design 
+
+    <!  
+        /*
+        u grammar is not preffered
+        dscription about this relation
+        */
+        Check...(..) // check will not generate anything but if error decoration will fail alert
+        Req_C(g,g.c)
+        <=
+        ctx(g,c);
+        node(g.c,a);
+        node(g.c,b);
+        Req_A(g.c, g.c.a);
+        Req_B(g.c, g.c.b);
+    !>
+
+    <!
+        //another example , u+ grammar is preffered
+        g{
+            //node p;   //not allowed ,new not can't be created 
+            Req_C(c) //created ,allowed
         }
+        <=
+        g{
+            c[
+                node a;
+                node b;
+                Req_A(a);
+                Req_B(b);
+            ]
+        }
+    !>
 
-        Req_A(p2, x1);              // usable by local decoration
-        Req_B(global.p.p2.x2, x1);  // forbidden decoration rule, you can't easily express the rule 
-    }
+     
+    <! Req_B(x)<=Req_A(x)!> a short and compact form of <!g{Req_B(a)}<=g{Req_A(a)}!> 
 
+    
      
      Simple inference creates facts, not fresh entities.
      Req_xxx can have optional rules only like this :
@@ -224,16 +285,9 @@ Req_Number(x,v)
      user can directly write this in their program which of course 
      must be defined in the grammar rules already otherwise not allowed.
      the rules checking is for compiler to implment.
+    
 
-        Req_ttt(x)<=Req_xxx(x) //alowed 
-        Req_ggg(x)<=Req_xxx(x) //alowed 
-        Req_ppp(y)<=Req_xxx(x,y) //allowed
-        Req_qqq(x)<=Req_xxx(x,y) //allowed
-        Req_www(x)<=Req_xxx(x,y) && Req_ttt(x,y)//allowed 
-        Req_fff(y,x)<=Req_xxx(x,y) && Req_ttt(x,y)//allowed 
-        Req_kkk(x)<=Req_xxx(x,y) || Req_ttt(x,y)//not allowed ,instead write seperately explictly
-
-    ater all simple computation just abstract things or relations in a more 
+    after all simple computation just abstract things or relations in a more 
     abstract way.
 
     

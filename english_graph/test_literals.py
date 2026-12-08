@@ -116,7 +116,7 @@ class LiteralTests(unittest.TestCase):
         self.assertIn("Other entities must omit value", prompt)
 
     def test_workspace_text_grammar_matches_live_specification(self):
-        path = Path(__file__).parent.parent / "AI/grammar.text"
+        path = Path(__file__).parent.parent / "AI/grammar-rules.text"
         self.assertEqual(path.read_text(), describe())
 
 

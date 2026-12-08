@@ -79,8 +79,8 @@ IsPet|An entity is described as a pet.
     "Objects and places": """
 IsFood|An entity is described as food.
 IsDrink|An entity is described as a drink.
-IsFruit|An entity is described as a fruit.
-IsVegetable|An entity is described as a vegetable.
+IsFruit|An entity is described as fruit in the culinary food sense, not merely a botanical fruit.
+IsVegetable|An entity is described as a vegetable in the culinary food sense.
 IsPlant|An entity is described as a plant.
 IsTree|An entity is described as a tree.
 IsFlower|An entity is described as a flower.
@@ -114,7 +114,7 @@ IsLiving|An event describes residing somewhere.
 
 BINARY = {
     "Event participants": """
-Agent|event,agent|An event has this agent.
+Agent|event,agent|The second entity is the actor of the first event, not necessarily its grammatical subject.
 Patient|event,patient|An event acts on this patient.
 Theme|event,theme|An event involves this moved or described theme.
 Recipient|event,recipient|An event has this recipient.
@@ -316,7 +316,7 @@ def common_noun_requirements():
         for word in words.split():
             phrase = {
                 "FishMeat": "fish as food", "ChickenMeat": "chicken as food",
-                "OrangeFruit": "an orange fruit", "WaterDrink": "water as a drink",
+                "OrangeFruit": "an orange fruit", "WaterDrink": "water as a drink", "Egg": "an egg as food",
             }.get(word)
             if phrase is None:
                 label = "".join((" " + char.lower()) if char.isupper() else char for char in word).strip()
@@ -572,21 +572,89 @@ def implication_rules() -> tuple[str, ...]:
     )
 
 
-def describe() -> str:
-    from .corpus import build_corpus
+LEGACY_EXAMPLES_MARKER = "// Examples: input nodes and explicit facts only; previous flat notation."
 
-    rules = implication_rules()
-    derived_names = dict.fromkeys(rule.split("(", 1)[0] for rule in rules)
+
+def context_rule_patterns() -> tuple[str, ...]:
+    from .corpus import compiled_rules
+
+    patterns = []
+    for head, head_args, body, body_args in compiled_rules():
+        variables = dict(zip(body_args, ("x", "y")[:len(body_args)], strict=True))
+        conclusion = f"{head}({', '.join(variables[arg] for arg in head_args)})"
+        premise = f"{body}({', '.join(variables[arg] for arg in body_args)})"
+        patterns.append(f"[{conclusion}<={premise}]")
+    return tuple(patterns)
+
+
+def describe_basic_rules() -> str:
+    derived_names = dict.fromkeys(rule.split("(", 1)[0] for rule in implication_rules())
 
     def signature(row: Requirement) -> str:
-        return f"{row.name}({', '.join(row.inputs)})"
+        args = list(("x", "y")[:len(row.inputs)])
+        if row.name in LITERAL_REQUIREMENTS:
+            args.append("{v}")
+        roles = "; ".join(f"{var}: {role}" for var, role in zip(("x", "y"), row.inputs))
+        comment = f"// {row.meaning} Roles: {roles}."
+        if row.name in LITERAL_REQUIREMENTS:
+            comment += " Optional v: " + LITERAL_REQUIREMENTS[row.name]
+        return f"{comment}\n{row.name}({', '.join(args)})"
+
+    def commented_patterns() -> tuple[str, ...]:
+        from .corpus import compiled_rules
+
+        result = []
+        for pattern, (head, head_args, body, body_args) in zip(
+            context_rule_patterns(), compiled_rules(), strict=True
+        ):
+            variables = dict(zip(body_args, ("x", "y")[:len(body_args)], strict=True))
+            premise = BY_NAME[body]
+            conclusion = BY_NAME[head]
+            if len(body_args) == len(head_args) == 1:
+                explanation = f"{premise.meaning} Therefore: {conclusion.meaning}"
+            else:
+                selected = ", ".join(
+                    f"{variables[arg]} ({premise.inputs[body_args.index(arg)]})" for arg in head_args
+                )
+                explanation = (
+                    f"{premise.meaning} On the same bound nodes {selected}: {conclusion.meaning}"
+                )
+            result.extend((f"// {explanation}", pattern))
+        return tuple(result)
 
     return "\n".join((
+        "// Predicate signatures: x/y are node parameters; {v} is an optional literal.",
         *(signature(row) for row in REQUIREMENTS if row.name not in derived_names),
         "",
         *(signature(BY_NAME[name]) for name in derived_names),
         "",
-        *rules,
+        "// Simple decoration patterns (compact u+).",
+        "// [B(x)<=A(x)] abbreviates [g{B(x)}<=g{A(x)}] for one existing context g.",
+        "// Right-side applications bind existing local arguments x/y; no entity is created.",
+        "// Context g and the node arguments must be pairwise distinct.",
+        "// Premises match without statement-order constraints; unrelated facts may be present.",
+        "// Only matched positive asserted facts may supply these premises.",
+        "// Add each conclusion once in g; repeat until no new application is added.",
+        "\n".join(commented_patterns()),
+        "",
+    ))
+
+
+SCENE_PATTERNS_MARKER = "// Connected multi-premise and structural decoration patterns."
+
+
+def describe_rules() -> str:
+    from .scene_patterns import describe_scene_patterns
+
+    return describe_basic_rules() + "\n" + SCENE_PATTERNS_MARKER + "\n" + describe_scene_patterns()
+
+
+def describe() -> str:
+    from .corpus import build_corpus
+
+    return "\n".join((
+        describe_rules(),
+        LEGACY_EXAMPLES_MARKER,
         "",
         "\n\n".join(clip.render() for clip in build_corpus()),
         "",
