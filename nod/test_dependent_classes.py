@@ -394,10 +394,10 @@ public class Functions{public TypeAlias Unary =Int->Int;}
 
     def test_live_example_and_constraint_annotations(self):
         result = run_source(Path(__file__).with_name("dependent_example.nod").read_text())
-        self.assertEqual(result["output"], ["6", "true", "4", "<proof Any>", "9", "5"])
+        self.assertEqual(result["output"], ["6", "true", "4", "<proof Any(a=sys.numbers.Nat, b=predicate)>", "9", "5"])
         self.assertTrue(any(node.get("constructor") for node in result["nodes"]))
         self.assertTrue(any(node.get("const") for node in result["nodes"]))
-        self.assertTrue(any(node.get("sort") == 0 for node in result["nodes"]))
+        self.assertTrue(any(family["sort"] == 0 for family in result["generatedPropositions"]))
         self.assertTrue(any(fn["constructor"] for fn in result["functions"] if not fn.get("implicit")))
 
 

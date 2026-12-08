@@ -409,10 +409,28 @@ async function start() {
       expanded.textContent = group.expanded.join(" | ");
       el("composition-groups").append(heading, expanded);
     }
+    const exampleGroups = new Map();
     for (const example of result.examples) {
+      if (!exampleGroups.has(example.group)) {
+        const group = document.createElement("section"); group.className = "x-example-group";
+        const heading = document.createElement("h3"); heading.textContent = example.group;
+        const buttons = document.createElement("div"); buttons.className = "actions";
+        group.append(heading, buttons);
+        if (example.group === "Nod-only references") {
+          const note = document.createElement("p"); note.className = "hint";
+          note.textContent = "Independent X intentionally rejects these unported forms. Use Check Nod reference separately; no fallback occurs.";
+          group.append(note);
+        }
+        exampleGroups.set(example.group, buttons); el("examples").append(group);
+      }
       const button = document.createElement("button"); button.textContent = example.name; button.dataset.example = example.id;
-      button.addEventListener("click", () => { el("nod-source").value = example.source; invalidate("Example changed."); translate(); });
-      el("examples").append(button);
+      button.dataset.expectedStatus = example.expectedStatus;
+      button.title = `Expected independent X result: ${example.expectedStatus}`;
+      button.addEventListener("click", () => {
+        el("nod-source").value = example.source; el("sources").value = "{}";
+        invalidate("Example project changed."); translate();
+      });
+      exampleGroups.get(example.group).append(button);
     }
     for (const group of [...new Set(catalog.map(rule => rule.layer))].sort()) {
       const options = document.createElement("optgroup"); options.label = group;

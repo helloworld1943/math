@@ -357,6 +357,30 @@ semantics that the X engine has not implemented.
 
 ## Current primary playground: semantic Language X
 
+Original Nod also accepts owned family declarations with class/instance
+`[...]` sections and explicit named or inline evidence receivers; see the
+[Nod family example](../nod/family_example.nod). These forms are **not yet
+ported to independent Language X**. Both the primary translator and the
+legacy grammar-X serializer reject them with an explicit Unsupported error;
+they do not emit partial X or fall back to Nod. Existing flat/opaque-context
+Language X syntax and previously supported Nod translation remain unchanged.
+This boundary also covers named `class F@Type/Prop { cls: {...}, case: {...} }`
+declarations, including parameterless families with no `cls` block. See
+[the runnable named-case example](../nod/named_family_example.nod).
+
+The example picker is grouped by actual independent X support:
+
+- **Supported X examples** should check and execute (or perform a formal check).
+- **Expected rejections** intentionally demonstrate a semantic error.
+- **Nod-only references** contain unported named families or library semantics;
+  use the separate Nod-reference action, never an implicit fallback.
+
+Catalog entries expose `expectedStatus` and `group`, tested against every
+example's actual result. Selecting a sample resets additional sources to an
+empty project so files from a previous sample cannot change its meaning.
+Nod's own picker separately groups current examples, installed-library APIs
+and collapsed legacy syntax demonstrations.
+
 The primary page now implements the requested pipeline:
 
 1. **Real Nod source**, including filename-keyed additional sources.

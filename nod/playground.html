@@ -21,21 +21,37 @@
       <section class="editor panel">
         <h2>Virtual project</h2>
         <nav class="example-toolbar" aria-label="Example projects">
-          <span class="example-toolbar-label">Examples</span>
+          <div class="example-group">
+          <span class="example-toolbar-label">Current examples</span>
           <div class="example-buttons">
-            <button id="example" type="button">Load example</button>
-            <button id="package-example" type="button">Package example</button>
-            <button id="dependent-example" type="button">Dependent classes</button>
-            <button id="proposition-example" type="button">Propositions / evidence</button>
-            <button id="layout-example" type="button">Semantic types / layouts</button>
+            <button id="example" type="button">Basics / records</button>
+            <button id="string-example" type="button">Strings / const fields</button>
+            <button id="abstract-example" type="button">Interfaces / delegation</button>
+            <button id="package-example" type="button">Packages / composition</button>
+            <button id="named-family-example" type="button">Named cases / Nat</button>
+            <button id="dependent-example" type="button">Dependent family values</button>
+            <button id="proposition-example" type="button">All / Exists evidence</button>
+            <button id="layout-example" type="button">Family layouts / views</button>
+            <button id="dependency-example" type="button">Multi-file families / initialization</button>
+          </div>
+          </div>
+          <div class="example-group">
+          <span class="example-toolbar-label">Installed library examples</span>
+          <div class="example-buttons">
             <button id="nat-example" type="button">Library Nat / cases</button>
             <button id="nat-order-example" type="button">7 &gt; 5 / checked proof</button>
             <button id="nat-bound-example" type="button">Every Nat: n + 2 &ge; 1</button>
-            <button id="string-example" type="button">Native String</button>
-            <button id="any-evidence-example" type="button">AnyEvidence@p</button>
-            <button id="abstract-example" type="button">Abstract classes</button>
-            <button id="dependency-example" type="button">Merged sources / dependencies</button>
           </div>
+          <p class="hint">These use the existing sys.numbers library; its older construction API remains supported.</p>
+          </div>
+          <details class="example-legacy">
+            <summary>Legacy syntax / comparison examples</summary>
+            <p class="hint">Preserved for compatibility, not the recommended family syntax for new programs.</p>
+            <div class="example-buttons">
+              <button id="any-evidence-example" type="button">Separate AnyEvidence layout</button>
+              <button id="family-example" type="button">Two-bracket family</button>
+            </div>
+          </details>
         </nav>
         <div class="project-workspace">
           <nav class="file-explorer" aria-label="Virtual source files">
@@ -66,13 +82,13 @@
         <h3>Functions</h3><div id="functions" class="facts"></div>
         <h3>Class specifications</h3><div id="classes" class="facts"></div>
         <h3>Declared semantic types</h3><p class="hint">Define introduces a fresh type with no initial construction rules. X@Y records layout and semantic type; @@Y erases layout knowledge, never type validity.</p><div id="semantic-types" class="facts"></div>
-        <h3>Generated propositions</h3><p class="hint">AnyBuilder@Prop generates an immutable proposition P with known metadata layout. Evidence@P constructs an opaque proof. TypeAlias B names a predicate type, not stored data. Universal evidence supplies every b(x); existential evidence supplies a witness and b(witness). These are declared same-package rules, not a general soundness theorem.</p><div id="propositions" class="facts"></div>
+        <h3>Generated families: propositions and types</h3><p class="hint">AnyBuilder.cls(A,B) forms an immutable proposition P. P.evidence(h) or AnyBuilder.cls(A,B).evidence(h) constructs its evidence. Each named case owns its payload; TypeAlias B is a predicate type, not storage. All evidence supplies every b(x); Exists evidence supplies a witness and its b(witness). These are declared same-package rules, not a general soundness theorem.</p><div id="propositions" class="facts"></div>
         <h3>Checked proof descriptions</h3>
         <p class="hint">Read-only derivations from actual checked constructor calls; proof fields remain opaque to Nod code. <a href="/nat_order.md" target="_blank" rel="noopener">Nat order guide</a> · <a href="/nat_order_reference.lean" target="_blank" rel="noopener">Full Lean reference</a></p>
         <div id="proof-reports" class="facts"></div>
         <pre id="proof-details">No checked proof selected.</pre>
         <div class="proof-scroll"><svg id="proof-graph" role="group" aria-label="Checked proof description graph"></svg></div>
-        <h3>Runtime objects / aliases</h3><p class="hint">Type x; allocates a fresh default object. Explicit nil resolves to the shared mutable Type(nil) object, shown with "nil":true. Nested class defaults reference their type's nil object.</p><pre id="objects"></pre>
+        <h3>Runtime objects / aliases</h3><p class="hint">Ordinary records may have default/nil values when their rules permit it. Named families require explicit case construction; neither an omitted initializer nor nil invents an inhabitant or proof. Object assignment preserves aliases.</p><pre id="objects"></pre>
         <h3>Initialization / execution order</h3><pre id="execution-order"></pre>
         <div id="metrics" class="metrics">No accepted graph.</div>
         <p class="hint">A proposal is accepted only after parsing, checking, and execution succeed. An error keeps the previous successful graph and output, labeled below.</p>

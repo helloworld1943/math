@@ -33,6 +33,8 @@ ASSETS = {
     "/nat_bound_reference.lean": ("nat_bound_reference.lean", "text/plain; charset=utf-8"),
     "/string_example.nod": ("string_example.nod", "text/plain; charset=utf-8"),
     "/any_evidence_example.nod": ("any_evidence_example.nod", "text/plain; charset=utf-8"),
+    "/family_example.nod": ("family_example.nod", "text/plain; charset=utf-8"),
+    "/named_family_example.nod": ("named_family_example.nod", "text/plain; charset=utf-8"),
     "/abstract_example.nod": ("abstract_example.nod", "text/plain; charset=utf-8"),
     "/package_dependency_example.json": ("package_dependency_example.json", "application/json"),
     "/tokenizer.html": ("tokenizer.html", "text/html; charset=utf-8"),

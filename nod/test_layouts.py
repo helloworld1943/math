@@ -214,8 +214,8 @@ class LayoutTests(unittest.TestCase):
         example = Path(__file__).with_name("proposition_example.nod").read_text()
         result = run_source(example.removesuffix("}\n") + """
             class F{}
-            static func F.proof(Nat n) logic.TruthBuilder@logic.Truth{return logic.TruthBuilder();}
-            @@logic.P evidence=logic.Evidence(F.proof);print(evidence);
+            static func F.proof(Nat n) logic.Truth.intro@logic.Truth{return logic.Truth.intro();}
+            @@logic.P evidence=logic.P.evidence(F.proof);print(evidence);
         \n}""")
         self.assertEqual(result["output"][-1], "<proof logic.AnyBuilder(a=sys.numbers.Nat, b=always)>")
 
@@ -258,8 +258,8 @@ class LayoutTests(unittest.TestCase):
             "logic.AnyBuilder(a=sys.numbers.Nat, b=always)", "sys.numbers.Nat", "logic.Truth",
             "<proof logic.AnyBuilder(a=sys.numbers.Nat, b=always)>", "true",
             "logic.AnyBuilder(a=sys.numbers.Nat, b=never)",
-            "logic.ExistsBuilder(a=logic.Packed@logic.Packed, b=project)",
-            "<proof logic.ExistsBuilder(a=logic.Packed@logic.Packed, b=project)>",
+            "logic.ExistsBuilder(a=logic.Packed.pair@logic.Packed, b=project)",
+            "<proof logic.ExistsBuilder(a=logic.Packed.pair@logic.Packed, b=project)>",
         ])
         self.assertIsNone(result["variableViews"]["erased"]["layout"])
         self.assertEqual(result["variableViews"]["logic.P"]["layout"], "logic.AnyBuilder")
@@ -284,12 +284,12 @@ class LayoutTests(unittest.TestCase):
     def test_dependent_witness_must_match_its_own_proposition(self):
         source = Path(__file__).with_name("proposition_example.nod").read_text()
         self.reject(source.removesuffix("}\n") + """
-            const logic.Packed@logic.Packed falsePacked=logic.Packed(logic.Falsehood,logic.TruthBuilder());
+            const logic.Packed.pair@logic.Packed falsePacked=logic.Packed.pair(logic.Falsehood,logic.Truth.intro());
         \n}""", "Expected")
-        self.reject(source.replace("SomeEvidence(packed,TruthBuilder())",
-                                   "SomeEvidence(packed,packed)"), "Expected")
-        self.reject(source.replace("Packed@Packed x", "@@Packed x"), "type-only")
-        self.reject(source.replace("Some.a witness, @@H h", "@@H h, Some.a witness"),
+        self.reject(source.replace("Some.evidence(packed,Truth.intro())",
+                                   "Some.evidence(packed,packed)"), "Expected")
+        self.reject(source.replace("Packed.pair@Packed x", "@@Packed x"), "type-only")
+        self.reject(source.replace("func evidence(witness,@@H h)", "func evidence(@@H h,witness)"),
                     "dependency order")
 
     def test_layouts_are_available_to_formal_checks_without_running_effects(self):

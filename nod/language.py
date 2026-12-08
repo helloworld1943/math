@@ -197,6 +197,9 @@ class Composer(Transformer):
         if str(data) == "result_application":
             target = self.compose("variable", (children[0],))
             return self.compose("call", (target, children[1]))
+        if str(data) == "package_block":
+            from .family import expand_package
+            children = expand_package(self, tuple(children))
         return self.compose(str(data), tuple(
             self.by_position[child.start_pos] if isinstance(child, Token) else child for child in children
         ))
@@ -225,9 +228,9 @@ def build_description(source: str, *, syntax: bool) -> Program:
                 raise LanguageError("limit", "Numeric literal exceeds 1024 characters", token.line, token.column)
             if token.type == "STRING":
                 decode_string(str(token), token.line, token.column)
-            if str(token) in ("(", "{"):
+            if str(token) in ("(", "{", "["):
                 depth += 1
-            elif str(token) in (")", "}"):
+            elif str(token) in (")", "}", "]"):
                 depth -= 1
             if syntax and depth > 80:
                 raise LanguageError("limit", "Source nesting exceeds 80 levels", token.line, token.column)

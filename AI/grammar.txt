@@ -1,0 +1,258 @@
+///// grammar u //////
+/// a plain line by line style which is not friendly to 
+/// human , the later line information can depend on previous line
+
+node (global,x1);   //global context exist by default
+node (global,x2);   
+Req_xx(global,x1,x2);
+Req_xx(global,x1,x2); //overlap should be treated as bypass
+Req_xx(global,x2,x1); //allowed 
+Req_xx(global,x2,x2); //not allowed 
+node (global.p1,x1);  //not allowed as p1 context not created yet
+ctx  (global,p1);     //p1 is a new context node under global context
+node (global.p1,x1);
+
+///// grammar u+ ,more readable for human //////
+//// the later line information can depend on previous line information
+global{
+
+    node x1;
+    node x2;
+
+    Req_xx(x1,x2);
+    Req_xx(x1,x2); //overlap should be treated as bypass
+    Req_xxx(x1);
+
+
+    //p1 is the sub context inside the global context
+    p1{
+        node x1; //different from global.x1 ;
+        Req_yy(x1,global.x2) //allowed ,same as Req_yy(global.p1.x1,global.x2)
+        Req_yyy(x1,x2) //not allowed 
+     
+        Req_tt(global.p1.p2.x1) //not allowed as p2 not defined yet
+
+        // p2 is sub context inside context.p1 context
+        p2{
+             node x1; //different from global.p1.x1 ;
+        }
+        Req_tt(global.p1.p2.x1) //allowed
+    }
+
+    p_group{
+        ref(global.x1) x1;
+        ref(global.x2) x2;
+    }
+
+    node x3 ;
+    Req_xxx(x3);
+
+    Req_xxxx(x3,global.p_group) 
+
+    Req_IsHorse(x3)
+
+
+}
+
+
+////////////////
+p {
+    Req_xxx(p);
+}
+actually means :"
+Req_xxx node --req_relation--> P node 
+Req_xxx node --context_relation--> P node 
+but it is not allowed because layer 0 
+rejects two output slots from the same source to the same target
+that is :
+Req_P(c, x)       requires c != x
+Req_Q(c, x, y)    requires c != x && c != y && x != y
+"
+
+we have the rule outputlink 0 is by default treated as context parent
+in the node layer
+
+//////////////////////////
+//a grammar rule like this :
+
+/*
+x is plain node;
+v is a value like '2.14' ,'.5f','100','-1i+10', 
+the corectness rely over the compiler Req_Number checking
+*/
+Req_Number(x,v)
+
+/*
+ above is the basic language example 
+ it is based on the node layer which is a node layer with 
+ strong constraint . it is a general language that can 
+ express anything including human natura language and math .
+ etc. there are two ways writing the code grammar u is 
+ very explict of context while u+ is better for human .
+ But the rules are actually same.
+ 
+ 1.the outside must be global{} which represent the global 
+ unique context ,global is a keyword not used else where 
+ as any identifer's name ,everynode is inside somecontext,
+ for example above code :
+ owner(global.p_group) = global
+ owner(global.p1.x1)   = global.p1
+ owner(global)         = none
+ node global.p1.x1 --ctx point to--> context node global.p1
+ this kind design is compatible with our node 
+ layer design.  
+
+ 
+ 2.every sub context name and node variable name must be unique
+ inside some context , Req_xxx will form a aggregate node 
+ representing general constraint for example :
+ Req_xx(X,Y,V) , this together will be a node that has a output link to 
+ Node X and Node Y , but the aggreated node can't have somelink point to it.
+ p{..}, here p is a context node , Req_xx(p), Req_xx 
+ can point to a node varaible or a context node both allowed .
+
+ A Req application points to its owner context and its argument nodes.
+ The argument node can also be another context which can't be the owner 
+ context as will conflict the node layer.
+ No node may have an output link targeting a Req application. 
+
+
+ ref(nodex) is a reference node and it can reference a context node |
+ a variable node | reference node , for reference it just create a node 
+ with output link to that node ; so we have together kinds of nodes:
+
+ 2.1 node xx ; //simple node with xx name ,no value 
+ 2.2 xx{}; //a context node with xx name , no value 
+ 2.3 ref(xx) p; // a reference node with p name ,
+                // can only point to ref|context|simple node
+ 2.4 Req_xx1(x)|Req_xx2(x,y) // one|two args requirement relation nodes 
+ 2.5 Req_xx3(x,"val")|Req_xx4(x,y,"val") // one|two args requirement relation nodes with optional values
+ 2.6 each Req a fixed signature
+
+ for the grammar rule we always user x,y,v as args name of Req_xxx, an example like 
+ this :
+ 
+ a rule :
+            //x is the node ,v is the number digit
+            Req_Number(x,v) 
+
+            //x is context which contains all elements to add , y is the result 
+            Req_AddNum(x,y)
+
+ use side :
+             
+            global{
+
+                node x1 ;
+                Req_Number(x1,"3.3");
+
+                node x2 ;
+                Req_Number(x2,"3.3");
+
+                node x3 ;
+
+                toadd{
+                    ref(global.x1) p1;
+                    ref(global.x2) p2;
+                }
+
+                // Grammar: CheckCtx(x) <= Req_AddNum(x, y)
+                Req_AddNum(toadd, x3); // User program:             
+                 
+            }
+
+
+ 3.Req_xxx :
+ format:
+ 3.1 Req_xxx must be unique with name in the grammar 
+ 3.2 Req_xxx(x,y,{val})| Req_xxxx(x,{val}) ,
+     the arg name can only be 'x' ,'y' for those two arg1 and arg2 
+     no other info should be over those two x and y .
+    identifying a Req application by:
+    (owner context, Req name, ordered node arguments, optional literal)
+    Every output target to appear earlier in graph order than its source.
+    A source node not to have two output slots pointing to the same target.
+
+ for below 3.3 computation,it is actually program we can 
+ run ,then we could generate result (new nodes) from those program
+
+ 3.3 computation , type checking , translation
+     given a node we can do computation over this node with its 
+     all related information as we can reach every node in the grapha
+     by outputlink and incoming link we can get all the information
+     from any of the node variable , so we could define computation
+     with this 
+
+    3.3.0 the reserved rules:
+        CheckCtx(x); //x must be a context 
+        CheckSameRef(x,y); // x,y actually samething ,pointing finally 
+                           // to the same non-ref node
+
+    3.3.1 Simple computation grammar rules that user can 
+    instantiating an approved rule in their program.
+    '<=' means abstraction derive Or information decoupling ,
+    left side is a more abstract/general concept or
+    more decoupled information . Any way information kind 
+    becomes more abstract on the left ,so we could make the 
+    information in a more abstract view using this simple 
+    computation which is the goal. Compiler can append 
+    more Req on the current graph which is 
+    the  "decoration" stage. That is using the rule 
+    to Append more Req to the underline language. 
+
+    Simple computation only happen under one context , 
+    you can't have multi context object derive.
+    "A simple rule reads premise applications owned by context c.
+     Its argument nodes must be direct members of c; 
+     a child context itself counts as a direct member,
+     but its contents do not. The derived application is also owned by c."
+    p {
+        node x1;
+        p2 {
+            node x2;
+        }
+
+        Req_A(p2, x1);              // usable by local decoration
+        Req_B(global.p.p2.x2, x1);  // forbidden decoration rule, you can't easily express the rule 
+    }
+
+     
+     Simple inference creates facts, not fresh entities.
+     Req_xxx can have optional rules only like this :
+     derive more general information from a more specific information 
+     that is you can create new nodes left based on information of the right .
+     user can directly write this in their program which of course 
+     must be defined in the grammar rules already otherwise not allowed.
+     the rules checking is for compiler to implment.
+
+        Req_ttt(x)<=Req_xxx(x) //alowed 
+        Req_ggg(x)<=Req_xxx(x) //alowed 
+        Req_ppp(y)<=Req_xxx(x,y) //allowed
+        Req_qqq(x)<=Req_xxx(x,y) //allowed
+        Req_www(x)<=Req_xxx(x,y) && Req_ttt(x,y)//allowed 
+        Req_fff(y,x)<=Req_xxx(x,y) && Req_ttt(x,y)//allowed 
+        Req_kkk(x)<=Req_xxx(x,y) || Req_ttt(x,y)//not allowed ,instead write seperately explictly
+
+    ater all simple computation just abstract things or relations in a more 
+    abstract way.
+
+    
+    3.3.2 More complex rules is defined by Rule computation :
+        Program_xxx(input_ctx,output_ctx), only this form is allowed , 
+        ctx is actually a context node ,
+        there exist some program related to this Program_xxx ,
+        The result of this computation is a ctx node with 
+        information inside that context;(information i mean 
+        new nodes ,subcontext or Req_xx related information
+        inside that output_ctx). This part is actually a program 
+        implmeneted by the language itself , the language compiler 
+        will actually invoke this automatically and generate the 
+        related result for the user. of course user can't edit it.
+        this part actually won't be inside the user's program it is 
+        just defined by the grammar rules that our compiler can later 
+        use .After user program finishes , the compile could run releated
+        Program_xxx to release more information.
+        often in the input_ctx there are alot of ref kind of nodes ,
+        we are mainly using Program_xxx for complex relation 
+
+ */

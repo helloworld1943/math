@@ -72,7 +72,7 @@ class Functions:Sort(2) {public TypeAlias Identity=((T:Type)->(x:T)->T);}
 static func Identity Functions.id {return x;}
 print(Functions.id(Int,3));print(Functions.id(Float,2));print(Functions.id(String,"hello"));
 }"""),
-    "defined-data": ("Define & data", """package main {
+    "defined-data": ("X data rules / explicit layouts", """package main {
 Define Nat:Type;
 class Zero {}constructor func Zero() Zero@Nat {}
 class Succ {const Nat previous;}constructor func Succ(Nat previous) Succ@Nat {this.previous=previous;}
@@ -80,7 +80,7 @@ class Numbers {}static func Numbers.toInt(Nat n) Int {
 match n {case Zero z {return 0;}case Succ s {return 1+Numbers.toInt(s.previous);}}}
 Nat three=Succ(Succ(Succ(Zero())));print(Numbers.toInt(three));
 }"""),
-    "formal-check": ("Formal proof check", """package main {
+    "formal-check": ("X formal proof check", """package main {
 Define Claim:Prop;
 class Introduction {}
 constructor func Introduction() Introduction@Claim {}
@@ -89,10 +89,22 @@ check evidence:Claim;
 print("This statement must not execute during formal checking.");
 }"""),
     "abstract": ("Abstract dispatch", (REPO / "nod/abstract_example.nod").read_text()),
-    "evidence": ("Evidence (not ported)", (REPO / "nod/any_evidence_example.nod").read_text()),
-    "nat": ("Nat (not ported)", (REPO / "nod/nat_example.nod").read_text()),
-    "order": ("Nat order (not ported)", (REPO / "nod/nat_order_example.nod").read_text()),
+    "evidence": ("All / Exists evidence", (REPO / "nod/proposition_example.nod").read_text()),
+    "named-families": ("Named family cases", (REPO / "nod/named_family_example.nod").read_text()),
+    "nat": ("Installed Nat library", (REPO / "nod/nat_example.nod").read_text()),
+    "order": ("Installed Nat order", (REPO / "nod/nat_order_example.nod").read_text()),
 }
+
+
+def example_catalog():
+    unsupported = {"evidence", "named-families", "nat", "order"}
+    return [
+        {"id": key, "name": label, "source": source,
+         "expectedStatus": "unsupported" if key in unsupported else "rejected" if key == "reject" else "accepted",
+         "group": "Nod-only references" if key in unsupported else
+                  "Expected rejections" if key == "reject" else "Supported X examples"}
+        for key, (label, source) in EXAMPLES.items()
+    ]
 
 
 def catalog(grammar_debug=False):
@@ -103,7 +115,7 @@ def catalog(grammar_debug=False):
             "vocabulary": [{"name": name, "role": schema.role or "relation",
                             "arguments": schema.arguments, "rest": schema.rest}
                            for name, schema in semantic_model.SCHEMAS.items()],
-            "examples": [{"id": key, "name": label, "source": source} for key, (label, source) in EXAMPLES.items()],
+            "examples": example_catalog(),
             "standaloneExample": (ROOT / "direct_example.x").read_text(encoding="utf-8"),
             "composition": composition.COMPOSITION.report(),
             "shared": [{"name": title, "source": inspect.getsource(module)} for title, module in (
@@ -134,7 +146,7 @@ def catalog(grammar_debug=False):
         "grammar": [{"name": name, "kind": kind} for name, kind in x_language.grammar_predicates().items()] if grammar_debug else [],
         "vocabulary": [{"name": name, "role": schema.role or "relation", "arguments": schema.arguments,
                         "rest": schema.rest} for name, schema in semantic_model.SCHEMAS.items()],
-        "examples": [{"id": key, "name": label, "source": source} for key, (label, source) in EXAMPLES.items()],
+        "examples": example_catalog(),
         "shared": [
             {"name": "Semantic graph vocabulary and relation validation", "source": inspect.getsource(semantic_model)},
             {"name": "Nod-to-semantic-graph lowering", "source": inspect.getsource(semantic_x)},

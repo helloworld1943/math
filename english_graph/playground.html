@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>English to Req Graph / AI experiment</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/grammar_graph.js" defer></script><script src="/app.js" defer></script>
+</head>
+<body><main>
+  <header><p class="eyebrow">Separate English graph research prototype</p>
+    <h1>Text → AI proposals → entity/Req graph</h1>
+    <p>404 documented relation kinds. AI proposes nodes; fixed code validates references, arity,
+      kinds and exact source spans. This is not a truth checker, full English parser, or RL-trained model.</p>
+  </header>
+  <p class="notice">Local mode sends submitted text only to a loopback server. Optional OpenAI mode sends your text,
+    questions, graph proposals and public Req catalog to OpenAI, with explicit consent. API keys remain in the
+    server environment, not the browser. No proxy forwarding, redirects or silent rule-based fallback.</p>
+  <section class="panel">
+    <h2>1. AI connection</h2>
+    <div class="actions">
+      <label>Provider <select id="provider"><option value="local">Local model</option>
+        <option value="openai">OpenAI (remote, opt-in)</option></select></label>
+      <label>Endpoint <input id="endpoint" value="http://127.0.0.1:11434/v1" autocomplete="off"></label>
+      <button id="models">Connect / list models</button>
+      <label>Model <input id="model" list="model-list" placeholder="Select or enter a local model ID" autocomplete="off"></label>
+      <datalist id="model-list"></datalist>
+    </div>
+    <label id="remote-consent-label" hidden><input id="remote-consent" type="checkbox">
+      Allow explicitly submitted text/questions/graph and the public Req catalog to be sent to OpenAI.</label>
+    <p id="remote-key-status" hidden></p>
+    <p id="connection" role="status">No local model connected. Start Ollama or a compatible local inference server.</p>
+  </section>
+  <section class="columns">
+    <div class="panel"><h2>2. English input</h2>
+      <label for="source">Text to analyze</label>
+      <textarea id="source" spellcheck="false" maxlength="6000"></textarea>
+      <div class="actions">
+        <button id="extract" class="primary">Extract with AI</button>
+        <button id="sample">Load hand-authored fixture (not AI)</button>
+        <button id="article">Show supplied Purdy article graph</button>
+      </div>
+      <p id="status" role="status">Enter text and connect a model, or explicitly load the fixture.</p>
+    </div>
+    <div class="panel"><h2>3. Proposed graph JSON</h2>
+      <p>Inspect/edit AI proposals before reuse. Bad references or ungrounded quotes reject the whole build.</p>
+      <label for="proposal">Entities and requirements</label>
+      <textarea id="proposal" spellcheck="false" placeholder='{"entities": [...], "requirements": [...]}'></textarea>
+      <div class="actions"><button id="build">Validate supplied JSON / build</button>
+        <button id="download" disabled>Download complete graph JSON</button></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>4. Accepted structure—not verified meaning</h2>
+    <p id="boundary">No graph built yet.</p>
+    <p id="source-note"></p>
+    <div class="legend"><span>Selected: teal</span><span>Output targets: gold</span><span>Incoming sources: purple</span></div>
+    <div class="actions">
+      <button id="zoom-in">Zoom +</button><button id="zoom-out">Zoom -</button>
+      <button id="fit">Fit</button><button id="all">Show all</button><button id="neighbors">Neighborhood</button>
+      <label>Find <input id="search" placeholder="Milo, Req_IsCat, n4"></label><button id="find">Find</button>
+    </div>
+    <p id="graph-count"></p><p id="graph-status" role="status"></p>
+    <div class="graph-layout">
+      <svg id="grammar-graph" tabindex="0" role="group" aria-label="English entity and Req proposal graph"
+           preserveAspectRatio="none" viewBox="0 0 1100 500"></svg>
+      <aside><h3>Selected node and grounding</h3><pre id="details"></pre><pre id="contract"></pre></aside>
+    </div>
+    <details><summary>Language X-style display (English dialect; JSON is authoritative)</summary><pre id="x-text"></pre></details>
+  </section>
+  <section class="panel">
+    <h2>5. Ask about the graph</h2>
+    <p>Yes = explicit positive assertion; no = explicit negative assertion; missing/attributed/uncertain = unknown.
+      Conflicting assertions = conflict. No transitive reasoning or world-truth guarantee.</p>
+    <div class="actions">
+      <label>Relation <select id="query-relation"></select></label>
+      <label>First entity <select id="query-first"></select></label>
+      <label id="second-label">Second entity <select id="query-second"></select></label>
+      <button id="query" disabled>Check exact relation</button>
+    </div>
+    <div class="actions"><label>English question <input id="question" maxlength="500" placeholder="Is Milo a cat?"></label>
+      <button id="ask" disabled>Use AI to select question relation</button></div>
+    <p>The AI maps the question only; fixed code computes the evidence lookup. Inspect the selected plan.</p>
+    <pre id="answer" role="status">No question checked.</pre>
+  </section>
+  <section class="panel">
+    <h2>6. Req catalog <span id="catalog-count"></span></h2>
+    <p>These 404 schemas are a starting vocabulary, not 404 proven semantic classifiers. Every relation
+      uses the same admission rules plus its documented input arity/kinds. We do not infer world facts.</p>
+    <p>Only positive asserted Req_IsNumber, Req_IsName, Req_IsCountry, Req_IsCity, Req_IsDate or Req_IsTime
+      may authorize an optional entity value. Other entities must omit value. Labels are display metadata, not literal values.</p>
+    <p><a href="/grammar.txt" download="english-req-grammar.txt">Download Req grammar / 404 signatures and 1,500 clips</a></p>
+    <details id="grammar-description-panel">
+      <summary>Read the Req signatures, implication rules, and 1,500 source-labeled scene clips</summary>
+      <pre id="grammar-description">Loading grammar description...</pre>
+    </details>
+    <label>Filter catalog <input id="catalog-search" placeholder="animal, country, subject..."></label>
+    <div id="catalog"></div>
+  </section>
+</main></body>
+</html>

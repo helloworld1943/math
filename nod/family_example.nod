@@ -1,0 +1,36 @@
+package main {
+class Truth:Prop {}
+constructor func Truth() Truth {}
+class Functions {}
+static func Functions.truth(Int x) Prop {return Truth;}
+static func Functions.truthBool(Bool x) Prop {return Truth;}
+class IntProofs {TypeAlias H=((x:Int)->Truth);}
+class BoolProofs {TypeAlias H=((x:Bool)->Truth);}
+static func H IntProofs.prove {return Truth();}
+static func H BoolProofs.prove {return Truth();}
+
+public class AnyBuilder {
+    [
+        public const @@Type a;
+        public TypeAlias B=a->Prop;
+        public const B b;
+
+        func AnyBuilder(a,b) AnyBuilder@Prop {
+            class.a=a;
+            class.b=b;
+        }
+    ][
+        TypeAlias H=((x:class.a)->class.b(x));
+        const @@H h;
+
+        func constructor Evidance(@@H h) AnyBuilder@class {
+            this.h=h;
+        }
+    ]
+}
+
+const AnyBuilder@Prop P=AnyBuilder(Int,Functions.truth);
+AnyBuilder@P first=P.Evidance(IntProofs.prove);
+print(first);
+print(AnyBuilder(Bool,Functions.truthBool).Evidance(BoolProofs.prove));
+}

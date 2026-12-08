@@ -309,6 +309,12 @@ def translate(source: str, sources: dict[str, str] | None = None) -> dict[str, o
     if not isinstance(source, str) or len(source) + sum(map(len, sources.values())) > 128000:
         raise fail("At most 128000 aggregate source characters")
     programs = [(name, "user", parse(text)) for name, text in [("main.nod", source), *sorted(sources.items())]]
+    for _, _, program in programs:
+        family = next((node for node, info in program.descriptions.items()
+                       if info.kind in ("family_schema_marker", "family_cases_marker")), None)
+        if family is not None:
+            raise program.fail("unsupported", family,
+                               "Owned family normalization is not supported by the legacy grammar-X serializer")
     packages = {p.path(p.description(block).children[0]) for _, _, p in programs for block in p.top()}
     for _, _, program in programs:
         for block in program.top():

@@ -19,8 +19,21 @@ result_type: "Sort" "(" INTEGER ")" -> sort_type
 result_atom: "Sort" "(" INTEGER ")" -> sort_type
            | path -> named_type
            | path "(" arguments ")" -> result_application
+           | "class" -> family_reference
 class_decl: "class" name class_sort? "{" field* "}" [";"]
           | "class" "abstract" name "{" abstract_member* "}" [";"] -> abstract_class
+          | "class" name class_sort? "{" family_class_context family_instance_context "}" [";"] -> family_class
+          | "class" name "@" name "{" named_family_case ("," named_family_case)* [","] "}" [";"] -> named_family
+named_family_case: name ":" "{" (field | named_family_function)* "}"
+                 | "public" named_family_case -> public_named_family_case
+named_family_function: "func" name "(" parameters ")" result_type? block
+                     | "public" named_family_function -> public_family_function
+family_class_context: "[" (field | family_formation)* "]"
+family_instance_context: "[" (field | family_introduction)* "]"
+family_formation: "func" name "(" parameters ")" result_type block
+                | "public" family_formation -> public_family_function
+family_introduction: "func" "constructor" name "(" parameters ")" result_type block
+                   | "public" family_introduction -> public_family_function
 abstract_member: type_alias
                | "public" type_alias -> public_abstract_alias
                | required_method
@@ -94,6 +107,7 @@ atom: INTEGER -> integer
     | FALSE -> boolean
     | NIL -> nil_literal
     | path -> variable
+    | "class" ("." name)* -> family_reference
     | "(" expression ")"
     | "Sort" "(" INTEGER ")" -> sort
 arguments: [expression ("," expression)*]
@@ -114,7 +128,7 @@ FALSE.2: /false(?![A-Za-z0-9_])/
 NIL.2: /nil(?![A-Za-z0-9_])/
 DECIMAL: /[0-9]+\.[0-9]+([eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+/
 STRING: /"(?:[^"\\\x00-\x1f]|\\.)*"/
-NAME: /(?!(?:int|bool|Void|func|static|class|abstract|struct|constructor|const|TypeDef|TypeAlias|Define|package|import|public|return|print|if|else|while|match|case|require|true|false|nil|Sort|fun|axiom|def|check)\b)[A-Za-z_][A-Za-z0-9_]*/
+NAME: /(?!(?:int|bool|Void|func|static|class|abstract|struct|constructor|const|TypeDef|TypeAlias|Define|package|import|public|return|print|if|else|while|match|case|require|true|false|nil|Sort|fun|axiom|def|check)\b)(?!__family)[A-Za-z_][A-Za-z0-9_]*/
 INTEGER: /[0-9]+/
 %import common.WS
 %ignore WS

@@ -12,10 +12,21 @@ complete example. There is no native Pi keyword; dependent field contracts
 use `(x:A) -> B(x)`.
 The same guide covers explicit `AnyBuilder@Prop` generators and evidence specifications
 targeting their results. [proposition_example.nod](./proposition_example.nod)
-shows unnamed Any/Exists generators, generated propositions in Prop, and
-universal/existential evidence introductions.
+shows named `cls` formation and `evidence` cases for All/Exists propositions,
+including a witness whose evidence depends on its own proposition.
 The [layout example](./layout_example.nod) distinguishes fresh semantic types
 from per-constructor payloads using `X@Y`, type-only `@@Y`, and `Define`.
+The [legacy owned family example](./family_example.nod) groups family metadata and
+instance payloads into two `[...]` sections inside one class. It supports
+explicit named `P.Evidance(h)` and inline `AnyBuilder(A,B).Evidance(h)`
+receivers; it does not infer a missing family object. See
+[owned family contexts](./dependent_classes.md#owned-family-class-and-instance-contexts)
+for formation, ownership, universe and proof-safety rules.
+The [named-case example](./named_family_example.nod) adds `class F@Type`
+or `class F@Prop` with an optional `cls: {...}` context and separate
+`caseName: {...}` payloads. Parameterless families need no formation object:
+`Nat.zero()` and `Nat.succ(n)` construct their different cases. See
+[named family layouts](./dependent_classes.md#named-families-with-separate-case-layouts).
 
 ## Run
 
@@ -41,15 +52,20 @@ confirmation. Loading a package example creates a multi-file project directly,
 without a JSON source editor. Package and file selectors inspect merged and
 original accepted source graphs. Editing any file invalidates the complete
 project result; a rejected build retains the previous accepted graph/output.
-The dependency, AnyEvidence@p, and abstract-method buttons load complete examples.
+The toolbar separates **Current examples**, **Installed library examples**,
+and a collapsed **Legacy syntax / comparison examples** section. Active
+family/construction samples use named cases and explicit `cls` receivers.
+Ordinary record/interface samples and the installed Nat/order library keep
+their supported APIs; no inheritance is required. The two-bracket family and
+separate AnyEvidence layout are preserved only as legacy comparison examples.
 Opening the HTML directly with `file://` does not run the Python backend.
-The **Dependent classes** button loads the new complete constructor/const
+The **Dependent family values** button loads a complete family/const
 example. Class specifications and graph-node annotations show sorts,
 const fields, and constructors.
-The **Propositions / evidence** button shows the generator's Prop result,
+The **All / Exists evidence** button shows the generator's Prop result,
 immutable proposition metadata, and the evidence specification's target
 separately from opaque runtime proof objects.
-The **Semantic types / layouts** button loads the numbers/Choice example.
+The **Family layouts / views** button loads the numbers/Choice example.
 The inspector and object table display semantic types and layouts separately;
 `variableViews` records static knowledge rather than inferring it from runtime objects.
 Runtime functions now require explicit class ownership; static helpers use
@@ -530,8 +546,9 @@ must be obtained after a mutation, such as `Point copied; ... copied=p.Copy();`.
 Imported packages finish both variable and sequential initialization before
 their importer begins. [package_dependency_example.json](./package_dependency_example.json)
 initializes `chain.b,c,q,g,z` across two files, then prints `merged`, `5`, and two
-distinct AnyEvidence proofs. Its separate evidence source files also demonstrate
-class/constructor registration across merged files and an alpha-renamed result contract.
+proofs of two selected AnyBuilder families. Its evidence source files separate
+named family declarations from the proof-helper implementations while retaining
+one merged package.
 
 Results include `packageGraphs` (merged scopes), `fileGraphs` (original files),
 and `sourceGraph` (the composite source set), with fresh collision-free node IDs,

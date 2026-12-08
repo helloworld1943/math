@@ -40,6 +40,21 @@ Req_CheckProgram(p);
 
 
 class SemanticTests(unittest.TestCase):
+    def test_owned_families_have_an_explicit_unported_translation_boundary(self):
+        source = (ROOT / "nod/family_example.nod").read_text()
+        with self.assertRaises(LanguageError) as caught:
+            translate(source)
+        self.assertEqual(caught.exception.stage, "unsupported")
+        self.assertIn("No Nod fallback", caught.exception.message)
+
+    def test_named_cases_have_an_explicit_unported_translation_boundary(self):
+        for source in ((ROOT / "nod/named_family_example.nod").read_text(),
+                       "package main {class X@Type {some:{}}}"):
+            with self.subTest(source=source), self.assertRaises(LanguageError) as caught:
+                translate(source)
+            self.assertEqual(caught.exception.stage, "unsupported")
+            self.assertIn("No Nod fallback", caught.exception.message)
+
     def test_translation_really_removes_grammar_entities_not_only_hides_them(self):
         x = translate(SIMPLE)
         model = Model(x["text"])
@@ -163,13 +178,19 @@ print(a.n);print(c.n);print(total);print(a==b);
         bad = check(translate("package lib {}", {"other.nod": "package main {print(1);}"} )["text"], check_only=False)
         self.assertFalse(bad["accepted"])
 
-    def test_all_advanced_original_examples_preserve_observations(self):
+    def test_reference_examples_preserve_observations_or_report_unported_named_syntax(self):
         for name in ("string", "abstract", "any_evidence", "nat", "nat_order",
                      "dependent", "layout", "proposition", "theory"):
             source = (ROOT / "nod" / f"{name}_example.nod").read_text()
             with self.subTest(example=name):
-                result = check(translate(source)["text"], check_only=False)
                 expected = run_source(source)
+                if name in ("dependent", "layout", "proposition"):
+                    with self.assertRaises(LanguageError) as caught:
+                        translate(source)
+                    self.assertEqual(caught.exception.stage, "unsupported")
+                    self.assertIn("No Nod fallback", caught.exception.message)
+                    continue
+                result = check(translate(source)["text"], check_only=False)
                 self.assertTrue(result["accepted"], result["error"])
                 self.assertEqual(result["summary"]["output"], expected["output"])
                 self.assertEqual(result["summary"]["variableViews"], expected["variableViews"])
@@ -283,6 +304,13 @@ class TransportTests(unittest.TestCase):
         status, result = self.request("POST", "/api/x/check", {"text": x["text"], "check_only": False})
         self.assertEqual(status, 200)
         self.assertEqual(result["summary"]["output"], ["3"])
+
+    def test_family_translation_rejection_is_explicit_over_http(self):
+        source = (ROOT / "nod/family_example.nod").read_text()
+        status, result = self.request("POST", "/api/x/translate", {"source": source})
+        self.assertEqual(status, 400)
+        self.assertIn("No Nod fallback", result["error"])
+        self.assertNotIn("text", result)
 
     def test_primary_checker_rejects_old_grammar_serialization(self):
         from .x_language import translate as grammar_translate

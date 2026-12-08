@@ -1,5 +1,6 @@
 .notice{font-size:11px;line-height:1.9;padding:12px 15px;border:1px solid #d8caa7;background:#f6f0df;color:#77653e;border-radius:5px}
 #examples{margin-bottom:20px}#nod-source{height:350px}#sources{height:100px}#x-source{height:380px}
+.x-example-group{width:100%;min-width:0}.x-example-group h3{margin:8px 0;font-size:12px}.x-example-group .hint{margin:6px 0}
 #x-lines{height:380px;overflow:auto;background:#f2f5eb;border:1px solid #c8d7c6;border-radius:5px;padding:9px;font:10px/1.8 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .x-line{display:block;width:100%;border:0;border-radius:2px;background:transparent;text-align:left;padding:1px 5px;font:inherit;color:#2d5a48}
 button.x-line:hover,button.x-line[aria-pressed=true]{background:#dce7d4}span.x-line{color:#8a9988}.x-line .line-number{display:inline-block;width:38px;color:#95a38f;user-select:none}

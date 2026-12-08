@@ -56,6 +56,11 @@ class ClassSpec(Declaration):
     abstract: bool = False
     requirements: dict[str, Function] = field(default_factory=dict)
     result_contract: DataType | None = None
+    family_evidence: str | None = None
+    family_schema: str | None = None
+    family_receiver: str | None = None
+    family_cases: dict[str, str] = field(default_factory=dict)
+    family_case: str | None = None
 
 
 @dataclass
@@ -82,7 +87,8 @@ class Function(Declaration):
         name = self.name
         owner = self.receiver or self.constructor or self.owner
         if owner is not None:
-            name = owner.name + ("." + name if name else "")
+            name = (f"{owner.family_schema}.{owner.family_case}" if owner.family_case is not None
+                    else owner.name + ("." + name if name else ""))
         return (self.module.package + "." if self.module.package and self.module.package != "main" else "") + name
 
     def signature(self) -> DataType:
@@ -207,6 +213,8 @@ class World:
         self.constructor_functions: dict[tuple[DataType, str], Function] = {}
         self.access: dict[tuple[str, Node], Access] = {}
         self.calls: dict[tuple[str, Node], Function | str] = {}
+        self.family_receivers: dict[tuple[str, Node], Node | str] = {}
+        self.family_receiver_terms: dict[tuple[str, Node], Static] = {}
         self.literals: dict[tuple[str, Node], ClassSpec] = {}
         self.cases: dict[tuple[str, Node], ClassSpec] = {}
         self.literal_defaults: dict[tuple[str, Node], dict[str, DataType]] = {}
@@ -341,7 +349,15 @@ class World:
             if declaration is None:
                 owner = self.resolve(module, package, node)
                 if isinstance(owner, ClassSpec):
-                    declaration = self.class_functions.get((owner.type, name))
+                    if name in owner.family_cases:
+                        declaration = owner.module.declarations[owner.family_cases[name]]
+                    else:
+                        declaration = self.class_functions.get((owner.type, name))
+                elif owner.kind == "variable":
+                    view = self.variable_type(owner)
+                    schema = self.layout_class(view)
+                    if schema is not None and view.name == "Sort" and name in schema.family_cases:
+                        declaration = schema.module.declarations[schema.family_cases[name]]
             if declaration is None or not self.visible(module, declaration):
                 raise self.fail(module, node, f"Inaccessible or unknown declaration '{spelling}' (import its exact package)")
             return declaration
@@ -785,10 +801,25 @@ class World:
                 raise self.fail(module, node, "A layout pair requires one semantic type, not nested @ views")
             left = p.type_node(args[0])
             spelling = self.path_expression(module, left)
-            spec = self.resolve(module, spelling, left) if spelling is not None else None
+            spec = None
+            if spelling is not None and "." in spelling and any(
+                spelling.split(".")[0] in scope for scope in scopes
+            ):
+                prefix, case = spelling.rsplit(".", 1)
+                schema = self.layout_class(self.path_type(module, prefix, left, scopes))
+                if schema is not None and case in schema.family_cases:
+                    spec = schema.module.declarations[schema.family_cases[case]]
+            elif spelling is not None:
+                spec = self.resolve(module, spelling, left)
             if not isinstance(spec, ClassSpec) or spec.synthetic or spec.abstract:
                 raise self.fail(module, node, "The left side of @ must name a construction class")
             self.resolve_class(spec)
+            if spec.family_case is not None:
+                self.check_family_case(module, node, spec, self.semantic(semantic), spelling, scopes)
+            if spec.family_cases and not spec.synthetic and self.semantic(semantic).name != "Sort":
+                raise self.fail(module, node, "Select a construction case as Family.case@P, not a shared family instance layout")
+            if spec.family_evidence is not None and self.semantic(semantic).name != "Sort":
+                spec = spec.module.declarations[spec.family_evidence]
             return replace(semantic, layout=spec.type)
         if kind in ("sort", "sort_type"):
             return DataType("Sort", level=self.sort_level(module, node, args[0]))
@@ -951,8 +982,8 @@ class World:
                     if name in function.constructor.const_fields:
                         needed |= references(value)
                 replacements = {
-                    symbol: self.static_value(module, argument, scopes)
-                    for symbol, argument in zip(function.symbols, p.description(args[1]).children)
+                    symbol: self.call_static_argument(module, node, argument, scopes)
+                    for symbol, argument in zip(function.symbols, self.call_arguments(module, node))
                     if symbol in needed
                 }
                 algebraic = (self.value_semantics(function.type)
@@ -1045,8 +1076,8 @@ class World:
                     if name in function.constructor.const_fields:
                         needed |= references(value)
                 return all(
-                    self.can_capture_static(module, argument, scopes)
-                    for symbol, argument in zip(function.symbols, p.description(args[1]).children)
+                    isinstance(argument, str) or self.can_capture_static(module, argument, scopes)
+                    for symbol, argument in zip(function.symbols, self.call_arguments(module, node))
                     if symbol in needed
                 )
             if function == "function-value":
@@ -1142,6 +1173,11 @@ class World:
                                 value.target_source = annotation.children[0]
                         elif annotation.kind == "class_sort_level":
                             value.level = self.sort_level(module, child, annotation.children[0])
+                        elif annotation.kind == "family_schema_marker":
+                            value.family_evidence = module.program.name(annotation.children[0])
+                        elif annotation.kind == "family_instance_marker":
+                            value.family_schema = module.program.name(annotation.children[0])
+                            value.family_receiver = module.program.name(annotation.children[1])
                 elif info.kind in ("function", "contract_function", "procedure", "constructor"):
                     if info.kind in ("function", "procedure"):
                         name = module.program.path(info.children[0])
@@ -1172,6 +1208,20 @@ class World:
                     name = module.program.name(statement.children[1])
                     value = Declaration(name, module, node, public, "variable")
                 native_definition = info.kind == "define_decl" and module.package not in ("", "main") and name in BUILTINS
+                if isinstance(value, ClassSpec):
+                    for child in info.children:
+                        annotation = module.program.description(child)
+                        if annotation.kind == "family_cases_marker":
+                            for entry in annotation.children:
+                                entry_info = module.program.description(entry)
+                                if entry_info.kind == "family_case_entry":
+                                    case, layout = entry_info.children
+                                    value.family_cases[module.program.name(case)] = module.program.name(layout)
+                        elif annotation.kind == "family_case_marker":
+                            value.family_schema = module.program.name(annotation.children[0])
+                            value.family_case = module.program.name(annotation.children[1])
+                            value.type = DataType(f"{value.family_schema}.{value.family_case}",
+                                                  module.package, True)
                 if name in module.declarations or name in TYPE_NAMES and not native_definition or name == "this":
                     raise self.fail(module, node, f"Duplicate or reserved declaration '{name}'")
                 module.declarations[name] = value
@@ -1317,7 +1367,9 @@ class World:
                         raise self.fail(class_spec.module, member, "Abstract classes only declare TypeAlias and required methods")
                     field_node = member
                     field_info = replace(member_info, kind="public_type_alias" if public else "type_alias")
-                if field_info.kind.startswith("class_sort"):
+                if field_info.kind.startswith("class_sort") or field_info.kind in (
+                    "family_schema_marker", "family_instance_marker", "family_cases_marker", "family_case_marker",
+                ):
                     continue
                 unwrapped = field_node
                 while class_spec.module.program.description(unwrapped).kind in ("const_field", "public_const_field"):
@@ -1366,10 +1418,15 @@ class World:
                 class_spec.symbols[name] = self.symbol(class_spec.module, field_node, name)
                 self.symbol_types[class_spec.symbols[name]] = declared
                 scope[name] = declared, field_node
-                if class_spec.level != 0:
+                if class_spec.level != 0 and name != class_spec.family_receiver:
                     field_level = self.universe_of(class_spec.module, field_node, declared)
                     if field_level is not None and field_level > class_spec.level:
                         raise self.fail(class_spec.module, field_node, f"Field type lives in Sort({field_level}), above class Sort({class_spec.level})")
+            if class_spec.family_cases and (
+                set(class_spec.family_cases) | {"cls"}
+            ) & (class_spec.fields.keys() | class_spec.aliases.keys()):
+                raise self.fail(class_spec.module, class_spec.node,
+                                "Family metadata names cannot shadow cls or construction cases")
             class_spec.resolved = True
         finally:
             class_spec.resolving = False
@@ -1577,7 +1634,11 @@ class World:
                         result_fields[function.constructor.symbols[schema_field]] = symbol
                 explicit = self.elaborate_type(module, result, [result_scope])
                 semantic = self.semantic(explicit)
-                function.generator = semantic == DataType("Sort", level=0)
+                function.generator = semantic == DataType("Sort", level=0) or (
+                    (function.constructor.family_evidence is not None or bool(function.constructor.family_cases))
+                    and semantic == DataType("Sort", level=1))
+                if (function.constructor.family_evidence is not None or function.constructor.family_cases) and not function.generator:
+                    raise self.fail(module, result, "A family formation function must return its layout at Prop or Type")
                 target = function.constructor.target or function.constructor.type
                 symbolic_schema = None
                 if semantic.name == "$type":
@@ -1585,7 +1646,9 @@ class World:
                     parameter_type = self.symbol_types.get(parameter)
                     symbolic_schema = self.layout_class(parameter_type) if parameter_type is not None else None
                     if (parameter not in result_fields.values() or parameter_type is None
-                            or self.semantic(parameter_type) != DataType("Sort", level=0)
+                            or (self.semantic(parameter_type) != DataType("Sort", level=0)
+                                and not (function.constructor.family_schema is not None
+                                         and self.semantic(parameter_type) == DataType("Sort", level=1)))
                             or symbolic_schema is None
                             or symbolic_schema.const_fields != set(symbolic_schema.fields)):
                         raise self.fail(module, result, "Dependent constructor results require a stable schema-directed proposition parameter")
@@ -1609,7 +1672,7 @@ class World:
                     specification = self.classes.get(semantic)
                     if symbolic_schema is not None:
                         specification = ClassSpec("$symbolic", symbolic_schema.module, result, False,
-                                                  "generated proposition", semantic, level=0, resolved=True, synthetic=True)
+                                                  "generated proposition", semantic, level=semantic.level, resolved=True, synthetic=True)
                     if specification is None or specification.kind not in ("semantic type", "generated proposition"):
                         raise self.fail(module, result, "A constructor result must be its own type or a declared semantic construction rule")
                     if explicit.layout is None:
@@ -1784,7 +1847,7 @@ class World:
                         raise self.fail(module, node, "Public dependent signature exposes a private declaration")
                 for spec in self.classes.values():
                     for name, (_, public, source) in spec.fields.items():
-                        if spec.module is target and source is declaration_node and not public:
+                        if spec.module is target and source is declaration_node and not public and name != spec.family_receiver:
                             raise self.fail(module, node, f"Public dependent signature uses private field '{name}'")
 
     def check_public_source(self, module: Module, node: Node, owner: ClassSpec | None = None) -> None:
@@ -1976,13 +2039,15 @@ class World:
         )
         raw_fields = fields if raw_fields is None else raw_fields
         label = f"{schema.type}({', '.join(f'{name}={format_static(value)}' for name, value in raw_fields)})"
-        result = DataType("$generated", nominal=True, term=identity, level=0, label=label)
+        generator = next(fn for fn in schema.constructors if fn.generator)
+        level = self.semantic(generator.type).level
+        result = DataType("$generated", nominal=True, term=identity, level=level, label=label)
         if result not in self.propositions:
             self.propositions[result] = Proposition(schema, raw_fields, node, module)
             self.classes[result] = ClassSpec(
                 str(result), schema.module, schema.node,
                 schema.public, "generated proposition", result,
-                level=0, resolved=True, synthetic=True,
+                level=level, resolved=True, synthetic=True,
             )
         return result
 
@@ -2082,6 +2147,11 @@ class World:
             self.active_constructor is None or self.active_constructor.constructor is not class_spec
         ):
             raise self.fail(module, node, "Prop class fields are opaque outside their constructors (no unrestricted data extraction)")
+        if class_spec.family_receiver is not None and self.semantic(kind).name == "$generated":
+            result = replace_type(result, {
+                class_spec.symbols[class_spec.family_receiver]:
+                    Static("type", self.semantic(kind)),
+            })
         if owner is not None:
             replacements = {
                 symbol: Static("field", field_name, (owner,))
@@ -2280,8 +2350,13 @@ class World:
         p = module.program
         target, arguments_node = p.description(node).children
         values = p.description(arguments_node).children
+        family = self.family_call(module, node, target, scopes)
+        if family is not None:
+            receiver_node, _ = family
+            self.family_receivers[module.package, node] = receiver_node
+            values = (receiver_node, *values)
         spelling = self.path_expression(module, target)
-        metadata_callable = self.proposition_projection(module, target, scopes) is not None
+        metadata_callable = family is None and self.proposition_projection(module, target, scopes) is not None
         local = spelling is not None and any(spelling.split(".")[0] in scope for scope in scopes)
         declaration = None
         if spelling is not None and not local and (spelling not in TYPE_NAMES or spelling in module.declarations):
@@ -2289,7 +2364,7 @@ class World:
                 declaration = self.resolve(module, spelling, node)
             except LanguageError:
                 pass
-        function = declaration if isinstance(declaration, Function) else None
+        function = family[1] if family is not None else declaration if isinstance(declaration, Function) else None
         if isinstance(declaration, ClassSpec):
             function = self.constructor_functions.get((declaration.type, ""))
             if function is None:
@@ -2380,12 +2455,19 @@ class World:
                     else:
                         substitutions[this_symbol] = self.static_value(module, receiver, scopes)
             for index, (value, (_, kind, _), symbol) in enumerate(zip(values, function.parameters, function.symbols)):
-                self.expression(module, value, scopes, replace_type(kind, substitutions))
+                expected = replace_type(kind, substitutions)
+                if isinstance(value, str):
+                    actual = self.path_type(module, value, target, scopes)
+                    if not self.fits(module, node, actual, expected):
+                        raise self.fail(module, node, f"Expected {expected}, got {actual}")
+                else:
+                    self.expression(module, value, scopes, expected)
                 remaining = type_references(function.type)
                 for _, later_type, _ in function.parameters[index + 1:]:
                     remaining |= type_references(later_type)
                 if symbol in remaining:
-                    substitutions[symbol] = self.static_value(module, value, scopes)
+                    substitutions[symbol] = (self.static_path(module, value, node, scopes)
+                                             if isinstance(value, str) else self.static_value(module, value, scopes))
             self.calls[module.package, node] = function
             if function.constructor:
                 self.check_function(function)
@@ -2396,6 +2478,7 @@ class World:
             if self.proof_type(module, node, result):
                 self.proof_functions[function.module.package, function.node] = function
             return result
+
         # A parameter/local/field can hold a function without naming a declaration.
         receiver_layout = self.layout_class(receiver_type) if receiver_type is not None else None
         field_callable = receiver_layout is not None and method_name in receiver_layout.fields
@@ -2421,6 +2504,93 @@ class World:
             raise self.fail(module, node, "A function value requires an argument")
         self.calls[module.package, node] = "function-value"
         return callable_type
+
+    def family_call(self, module: Module, node: Node, target: Node, scopes):
+        p = module.program
+        info = p.description(p.type_node(target))
+        spelling = self.path_expression(module, target)
+        if info.kind == "member":
+            receiver, name_node = info.children
+            name = p.name(name_node)
+            receiver_type = self.expression(module, receiver, scopes)
+        elif spelling is not None and "." in spelling:
+            receiver, name = spelling.rsplit(".", 1)
+            local = any(receiver.split(".")[0] in scope for scope in scopes)
+            if not local:
+                declaration = None
+                try:
+                    declaration = self.resolve(module, receiver, target)
+                except LanguageError:
+                    return None
+                if isinstance(declaration, ClassSpec):
+                    if declaration.family_cases and not declaration.synthetic and name in declaration.family_cases:
+                        raise self.fail(module, node, "Select a family receiver explicitly with Family.cls(A,B).case(...) or P.case(...)")
+                    if declaration.family_evidence is not None:
+                        evidence = declaration.module.declarations[declaration.family_evidence]
+                        if (evidence.type, name) in self.constructor_functions:
+                            raise self.fail(module, node, "Select a family receiver explicitly: P.Evidance(h) or Family(A,B).Evidance(h)")
+                    return None
+                if declaration.kind not in ("variable", "alias"):
+                    return None
+            receiver_type = self.path_type(module, receiver, target, scopes)
+        else:
+            return None
+        schema = self.layout_class(receiver_type)
+        if schema is None or not (schema.family_evidence or schema.family_cases) or self.semantic(receiver_type).name != "Sort":
+            return None
+        if schema.family_cases:
+            layout = schema.family_cases.get(name)
+            if layout is None:
+                if name in schema.fields or name in schema.aliases:
+                    return None
+                raise self.fail(module, node, f"Unknown family construction case '{name}'")
+            evidence = schema.module.declarations[layout]
+            function = self.constructor_functions.get((evidence.type, ""))
+        else:
+            evidence = schema.module.declarations[schema.family_evidence]
+            function = self.constructor_functions.get((evidence.type, name))
+        if function is None:
+            if name in schema.fields or name in schema.aliases:
+                return None
+            raise self.fail(module, node, f"Unknown family instance constructor '{name}'")
+        if isinstance(receiver, str):
+            term = self.static_path(module, receiver, node, scopes)
+        else:
+            term = self.static_value(module, receiver, scopes)
+        self.family_receiver_terms[module.package, node] = term
+        return receiver, function
+
+    def check_family_case(self, module, node, layout, semantic, spelling, scopes):
+        schema = layout.module.declarations[layout.family_schema]
+        if schema.synthetic:
+            if not self.same_type(module, node, semantic, schema.type):
+                raise self.fail(module, node, "Case layout belongs to a different semantic family")
+            return
+        parameter_type = self.symbol_types.get(semantic.term) if semantic.name == "$type" else None
+        matches = (
+            semantic.name == "$generated" and self.propositions[semantic].schema is schema
+            or parameter_type is not None and parameter_type.layout == schema.type
+        )
+        if not matches:
+            raise self.fail(module, node, "Case layout requires a selected instance of its own family")
+        if spelling is not None and "." in spelling:
+            prefix = spelling.rsplit(".", 1)[0]
+            local = any(prefix.split(".")[0] in scope for scope in scopes)
+            owner = None if local else self.resolve(module, prefix, node)
+            if local or not isinstance(owner, ClassSpec):
+                term = self.normalize_static(module, node, self.static_path(module, prefix, node, scopes))
+                selected = term.value if term.kind == "type" else DataType("$type", term=term, level=semantic.level)
+                if not self.same_type(module, node, selected, semantic):
+                    raise self.fail(module, node, "Case receiver selects a different family instance")
+
+    def call_arguments(self, module: Module, node: Node):
+        arguments = module.program.description(module.program.description(node).children[1]).children
+        receiver = self.family_receivers.get((module.package, node))
+        return arguments if receiver is None else (receiver, *arguments)
+
+    def call_static_argument(self, module: Module, node: Node, argument: Node | str, scopes) -> Static:
+        return (self.static_path(module, argument, node, scopes) if isinstance(argument, str)
+                else self.static_value(module, argument, scopes))
 
     def static_path(self, module: Module, spelling: str, node: Node, scopes) -> Static:
         parts = spelling.split(".")
@@ -2508,7 +2678,8 @@ class World:
         substitutions = {class_spec.symbols[field_name]: item for field_name, item in self.initialized.items()}
         expected = replace_type(class_spec.fields[name][0], substitutions)
         actual = self.expression(module, value, scopes, expected)
-        self.check_field_universe(module, value, class_spec, self.normalize_type(module, value, expected), actual)
+        if name != class_spec.family_receiver:
+            self.check_field_universe(module, value, class_spec, self.normalize_type(module, value, expected), actual)
         determines_type = any(class_spec.symbols[name] in type_references(field_type) for field_type, _, _ in class_spec.fields.values())
         item = (
             self.static_value(module, value, scopes)
@@ -2655,6 +2826,10 @@ class World:
                 if fn.constructor is not None and not fn.generator
                 and self.same_type(module, node, self.semantic(fn.type), semantic)
             }
+            family = self.propositions[semantic].schema if semantic.name == "$generated" else None
+            if family is not None and family.family_cases:
+                alternatives.update({spec.type: spec for name in family.family_cases.values()
+                                     for spec in (family.module.declarations[name],)})
             spec = self.classes.get(semantic)
             if spec is not None and not spec.synthetic and not spec.constructors and spec.level != 0:
                 alternatives[spec.type] = spec
@@ -2666,10 +2841,13 @@ class World:
                 layout = self.resolve(module, p.path(path), path)
                 if not isinstance(layout, ClassSpec) or layout.type not in alternatives:
                     raise self.fail(module, case, "Case is not a construction layout of the subject's semantic type")
+                if layout.family_case is not None:
+                    self.check_family_case(module, case, layout, semantic, p.path(path), scopes)
                 if layout.type in seen:
                     raise self.fail(module, case, "Duplicate case layout")
                 builders = [fn for fn in layout.constructors
-                            if self.same_type(module, node, self.semantic(fn.type), semantic)]
+                            if layout.family_receiver is not None
+                            or self.same_type(module, node, self.semantic(fn.type), semantic)]
                 if builders and not any(self.visible(module, fn) for fn in builders):
                     raise self.fail(module, case, "Case requires a visible construction rule")
                 seen.add(layout.type)
@@ -2740,7 +2918,9 @@ class World:
         for class_spec in self.classes.values():
             if class_spec.level == 0:
                 continue
-            for field_type, _, field_node in class_spec.fields.values():
+            for name, (field_type, _, field_node) in class_spec.fields.items():
+                if name == class_spec.family_receiver:
+                    continue
                 level = self.universe_of(class_spec.module, field_node, field_type)
                 if level is not None and level > class_spec.level:
                     raise self.fail(class_spec.module, field_node, f"Field type lives in Sort({level}), above class Sort({class_spec.level})")
@@ -2844,11 +3024,17 @@ class World:
                         reads.update(by_symbol[symbol] for symbol in type_references(kind) if symbol in by_symbol)
                     if info.kind == "call":
                         callee = self.calls.get(key)
+                        term = self.family_receiver_terms.get(key)
+                        if term is not None:
+                            reads.update(by_symbol[symbol] for symbol in references(term) if symbol in by_symbol)
                         if isinstance(callee, Function) and not callee.required:
-                            arguments = module.program.description(info.children[1]).children
+                            arguments = self.call_arguments(module, root)
                             for argument, (_, parameter_type, _) in zip(arguments, callee.parameters):
-                                if (parameter_type.domain is not None or parameter_type.name == "Function0") and not known_callable(module, argument):
-                                    raise self.fail(module, argument, "Initializer dependencies cannot be tracked through an unknown callback; use a sequential assignment")
+                                if (parameter_type.domain is not None or parameter_type.name == "Function0") and (
+                                    isinstance(argument, str) or not known_callable(module, argument)
+                                ):
+                                    raise self.fail(module, root if isinstance(argument, str) else argument,
+                                                    "Initializer dependencies cannot be tracked through an unknown callback; use a sequential assignment")
                             pending.append((callee.module, callee.node))
                         elif callee == "function-value" and (
                             kind is not None and kind.name in ("Sort", "SortU")
@@ -3321,7 +3507,8 @@ class World:
                 receiver_value = (self.path_value(module, receiver, scopes, node) if isinstance(receiver, str)
                                   else self.evaluate(module, receiver, scopes))
                 receiver_value = self.instance(module, node, receiver_value)
-            values = [self.evaluate(module, arg, scopes) for arg in p.description(args[1]).children]
+            values = [self.path_value(module, arg, scopes, node) if isinstance(arg, str)
+                      else self.evaluate(module, arg, scopes) for arg in self.call_arguments(module, node)]
             if isinstance(function, str):
                 if function == "function-value":
                     if not isinstance(callable_value, FunctionValue):
@@ -3821,6 +4008,10 @@ class World:
             class_spec.module.annotations[class_spec.node] = {
                 "sort": class_spec.level, "dependent": class_spec.dependent, "public": class_spec.public,
                 "abstract": class_spec.abstract,
+                "familySchema": class_spec.family_schema,
+                "familyInstanceLayout": class_spec.family_evidence,
+                "familyCase": class_spec.family_case,
+                "familyCases": dict(class_spec.family_cases),
                 "evidenceTarget": str(class_spec.target) if class_spec.target is not None else None,
             }
             if class_spec.target is None:
@@ -3835,7 +4026,8 @@ class World:
         for function in self.functions:
             function.module.annotations[function.node] = {
                 "constructor": function.constructor is not None, "public": function.public,
-                "generator": function.generator, "unnamed": function.constructor is not None and not function.name,
+                "generator": function.generator, "unnamed": function.constructor is not None
+                    and function.constructor.family_case is None and not function.name,
                 "static": function.static,
                 "contract": function.contract,
                 "required": function.required,
@@ -3906,6 +4098,21 @@ class World:
                               and self.same_type(fn.module, fn.node, self.semantic(fn.type), spec.type)]}
                 for spec in self.classes.values() if spec.kind == "semantic type"
             ],
+            "families": [
+                {"name": str(spec.type), "parameterized": not spec.synthetic,
+                 "formation": next((fn.call_name() for fn in spec.constructors if fn.generator), None),
+                 "cases": [
+                     {"name": case, "layout": str(layout.type),
+                      "fields": [{"name": name, "type": str(kind),
+                                  "const": name in layout.const_fields, "public": public}
+                                 for name, (kind, public, _) in layout.fields.items()
+                                 if name != layout.family_receiver],
+                      "constructor": layout.constructors[0].call_name(),
+                      "public": layout.constructors[0].public}
+                     for case, declaration in spec.family_cases.items()
+                     for layout in (spec.module.declarations[declaration],)]}
+                for spec in self.classes.values() if spec.family_cases
+            ],
             "functions": [
                 {"name": fn.call_name(),
                  "parameters": [(name, str(kind)) for name, kind, _ in fn.parameters],
@@ -3913,7 +4120,8 @@ class World:
                  "semanticReturns": None if fn.type.name == "Void" else str(self.semantic(fn.type)),
                  "layout": str(fn.constructor.type) if fn.constructor is not None else None,
                  "procedure": fn.type.name == "Void", "public": fn.public, "constructor": fn.constructor is not None,
-                 "generator": fn.generator, "unnamed": fn.constructor is not None and not fn.name,
+                 "generator": fn.generator, "unnamed": fn.constructor is not None
+                    and fn.constructor.family_case is None and not fn.name,
                  "static": fn.static, "contract": fn.contract,
                  "required": fn.required,
                  "owner": str((fn.constructor or fn.receiver or fn.owner).type)}
@@ -3929,6 +4137,10 @@ class World:
                 {
                     "name": str(class_spec.type), "sort": class_spec.level, "public": class_spec.public,
                     "abstract": class_spec.abstract,
+                    "familySchema": class_spec.family_schema,
+                    "familyInstanceLayout": class_spec.family_evidence,
+                    "familyCase": class_spec.family_case,
+                    "familyCases": dict(class_spec.family_cases),
                     "requiredMethods": [
                         {"name": name, "parameters": [(name, str(kind)) for name, kind, _ in fn.parameters],
                          "returns": None if fn.type.name == "Void" else str(fn.type), "public": fn.public}
@@ -3938,7 +4150,8 @@ class World:
                         {"name": name, "type": str(kind), "const": name in class_spec.const_fields, "public": public}
                         for name, (kind, public, _) in class_spec.fields.items()
                     ],
-                    "constructors": [function.name or "(unnamed)" for function in class_spec.constructors],
+                    "constructors": [function.name or class_spec.family_case or "(unnamed)"
+                                     for function in class_spec.constructors],
                     "semanticResults": [str(class_spec.result_contract)] if class_spec.result_contract is not None else [],
                     "resultContract": str(class_spec.result_contract) if class_spec.result_contract is not None else None,
                     "aliases": [
@@ -3951,8 +4164,8 @@ class World:
             ],
             "generatedPropositions": [
                 {
-                    "type": str(kind), "semanticType": "Sort(0)", "layout": str(proposition.schema.type),
-                    "sort": 0, "schema": str(proposition.schema.type),
+                    "type": str(kind), "semanticType": f"Sort({kind.level})", "layout": str(proposition.schema.type),
+                    "sort": kind.level, "schema": str(proposition.schema.type),
                     "source": proposition.source.number, "package": proposition.module.package,
                     "fields": {name: (
                                    format_static(self.normalize_static(proposition.module, proposition.source, value))

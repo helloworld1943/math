@@ -131,6 +131,31 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn(b"nat-bound-example", body)
 
+    def test_owned_family_example_round_trip(self):
+        status, _, body = self.request("GET", "/family_example.nod")
+        self.assertEqual(status, 200)
+        status, payload = self.run_source(body.decode())
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["output"], ["<proof AnyBuilder(a=Int, b=truth)>",
+                                             "<proof AnyBuilder(a=Bool, b=truthBool)>"])
+        self.assertTrue(any(info.get("familyInstanceLayout") for info in payload["classes"]))
+        status, failed = self.run_source(body.decode().replace("P.Evidance(", "AnyBuilder.Evidance("))
+        self.assertEqual(status, 400, failed)
+        self.assertNotIn("output", failed)
+
+    def test_named_case_example_round_trip(self):
+        status, _, body = self.request("GET", "/named_family_example.nod")
+        self.assertEqual(status, 200)
+        status, payload = self.run_source(body.decode())
+        self.assertEqual(status, 200, payload)
+        self.assertEqual(payload["output"], ["true", "true",
+            "<proof AnyBuilder(a=Int, b=truth)>", "<proof AnyBuilder(a=Int, b=truth)>"])
+        families = {family["name"]: family for family in payload["families"]}
+        self.assertEqual([case["name"] for case in families["Nat"]["cases"]], ["zero", "succ"])
+        self.assertEqual(families["Nat"]["cases"][0]["fields"], [])
+        self.assertEqual(families["Nat"]["cases"][1]["fields"][0]["name"], "previous")
+        self.assertTrue(any(node["kind"] == "named_family_case" for node in payload["nodes"]))
+
     def test_native_string_example_and_scalar_views_round_trip(self):
         from pathlib import Path
 
@@ -164,10 +189,10 @@ class ServerTests(unittest.TestCase):
         source = Path(__file__).with_name("dependent_example.nod").read_text()
         status, payload = self.run_source(source)
         self.assertEqual(status, 200, payload)
-        self.assertEqual(payload["output"], ["6", "true", "4", "<proof Any>", "9", "5"])
+        self.assertEqual(payload["output"], ["6", "true", "4", "<proof Any(a=sys.numbers.Nat, b=predicate)>", "9", "5"])
         self.assertTrue(any(node.get("const") for node in payload["nodes"]))
         self.assertTrue(any(node.get("constructor") for node in payload["nodes"]))
-        self.assertTrue(any(class_spec["sort"] == 0 for class_spec in payload["classes"]))
+        self.assertTrue(any(family["sort"] == 0 for family in payload["generatedPropositions"]))
 
     def test_library_nat_api_round_trip_and_ui_selectors(self):
         status, _, body = self.request("GET", "/nat_example.nod")
@@ -243,8 +268,8 @@ class ServerTests(unittest.TestCase):
             "logic.AnyBuilder(a=sys.numbers.Nat, b=always)", "sys.numbers.Nat", "logic.Truth",
             "<proof logic.AnyBuilder(a=sys.numbers.Nat, b=always)>", "true",
             "logic.AnyBuilder(a=sys.numbers.Nat, b=never)",
-            "logic.ExistsBuilder(a=logic.Packed@logic.Packed, b=project)",
-            "<proof logic.ExistsBuilder(a=logic.Packed@logic.Packed, b=project)>",
+            "logic.ExistsBuilder(a=logic.Packed.pair@logic.Packed, b=project)",
+            "<proof logic.ExistsBuilder(a=logic.Packed.pair@logic.Packed, b=project)>",
         ])
         self.assertEqual(payload["variables"]["logic.P"]["typeValue"], "logic.AnyBuilder(a=sys.numbers.Nat, b=always)")
         self.assertEqual(payload["variables"]["erased"]["type"], "logic.AnyBuilder(a=sys.numbers.Nat, b=always)")
@@ -253,13 +278,13 @@ class ServerTests(unittest.TestCase):
         proposition = next(p for p in payload["generatedPropositions"] if p["schema"] == "logic.AnyBuilder" and p["evidenceSpecifications"])
         self.assertEqual(proposition["schema"], "logic.AnyBuilder")
         self.assertEqual(proposition["sort"], 0)
-        self.assertEqual(proposition["evidenceSpecifications"], ["logic.Evidence"])
+        self.assertEqual(proposition["evidenceSpecifications"], ["logic.AnyBuilder.evidence"])
         generators = [fn for fn in payload["functions"] if fn.get("generator")]
-        self.assertEqual({fn["name"] for fn in generators}, {"logic.AnyBuilder", "logic.AnyBuilder.alternative", "logic.ExistsBuilder"})
-        self.assertEqual({fn["name"] for fn in generators if fn["unnamed"]}, {"logic.AnyBuilder", "logic.ExistsBuilder"})
+        self.assertEqual({fn["name"] for fn in generators}, {"logic.AnyBuilder.cls", "logic.ExistsBuilder.cls"})
+        self.assertFalse(any(fn["unnamed"] for fn in generators))
         self.assertTrue(all(fn["semanticReturns"] == "Sort(0)" and fn["layout"] for fn in generators))
-        evidence = next(s for s in payload["classes"] if s["name"] == "logic.Evidence")
-        self.assertEqual(evidence["semanticResults"], [proposition["type"]])
+        evidence = next(s for s in payload["families"] if s["name"] == "logic.AnyBuilder")
+        self.assertEqual([case["name"] for case in evidence["cases"]], ["evidence"])
         self.assertTrue(all(obj["fields"] == {} for obj in payload["objects"] if obj["prop"]))
 
     def test_layout_example_asset_and_static_views_round_trip(self):
@@ -270,10 +295,11 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(payload["output"], [
             "numbers.Nat{}", "numbers.Nat{}", "false", "<proof choice.Choice>", "3",
         ])
-        self.assertEqual(payload["variableViews"]["numbers.One"]["layout"], "numbers.NatSuccessor")
+        self.assertEqual(payload["variableViews"]["numbers.One"]["layout"], "numbers.Nat.succ")
         self.assertIsNone(payload["variableViews"]["erasedOne"]["layout"])
-        status, error = self.run_source("package main {" + (body.decode() + "print(erasedOne.currentNat);") + "\n}")
+        status, error = self.run_source(body.decode().removesuffix("}\n") + "print(erasedOne.previous);\n}")
         self.assertEqual(status, 400)
+        self.assertEqual(error["error"]["stage"], "type")
         self.assertNotIn("nodes", error)
         self.assertNotIn("output", error)
 

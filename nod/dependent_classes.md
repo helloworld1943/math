@@ -182,6 +182,197 @@ constructor func SomeEvidence(Some.a witness,@@H h) SomeEvidence@Some {
 }
 ```
 
+## Named families with separate case layouts
+
+[named_family_example.nod](./named_family_example.nod) combines a Nat-like
+data family with a parameterized universal proposition. This syntax gives
+each construction case its own fields:
+
+```text
+public class Nat@Type {
+    public zero: {},
+    public succ: {
+        public Nat previous;
+        func succ(Nat current) {this.previous=current;}
+    }
+}
+Nat n=Nat.zero();
+Nat.succ@Nat one=Nat.succ(n);
+```
+
+`Nat` is the semantic type; `Nat.zero` and `Nat.succ` identify distinct
+construction layouts. `Nat.zero()` and `Nat.succ(n)` construct values.
+The zero case has no fields; only succ has `previous`. An ordinary `Nat`
+view does not expose that field. Use the `Nat.succ@Nat` view or an exhaustive
+data `match` to establish the case before projecting:
+
+```text
+match n {
+    case Nat.zero z {print("zero");}
+    case Nat.succ s {print(s.previous);}
+}
+```
+
+The class header must specify `@Type` or `@Prop`. Case blocks are separated
+by commas; a trailing comma is allowed. Each nonempty case needs exactly
+one `func` with the case's name. Its result is inferred to be its own layout
+at the selected semantic family. An explicit result, when written, must
+preserve that family. An empty `{}` case supplies a nullary constructor;
+this is not a default value for variables. `Nat n;` is rejected until
+the language has an explicit, checked uninitialized-storage model. Use
+`Nat n=Nat.zero();`. Direct record literals and nil do not bypass cases.
+
+The optional reserved `cls` block declares immutable family parameters and
+one formation function. With no `cls`, there is one parameterless semantic
+family: no artificial `Nat.cls()` call or runtime family object is needed.
+With `cls`, family selection remains explicit:
+
+```text
+class AnyBuilder@Prop {
+    cls: {
+        public const @@Type a;
+        public TypeAlias B=a->Prop;
+        public const B b;
+        func cls(a,b) {class.a=a;class.b=b;}
+    },
+    evidence: {
+        TypeAlias H=((x:class.a)->class.b(x));
+        const @@H h;
+        func evidence(@@H h) {this.h=h;}
+    }
+}
+// A, B and h stand for separately checked definitions:
+const AnyBuilder@Prop P=AnyBuilder.cls(A,B);
+P proof=P.evidence(h);
+print(AnyBuilder.cls(A,B).evidence(h));
+```
+
+`class` denotes the selected immutable family metadata; `this` denotes the
+new case instance. Different cases need not share payload fields or aliases.
+There is no shared `AnyBuilder@P` payload view in this named-case form.
+Use semantic `P`, or `AnyBuilder.evidence@P` / `P.evidence@P` when a known
+case is required. A view or match branch qualified by another selected
+receiver cannot silently substitute different family parameters.
+`AnyBuilder.evidence(h)` is rejected; it does not infer a missing `cls`
+receiver. Metadata names cannot shadow case names or `cls`.
+
+Cases and their constructors are package-visible by default, as in other
+Nod declarations. Mark the case `public caseName: {...}` to export both its
+nullary/explicit constructor, or mark its function public. The enclosing
+family must also be public. Fields and aliases retain their own visibility;
+public signatures cannot expose private signature dependencies. A public
+family alone does not grant access to private construction rules.
+
+All existing initialization order, authority, universe and proof checks
+apply. Prop instances remain opaque and cannot be matched to extract data;
+proof constructors cannot loop or perform runtime effects. This introduces
+an inductive-like declaration organization, not Lean's induction kernel,
+structural equality or a positivity/consistency theorem.
+
+The parser normalizes each case to a distinct checked layout. Source case
+blocks remain linked into the executed graph. Reports use readable names
+such as `Nat.succ` and include a `families` array listing each case's payload
+separately; compiler receiver metadata is not listed as a user payload field.
+Independent Language X still explicitly rejects these unported family
+forms without emitting partial X or invoking Nod as a fallback.
+
+## Owned family class and instance contexts
+
+The earlier two-bracket syntax below remains supported for a family whose
+constructors all share one instance layout. Prefer named case blocks above
+when constructors need different payloads.
+
+[family_example.nod](./family_example.nod) is a complete executable example
+of a family declaration that owns both formation and introduction:
+
+```text
+class AnyBuilder {
+    [
+        public const @@Type a;
+        public TypeAlias B=a->Prop;
+        public const B b;
+        func AnyBuilder(a,b) AnyBuilder@Prop {
+            class.a=a;
+            class.b=b;
+        }
+    ][
+        TypeAlias H=((x:class.a)->class.b(x));
+        const @@H h;
+        func constructor Evidance(@@H h) AnyBuilder@class {
+            this.h=h;
+        }
+    ]
+}
+```
+
+The first bracketed section contains immutable family metadata and exactly
+one formation function, whose name must match the class and whose explicit
+result must be `ClassName@Prop` or `ClassName@Type`. In its body, `class.a`
+initializes metadata just as a checked schema constructor does. Formation
+cannot print, loop, mutate external state, or bypass complete field
+initialization. Metadata field dependencies retain their existing declaration
+and initialization order. Its specification universe defaults to `Sort(2)`;
+an explicit class sort can increase that bound when needed.
+
+The second section contains instance payload fields, dependent aliases and
+one or more named `func constructor` declarations. Here `class` means the
+selected immutable family description, while `this` means the new instance.
+An introduction must explicitly return `ClassName@class`: it cannot switch
+to a different family or replace the selected parameters.
+
+These are the two supported receiver forms:
+
+```text
+const AnyBuilder@Prop P=AnyBuilder(A,B);
+AnyBuilder@P first=P.Evidance(h);
+print(AnyBuilder(A,B).Evidance(h));
+```
+
+The second call forms the family inline rather than naming it. Both calls
+check `h` against the contract specialized with that receiver's metadata.
+`AnyBuilder.Evidance(h)` is rejected: no family receiver is inferred or
+automatically constructed from the evidence argument. `A`, `B` and `h` in
+this fragment stand for separately checked definitions; the complete example
+provides them.
+
+`@Type` also supports data families:
+
+```text
+class Cell {
+    [public const @@Type a;
+     func Cell(a) Cell@Type {class.a=a;}
+    ][class.a value;
+      func constructor make(value) Cell@class {this.value=value;}
+    ]
+}
+const Cell@Type C=Cell(Int);
+Cell@C cell=C.make(3);
+cell.value=4;
+```
+
+As elsewhere, fields are package-visible by default; `public` fields and
+constructors can be exported from a public family. Public signatures still
+require public aliases and metadata dependencies. Prop instances remain
+opaque, their constructors/payload callbacks must pass the existing totality
+and effect audit, and their fields cannot be extracted as unrestricted data.
+Type instances retain ordinary field mutability rules.
+
+Implementation: parser normalization emits a checked schema layout plus
+a compiler-private instance layout, with an immutable family receiver
+parameter. The internal `__family` prefix is reserved and cannot be used as
+a source handle. The receiver is family metadata, not an ordinary payload
+field contributing an extra universe level to an instance. Both layouts and
+their association are reported in the playground as `familyInstanceLayout`
+and `familySchema`; source `ClassName@P` selects the instance layout, while
+`ClassName@Prop` / `ClassName@Type` selects the metadata layout. This is not
+Lean's kernel, nor a new guarantee of consistency for arbitrary introduction
+rules.
+
+Old class and external constructor syntax remains supported, including
+the following proposition-parameterized introduction. Original Nod runs
+owned families; independent Language X translation rejects them explicitly
+until its family semantics are ported. It never silently invokes Nod.
+
 ## A proposition-parameterized introduction
 
 ```text

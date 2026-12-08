@@ -275,12 +275,23 @@ function render() {
   for (const classInfo of accepted.classes || []) {
     const span = document.createElement("span");
     span.textContent = `${classInfo.name}${classInfo.evidenceTarget ? ` -> ${classInfo.evidenceTarget} [evidence specification]` : `:Sort(${classInfo.sort})`} { ${classInfo.fields.map(field => `${field.const ? "const " : ""}${field.name}:${field.type}`).join("; ")} }${classInfo.constructors.length ? ` / constructors: ${classInfo.constructors.join(", ")}` : ""}`;
+    if (classInfo.familyInstanceLayout)
+      span.textContent += ` / family class context; instance layout: ${classInfo.familyInstanceLayout}`;
+    if (classInfo.familySchema)
+      span.textContent += ` / instance context of ${classInfo.familySchema}`;
     if (classInfo.aliases?.length)
       span.textContent += ` / checked aliases (no storage): ${classInfo.aliases.map(alias => `${alias.public ? "public " : ""}TypeAlias ${alias.name}=${alias.type}`).join("; ")}`;
     if (classInfo.resultContract)
       span.textContent += ` / common result contract: ${classInfo.resultContract}`;
     if (classInfo.abstract)
       span.textContent += ` / abstract required methods: ${classInfo.requiredMethods.map(method => `${method.name}(${method.parameters.map(([name, type]) => `${name}:${type}`).join(", ")}) ${method.returns || "[no result]"}`).join("; ")}`;
+    el("classes").append(span);
+  }
+  for (const family of accepted.families || []) {
+    const span = document.createElement("span");
+    span.textContent = `${family.name}: ${family.parameterized ? `family formed by ${family.formation}` : "parameterless family"} / cases: `
+      + family.cases.map(item => `${item.name} { ${item.fields.map(field =>
+        `${field.const ? "const " : ""}${field.name}:${field.type}`).join("; ")} }`).join(" | ");
     el("classes").append(span);
   }
   if (!accepted.classes?.length) el("classes").textContent = "None";
@@ -295,7 +306,7 @@ function render() {
   for (const proposition of accepted.generatedPropositions || []) {
     const span = document.createElement("span");
     const fields = Object.entries(proposition.fields).map(([name, value]) => `${name}:${value}`).join("; ");
-    span.textContent = `${proposition.type}:Prop / Sort(${proposition.sort}) / schema: ${proposition.schema} { ${fields} } / evidence specifications: ${proposition.evidenceSpecifications.join(", ") || "None"}`;
+    span.textContent = `${proposition.type}:Sort(${proposition.sort}) / schema: ${proposition.schema} { ${fields} } / construction specifications: ${proposition.evidenceSpecifications.join(", ") || "None"}`;
     if (proposition.aliases?.length)
       span.textContent += ` / specialized type aliases (not values): ${proposition.aliases.map(alias => `${alias.name}:${alias.type}`).join("; ")}`;
     el("propositions").append(span);
@@ -442,6 +453,8 @@ for (const [id, path, json] of [
   ["nat-bound-example", "/nat_bound_example.nod", false],
   ["string-example", "/string_example.nod", false],
   ["any-evidence-example", "/any_evidence_example.nod", false],
+  ["family-example", "/family_example.nod", false],
+  ["named-family-example", "/named_family_example.nod", false],
   ["abstract-example", "/abstract_example.nod", false],
   ["dependency-example", "/package_dependency_example.json", true],
 ]) {

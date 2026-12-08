@@ -1,0 +1,50 @@
+package main {
+public class Nat@Type {
+    public zero: {},
+    public succ: {
+        public Nat previous;
+        func succ(Nat current) {
+            this.previous=current;
+        }
+    }
+}
+
+Nat n=Nat.zero();
+Nat one=Nat.succ(n);
+Nat.succ@Nat known=Nat.succ(one);
+print(known.previous==one);
+match one {
+    case Nat.zero z {print("zero");}
+    case Nat.succ s {print(s.previous==n);}
+}
+
+class Truth@Prop {intro: {}}
+class Functions {}
+static func Functions.truth(Int x) Prop {return Truth;}
+class IntProofs {TypeAlias H=((x:Int)->Truth);}
+static func H IntProofs.prove {return Truth.intro();}
+
+class AnyBuilder@Prop {
+    cls: {
+        public const @@Type a;
+        public TypeAlias B=a->Prop;
+        public const B b;
+        func cls(a,b) {
+            class.a=a;
+            class.b=b;
+        }
+    },
+    evidence: {
+        TypeAlias H=((x:class.a)->class.b(x));
+        const @@H h;
+        func evidence(@@H h) {
+            this.h=h;
+        }
+    }
+}
+
+const AnyBuilder@Prop P=AnyBuilder.cls(Int,Functions.truth);
+P proof=P.evidence(IntProofs.prove);
+print(proof);
+print(AnyBuilder.cls(Int,Functions.truth).evidence(IntProofs.prove));
+}

@@ -1,30 +1,29 @@
 package numbers {
-    public Define Nat:Type;
-    public class NatZero {}
-    public constructor func NatZero() NatZero@Nat {}
-    public const NatZero@Nat Zero=NatZero();
-    public class NatSuccessor { public const @@Nat currentNat; }
-    public constructor func NatSuccessor(@@Nat n) NatSuccessor@Nat {
-        this.currentNat=n;
+public class Nat@Type {
+    public zero: {},
+    public succ: {
+        public const @@Nat previous;
+        func succ(@@Nat n) {this.previous=n;}
     }
-    public const NatSuccessor@Nat One=NatSuccessor(Zero);
+}
+public const Nat.zero@Nat Zero=Nat.zero();
+public const Nat.succ@Nat One=Nat.succ(Zero);
 }
 
 package choice {
-    public Define Truth:Prop;
-    public Define Falsehood:Prop;
-    public Define Choice:Prop;
-    public class TruthBuilder {}
-    public constructor func TruthBuilder() TruthBuilder@Truth {}
-    public class ChoiceLeft { const @@Truth proof; }
-    public class ChoiceRight { const @@Falsehood proof; }
-    public constructor func ChoiceLeft(@@Truth proof) ChoiceLeft@Choice {
-        this.proof=proof;
+public class Truth@Prop {public intro: {}}
+public Define Falsehood:Prop;
+public class Choice@Prop {
+    public left: {
+        const @@Truth proof;
+        func left(@@Truth proof) {this.proof=proof;}
+    },
+    public right: {
+        const @@Falsehood proof;
+        func right(@@Falsehood proof) {this.proof=proof;}
     }
-    public constructor func ChoiceRight(@@Falsehood proof) ChoiceRight@Choice {
-        this.proof=proof;
-    }
-    public const ChoiceLeft@Choice left=ChoiceLeft(TruthBuilder());
+}
+public const Choice.left@Choice left=Choice.left(Truth.intro());
 }
 
 package main {
@@ -35,12 +34,11 @@ const @@numbers.Nat erasedZero=numbers.Zero;
 const @@numbers.Nat erasedOne=numbers.One;
 const @@choice.Choice erasedChoice=choice.left;
 print(numbers.Zero);
-print(numbers.One.currentNat);
+print(numbers.One.previous);
 print(erasedZero==erasedOne);
 print(erasedChoice);
-// This custom numbers.Nat stays separate from the shipped sys.numbers.Nat.
+// This custom family is separate from the installed Nat library.
 print(sys.numbers.Numbers.toInt(sys.numbers.Numbers.add(
     sys.numbers.Numbers.fromInt(1),sys.numbers.Numbers.fromInt(2))));
-// No Falsehood constructor exists, so ChoiceRight cannot be called here.
-
+// No Falsehood constructor exists, so Choice.right cannot be called.
 }

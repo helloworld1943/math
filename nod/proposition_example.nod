@@ -1,68 +1,59 @@
 package logic {
-    import sys.numbers;
-    public Define Truth:Prop;
-    public Define Falsehood:Prop;
-    public class TruthBuilder {}
-    public constructor func TruthBuilder() TruthBuilder@Truth {}
-    public class Functions {}
+import sys.numbers;
 
-    public class AnyBuilder:Sort(2) {
+public class Truth@Prop {public intro: {}}
+public Define Falsehood:Prop;
+public class Functions {
+    public TypeAlias Universal=((n:Nat)->Truth);
+}
+public static func Functions.always(Nat n) Prop {return Truth;}
+public static func Functions.never(Nat n) Prop {return Falsehood;}
+public static func Universal Functions.prove {return Truth.intro();}
+
+public class AnyBuilder@Prop {
+    public cls: {
         public const @@Type a;
-        public TypeAlias B = a -> Prop;
+        public TypeAlias B=a->Prop;
         public const @@B b;
-    }
-    public constructor func AnyBuilder(@@Type a, @@B b) AnyBuilder@Prop {
-        this.a=a;
-        this.b=b;
-    }
-    public constructor func AnyBuilder.alternative(@@Type a, @@B b) AnyBuilder@Prop {
-        this.a=a;
-        this.b=b;
-    }
-    public static func Functions.always(Nat n) Prop { return Truth; }
-    public static func Functions.never(Nat n) Prop { return Falsehood; }
-    public const AnyBuilder@Prop P=AnyBuilder(Nat,Functions.always);
-    public const AnyBuilder@Prop P2=AnyBuilder.alternative(Nat,Functions.always);
-    public const AnyBuilder@Prop Q=AnyBuilder(Nat,Functions.never);
-
-    public class Evidence {
-        public TypeAlias H = ((x:P.a) -> P.b(x));
+        func cls(a,b) {class.a=a;class.b=b;}
+    },
+    public evidence: {
+        public TypeAlias H=((x:class.a)->class.b(x));
         const @@H h;
+        func evidence(@@H h) {this.h=h;}
     }
-    public constructor func Evidence(@@H h) Evidence@P { this.h=h; }
-    public static func H Evidence.prove { return TruthBuilder(); }
-    public const Evidence@P universal=Evidence(Evidence.prove);
+}
+public const AnyBuilder@Prop P=AnyBuilder.cls(Nat,Functions.always);
+public const AnyBuilder@Prop P2=AnyBuilder.cls(Nat,Functions.always);
+public const AnyBuilder@Prop Q=AnyBuilder.cls(Nat,Functions.never);
+public const P universal=P.evidence(Functions.prove);
 
-    public class ExistsBuilder:Sort(2) {
-        public const @@Type a;
-        public TypeAlias B = a -> Prop;
-        public const @@B b;
-    }
-    public constructor func ExistsBuilder(@@Type a, @@B b) ExistsBuilder@Prop {
-        this.a=a;
-        this.b=b;
-    }
-    public class Packed {
+public class Packed@Type {
+    public pair: {
         public const @@Prop p;
         public const @@p h;
+        func pair(p,h) {this.p=p;this.h=h;}
     }
-    public constructor func Packed(p,h) Packed@Packed {
-        this.p=p;
-        this.h=h;
-    }
-    public static func Functions.project(Packed@Packed x) Prop { return x.p; }
-    public const ExistsBuilder@Prop Some=ExistsBuilder(Packed@Packed,Functions.project);
-    public class SomeEvidence {
-        public const Some.a witness;
-        public TypeAlias H = Some.b(witness);
+}
+public static func Functions.project(Packed.pair@Packed x) Prop {return x.p;}
+
+public class ExistsBuilder@Prop {
+    public cls: {
+        public const @@Type a;
+        public TypeAlias B=a->Prop;
+        public const @@B b;
+        func cls(a,b) {class.a=a;class.b=b;}
+    },
+    public evidence: {
+        public const class.a witness;
+        public TypeAlias H=class.b(witness);
         const @@H h;
+        func evidence(witness,@@H h) {this.witness=witness;this.h=h;}
     }
-    public constructor func SomeEvidence(Some.a witness, @@H h) SomeEvidence@Some {
-        this.witness=witness;
-        this.h=h;
-    }
-    public const Packed@Packed packed=Packed(Truth,TruthBuilder());
-    public const SomeEvidence@Some existential=SomeEvidence(packed,TruthBuilder());
+}
+public const ExistsBuilder@Prop Some=ExistsBuilder.cls(Packed.pair@Packed,Functions.project);
+public const Packed.pair@Packed packed=Packed.pair(Truth,Truth.intro());
+public const Some existential=Some.evidence(packed,Truth.intro());
 }
 
 package main {
@@ -77,5 +68,4 @@ print(logic.P==logic.P2);
 print(logic.Q);
 print(logic.Some);
 print(logic.existential);
-
 }

@@ -1,101 +1,63 @@
 package main {
 import sys.numbers;
-public class Functions{public TypeAlias Unary = Int->Int;}
-// A class may carry a type, followed by values that depend on it.
-// Type means Sort(1); this data class lives one universe higher.
-class Box : Sort(2) {
-    const A : Type;
-    value : A;
-}
-class BoxInput : Sort(2) {
-    const A : Type;
-    value : A;
-}
 
-constructor func Box.make(BoxInput input) Box {
-    this.A = input.A;
-    this.value = input.value;
+// Family metadata selects the type; each value belongs to its own case.
+class Box@Type {
+    cls: {
+        public const @@Type a;
+        func cls(a) {class.a=a;}
+    },
+    value: {
+        public class.a value;
+        func value(value) {this.value=value;}
+    }
 }
-
-const BoxInput numberInput = BoxInput{A:Nat, value:Numbers.fromInt(5)};
-const Box numbers = Box.make(numberInput);
-numbers.value = Numbers.fromInt(6); // A stays fixed; layout may change.
+const Box@Type NumberBox=Box.cls(Nat);
+NumberBox.value@NumberBox numbers=NumberBox.value(Numbers.fromInt(5));
+numbers.value=Numbers.fromInt(6);
 print(Numbers.toInt(numbers.value));
 
-const BoxInput flagInput = BoxInput{A:Bool, value:true};
-const Box flags = Box.make(flagInput);
+const Box@Type FlagBox=Box.cls(Bool);
+FlagBox.value@FlagBox flags=FlagBox.value(true);
 print(flags.value);
 
-// Functions are values. There is no native Pi function or keyword.
-static func Functions.increment(x:Int) Int {
-    return x + 1;
+class Functions:Sort(2) {
+    public TypeAlias Unary=Int->Int;
+    public TypeAlias Identity=((T:Type)->(x:T)->T);
 }
-static func Functions.apply(x:Int, operation:Functions.Unary) Int {
-    return operation(x);
-}
-print(Functions.apply(3, Functions.increment));
+static func Functions.increment(Int x) Int {return x+1;}
+static func Functions.apply(Int x,Functions.Unary operation) Int {return operation(x);}
+static func Identity Functions.identity {return x;}
+print(Functions.apply(3,Functions.increment));
 
-// A universe marker is for checking, not a mutable runtime universe number.
-// Classes in Prop do not get default/nil/field-based proof creation.
-class Truth : Prop {}
-constructor func Truth.intro() Truth {}
-
-class Any : Prop {
-    const A : SortU;
-    TypeAlias B = A -> Prop;
-    const b : B;
-    TypeAlias H = ((x : A) -> b(x));
-    const h : H;
+class Truth@Prop {intro: {}}
+class Any@Prop {
+    cls: {
+        public const @@Type a;
+        public TypeAlias B=a->Prop;
+        public const B b;
+        func cls(a,b) {class.a=a;class.b=b;}
+    },
+    evidence: {
+        TypeAlias H=((x:class.a)->class.b(x));
+        const @@H h;
+        func evidence(@@H h) {this.h=h;}
+    }
 }
-class AnyInput : Sort(2) {
-    const A : Type;
-    TypeAlias B = A -> Prop;
-    const b : B;
-    TypeAlias H = ((x : A) -> b(x));
-    const h : H;
-}
+static func Functions.predicate(Nat n) Prop {return Truth;}
+static func Functions.prove(Nat n) Truth {return Truth.intro();}
+const Any@Prop All=Any.cls(Nat,Functions.predicate);
+All proof=All.evidence(Functions.prove);
+print(proof);
 
-constructor func Any.intro(AnyInput input) Any {
-    this.A = input.A;
-    this.b = input.b;
-    this.h = input.h;
-}
-
-static func Functions.predicate(x:Nat) Prop {
-    return Truth;
-}
-static func Functions.evidence(x:Nat) Truth {
-    return Truth.intro();
-}
-
-const AnyInput evidenceInput = AnyInput{A:Nat, b:Functions.predicate, h:Functions.evidence};
-Any proof = Any.intro(evidenceInput);
-print(proof); // Opaque proof display; no unrestricted extraction of A or B.
-
-// A const field stays fixed even when the object has another alias.
+// Ordinary records remain useful for composition and const storage.
 class Config {
     const Nat length;
     Int spare;
 }
-Config config = Config{length:NatSuccessor(NatSuccessor(NatSuccessor(NatZero())))};
-Config alias = config;
-alias.spare = 9;
+Config config=Config{length:NatSuccessor(NatSuccessor(NatSuccessor(NatZero())))};
+Config alias=config;
+alias.spare=9;
 print(config.spare);
-// alias.length = 4; would be rejected.
-
-// A reusable dependent function is a field of a constructed class.
-class Identity : Sort(2) {
-    const A : Type;
-    TypeAlias Apply = A -> A;
-    TypeAlias I = ((T:Type) -> (x:T) -> T);
-    const apply : Apply;
-}
-static func I Identity.identity { return x; }
-constructor func Identity(A a) Identity {
-    this.A = a;
-    this.apply = Identity.identity(a);
-}
-const Identity identity = Identity(Nat);
-print(Numbers.toInt(identity.apply(Numbers.fromInt(5))));
-
+print(Numbers.toInt(Functions.identity(Nat,Numbers.fromInt(5))));
 }
