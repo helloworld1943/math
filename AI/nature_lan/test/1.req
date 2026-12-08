@@ -1,0 +1,237 @@
+global {
+    node elephant;
+    Req_IsElephant(elephant);
+
+    node monkey;
+    Req_IsMonkey(monkey);
+
+    node rabbit;
+    Req_IsRabbit(rabbit);
+
+    node frog;
+    Req_IsAnimal(frog);
+
+    node tiger;
+    Req_IsTiger(tiger);
+
+    node forest;
+    Req_IsForest(forest);
+
+    node home;
+    node burrow;
+    Req_Has(rabbit, burrow);
+
+    other_animals {}
+
+    later_friends {}
+
+    narrative [
+        wandering {
+            ref(global.elephant) elephant;
+            ref(global.forest) forest;
+
+            node loneliness;
+            Req_HasAttribute(elephant, loneliness);
+
+            node wandering;
+            Req_IsMoving(wandering);
+            Req_Agent(wandering, elephant);
+            Req_EventLocation(wandering, forest);
+
+            friendship_goal {
+                ref(global.elephant) elephant;
+                ref(global.other_animals) prospective_friends;
+                Req_FriendOf(elephant, prospective_friends);
+            }
+            Req_EventPurpose(wandering, friendship_goal);
+        }
+        Req_IsAssertedContext(wandering);
+
+        monkey_reply {
+            ref(global.monkey) monkey;
+            ref(global.elephant) elephant;
+
+            claim {
+                ref(global.elephant) elephant;
+                node size_for_swinging;
+                Req_HasSize(elephant, size_for_swinging);
+            }
+            Req_IsAttributedClaim(claim);
+            Req_Says(monkey, claim);
+
+            node speaking;
+            Req_IsSpeaking(speaking);
+            Req_Agent(speaking, monkey);
+            Req_EventTopic(speaking, elephant);
+            Req_Theme(speaking, claim);
+        }
+        Req_IsAssertedContext(monkey_reply);
+
+        rabbit_reply {
+            ref(global.rabbit) rabbit;
+            ref(global.elephant) elephant;
+            ref(global.burrow) burrow;
+
+            claim {
+                ref(global.elephant) elephant;
+                node size_for_burrow;
+                Req_HasSize(elephant, size_for_burrow);
+            }
+            Req_IsAttributedClaim(claim);
+            Req_Says(rabbit, claim);
+
+            node speaking;
+            Req_IsSpeaking(speaking);
+            Req_Agent(speaking, rabbit);
+            Req_EventTopic(speaking, elephant);
+            Req_Theme(speaking, claim);
+            Req_EventTopic(speaking, burrow);
+        }
+        Req_IsAssertedContext(rabbit_reply);
+
+        frog_reply {
+            ref(global.frog) frog;
+            ref(global.elephant) elephant;
+
+            claim {
+                ref(global.elephant) elephant;
+                node weight_for_jumping;
+                Req_HasAttribute(elephant, weight_for_jumping);
+            }
+            Req_IsAttributedClaim(claim);
+            Req_Says(frog, claim);
+
+            node speaking;
+            Req_IsSpeaking(speaking);
+            Req_Agent(speaking, frog);
+            Req_EventTopic(speaking, elephant);
+            Req_Theme(speaking, claim);
+        }
+        Req_IsAssertedContext(frog_reply);
+
+        return_home {
+            ref(global.elephant) elephant;
+            ref(global.home) home;
+            node walking_home;
+            Req_IsTraveling(walking_home);
+            Req_Agent(walking_home, elephant);
+            Req_Destination(walking_home, home);
+            node being_alone;
+            Req_EventManner(walking_home, being_alone);
+        }
+        Req_IsAssertedContext(return_home);
+
+        danger {
+            ref(global.other_animals) animals;
+            ref(global.tiger) tiger;
+            ref(global.forest) forest;
+
+            node next_morning;
+            Req_IsTime(next_morning);
+
+            node flight;
+            Req_IsMoving(flight);
+            Req_Agent(flight, animals);
+            Req_EventTime(flight, next_morning);
+            node fear;
+            Req_EventManner(flight, fear);
+
+            node attack;
+            Req_IsEvent(attack);
+            Req_Agent(attack, tiger);
+            Req_Patient(attack, forest);
+            Req_EventLocation(attack, forest);
+            Req_EventTime(attack, next_morning);
+        }
+        Req_IsAssertedContext(danger);
+
+        confrontation {
+            ref(global.elephant) elephant;
+            ref(global.tiger) tiger;
+            ref(global.forest) forest;
+            ref(global.other_animals) animals;
+
+            node approach;
+            Req_IsMoving(approach);
+            Req_Agent(approach, elephant);
+            Req_Destination(approach, tiger);
+            Req_EventLocation(approach, forest);
+
+            node standing_ground;
+            Req_IsEvent(standing_ground);
+            Req_Agent(standing_ground, elephant);
+            Req_EventLocation(standing_ground, forest);
+
+            node driving_away;
+            Req_IsEvent(driving_away);
+            Req_Agent(driving_away, elephant);
+            Req_Patient(driving_away, tiger);
+            Req_Beneficiary(driving_away, animals);
+            Req_EventLocation(driving_away, forest);
+
+            node tiger_departure;
+            Req_IsMoving(tiger_departure);
+            Req_Agent(tiger_departure, tiger);
+            Req_Source(tiger_departure, forest);
+            Req_EventResult(driving_away, tiger_departure);
+
+            Req_Before(approach, standing_ground);
+            Req_Before(standing_ground, driving_away);
+        }
+        Req_IsAssertedContext(confrontation);
+
+        aftermath {
+            ref(global.forest) forest;
+            node safety;
+            Req_HasAttribute(forest, safety);
+        }
+        Req_IsAssertedContext(aftermath);
+
+        return_of_animals {
+            ref(global.other_animals) animals;
+            ref(global.elephant) elephant;
+
+            node returning;
+            Req_IsMoving(returning);
+            Req_Agent(returning, animals);
+
+            node looking;
+            Req_IsObserving(looking);
+            Req_Agent(looking, animals);
+            Req_Theme(looking, elephant);
+            node changed_attitude;
+            Req_EventManner(looking, changed_attitude);
+            Req_Before(returning, looking);
+        }
+        Req_IsAssertedContext(return_of_animals);
+
+        recognition {
+            ref(global.elephant) elephant;
+            ref(global.other_animals) animals;
+            ref(global.narrative.confrontation.driving_away) protection_event;
+            node suitable_size;
+            Req_HasSize(elephant, suitable_size);
+            Req_Beneficiary(protection_event, animals);
+        }
+        Req_IsAssertedContext(recognition);
+
+        friendship {
+            ref(global.elephant) elephant;
+            ref(global.later_friends) friends;
+            Req_FriendOf(elephant, friends);
+        }
+        Req_IsAssertedContext(friendship);
+
+        Req_Before(wandering, monkey_reply);
+        Req_Before(monkey_reply, rabbit_reply);
+        Req_Before(rabbit_reply, frog_reply);
+        Req_Before(frog_reply, return_home);
+        Req_Before(return_home, danger);
+        Req_Before(danger, confrontation);
+        Req_Before(confrontation, aftermath);
+        Req_Before(aftermath, return_of_animals);
+        Req_Before(return_of_animals, recognition);
+        Req_Before(recognition, friendship);
+    ]
+    Req_IsAssertedContext(narrative);
+}

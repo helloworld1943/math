@@ -3,6 +3,7 @@
 const $ = (id) => document.getElementById(id);
 const examples = {
   class: { "main.nod": "class Counter { Int value; }" },
+  sequence: { "main.nod": "package main { print(1); print(1); print(2); }" },
   counter: { "main.nod": `package main {
 class Counter { Int value; }
 constructor func Counter(Int value) Counter { this.value=value; }
@@ -60,8 +61,7 @@ public static func Functions.add(Int a,Int b) Int {return a+b;}
   },
 };
 
-let files = { ...examples.class };
-let results = {};
+let files = { ...examples.counter };
 let selectedFile = "main.nod";
 let busy = false;
 
@@ -80,24 +80,19 @@ function options(element, names) {
 }
 
 function invalidate(message) {
-  results = {};
-  options($("result-file"), []);
-  $("regenerated").value = "";
   $("output").textContent = "Previous results invalidated. No current run.";
+  $("state").textContent = "No current execution state.";
   $("reductions").textContent = "No current Nod reduction trace.";
   $("inferences").textContent = "No current inference results.";
   $("decorated").value = "";
   status(message);
 }
 
-function showResults(result) {
-  results = { "main.nod": result.source, ...result.sources };
-  options($("result-file"), Object.keys(results));
-  $("regenerated").value = results["main.nod"];
+function showGraph(result) {
   $("decorated").value = result.decorated;
   $("reductions").textContent = result.reductions
     ? [...new Set(result.reductions.map((row) => `${row.file}: ${row.production} → ${row.meaning}`))].join("\n")
-    : "Handwritten Req → Nod: no source parser reductions were used for this direction.";
+    : "Req checked directly: no Nod source parser or source generator was used.";
   $("inferences").textContent = result.inferences.map((row) =>
     `${row.rule}\n  derived ${row.predicate}(${row.targets.join(", ")})`).join("\n\n") || "No additional facts derived.";
 }
@@ -127,9 +122,7 @@ async function action(work) {
   try {
     await work();
   } catch (error) {
-    results = {};
-    options($("result-file"), []);
-    $("regenerated").value = "";
+    $("state").textContent = "No accepted execution state.";
     $("decorated").value = "";
     $("reductions").textContent = "No accepted result.";
     $("inferences").textContent = "No accepted result.";
@@ -146,15 +139,12 @@ async function action(work) {
 $("source").addEventListener("input", () => {
   files[selectedFile] = $("source").value;
   $("req").value = "";
-  invalidate("Nod changed. Convert again to create a current Req graph.");
+  invalidate("Nod changed. Compile again to create a current Req graph.");
 });
-$("req").addEventListener("input", () => invalidate("Req changed. Convert back to validate the edited graph."));
+$("req").addEventListener("input", () => invalidate("Req changed. Check or run the edited graph directly."));
 $("source-file").addEventListener("change", () => {
   selectedFile = $("source-file").value;
   $("source").value = files[selectedFile];
-});
-$("result-file").addEventListener("change", () => {
-  $("regenerated").value = results[$("result-file").value] || "";
 });
 $("load").addEventListener("click", () => {
   files = { ...examples[$("example").value] };
@@ -162,32 +152,48 @@ $("load").addEventListener("click", () => {
   options($("source-file"), Object.keys(files));
   $("source").value = files[selectedFile];
   $("req").value = "";
-  invalidate("Example loaded. Convert Nod to start.");
+  invalidate("Example loaded. Compile Nod to executable Req.");
 });
-$("to-req").addEventListener("click", () => action(async () => {
+$("compile").addEventListener("click", () => action(async () => {
   const { "main.nod": source, ...sources } = files;
-  const result = await request("/api/to-req", { source, sources });
+  const result = await request("/api/compile", { source, sources });
   $("req").value = result.req;
-  showResults(result);
-  $("output").textContent = `Semantic conversion round trip passed. ${result.inferences.length} facts derived by <= rules.\nType/proof checking has not run.`;
-  status(`${result.validation} ${result.files} file(s), ${result.reqCharacters.toLocaleString()} Req characters; ${result.inferences.length} inferences.`);
+  showGraph(result);
+  $("output").textContent = `Compiled and checked. ${result.inferences.length} facts derived by <= rules.\nRun Req to execute; no source reconstruction is needed.`;
+  $("state").textContent = "Checked graph ready. No runtime effects executed.";
+  status(`${result.validation} ${result.reqCharacters.toLocaleString()} characters; ${result.baseStats.entities} entities, ${result.baseStats.facts} base facts; ordered contexts: ${result.baseStats.orderedContexts}; ${result.inferences.length} inferences.`);
 }));
-$("from-req").addEventListener("click", () => action(async () => {
-  const result = await request("/api/from-req", { req: $("req").value });
-  showResults(result);
-  $("output").textContent = "Req → Nod semantic roles validated and <= rules applied. No source effects executed.";
+$("check").addEventListener("click", () => action(async () => {
+  const result = await request("/api/check", { req: $("req").value });
+  showGraph(result);
+  $("output").textContent = "Req type/proof checks passed directly through the shared kernel. No runtime effects executed.";
+  $("state").textContent = "Check-only result; no runtime variables or objects.";
   status(result.validation);
 }));
 $("run").addEventListener("click", () => action(async () => {
-  const result = await request("/api/reference", { req: $("req").value });
+  const result = await request("/api/execute", { req: $("req").value });
   $("output").textContent = [
     result.engine,
     result.execution,
-    `Formal judgments: ${result.formalReports}`,
+    `Formal judgments: ${result.theory?.reports?.length || 0}`,
     "",
     ...result.output,
   ].join("\n");
-  status("Reference check/run succeeded. This does not certify an independent Req runtime.");
+  $("state").textContent = JSON.stringify({
+    variables: result.variables, objects: result.objects, inputGraph: result.inputGraph,
+    initializationOrder: result.initializationOrder, executionOrder: result.executionOrder,
+  }, null, 2);
+  status("Req execution succeeded. Shared semantic kernel; no Nod source generation or parsing.");
+}));
+$("compare").addEventListener("click", () => action(async () => {
+  const { "main.nod": source, ...sources } = files;
+  const result = await request("/api/compare", { req: $("req").value, source, sources });
+  $("output").textContent = [
+    result.matches ? "MATCH" : "MISMATCH",
+    "Req output:", ...result.req.output, "", "Original Nod output:", ...result.nodOutput,
+  ].join("\n");
+  $("state").textContent = JSON.stringify(result.comparisons, null, 2);
+  status(result.matches ? "Req output, variables and objects match original Nod." : "Req and original Nod differ.", !result.matches);
 }));
 $("download").addEventListener("click", () => {
   if (!$("req").value) { status("Convert or open a Req graph before downloading.", true); return; }
@@ -204,8 +210,9 @@ $("upload").addEventListener("change", () => action(async () => {
   if (file.size > 12000000) throw new Error("Req file exceeds 12 MB.");
   $("req").value = await file.text();
   $("upload").value = "";
-  invalidate("Req file opened. Convert back to validate it without an original Nod source.");
+  invalidate("Req file opened. Check or run it without an original Nod source.");
 }));
 
+$("example").value = "counter";
 options($("source-file"), Object.keys(files));
 $("source").value = files[selectedFile];

@@ -1,24 +1,24 @@
 NOD -> SEMANTIC REQ REDUCTIONS
 ==============================
 
-STATUS: semantic conversion profile; see section 14 for executable conventions.
+STATUS: execution-oriented semantic profile; see sections 15-16.
 
 The previous token/TokenSequence/Slot representation has been replaced.
 The converter lowers actual Lark productions into semantic entities/relations,
-regenerates Nod from those relations, and executes the <= decoration catalogue.
-It does not independently implement Nod's type checker or runtime.
+executes the <= decoration catalogue, and feeds checked Req meanings directly
+to the shared Nod semantic kernel. No Nod source is generated or parsed in the
+Req execution path. The kernel is reused, not independently reimplemented.
 
 This document defines the reduction model and its implementation obligations.
 It is not an executable grammar file or a completed independent type checker.
 The <= blocks below are concrete declarative decoration/check rules.
-The adjacent semantic_graph.py loads the compact rules and applies them to a
-fixed point. Guarded direct-scalar-field extraction implements the four context
-patterns. Source-to-graph construction lives separately in reductions.py and
-the graph encoder. Grammar coverage and runtime equivalence require tests,
-not the presence of a rule name.
+The adjacent meta_rules.py executes compact conjunctions and structural
+patterns, with local-premise matching and ordered-subsequence semantics.
+Source-to-graph construction lives separately in reductions.py and the graph
+encoder. Section 15 defines the compact sequence-based emission profile.
 
 Sources:
-  ../grammar.txt
+  ../grammar-meta.txt
   ../../nod/grammar.lark
   ../../nod/nod.md
   ../../nod/dependent_classes.md
@@ -53,10 +53,11 @@ The declaration is a translation fragment; Nod's full source API still
 requires package blocks. Regeneration may canonically wrap it in package main.
 No token sequence or original source text is needed for the inverse reduction.
 
-The reverse mapping is structural:
+The historical reverse mapping was structural:
   a context satisfying Req_IsClass -> a class declaration;
   its ordinary field entities and their type constraints -> field declarations.
-It must also work when the user writes the Req example directly.
+The execution-first API now accepts that handwritten Req directly; source
+regeneration is no longer the target.
 
 2. REDUCTION, DECORATION AND EXECUTION ARE DIFFERENT
 ---------------------------------------------------
@@ -67,7 +68,7 @@ Lowering:
   operators select operations, and literals become semantic literal values.
   Parentheses and transparent grammar wrappers allocate no semantic entities.
 
-Decoration, using grammar.txt's <=:
+Decoration, using grammar-meta.txt's <=:
   derive a less specific fact about existing matched entities.
   It does NOT allocate the class, fields, binders, expression results, or
   statement contexts needed during lowering.
@@ -87,10 +88,15 @@ allocation, evaluation, type unification, or collection of unrelated nodes.
 2.1 RULE MATCHING CONTRACT
 ---------------------------
 
-[B(x)<=A(x)] abbreviates [g{B(x);}<=g{A(x);}].
+Compact form: <! B(x)<=A(x) !> uses the same implicit owner on both sides.
 All applications in a compact rule have the SAME existing owner g.
 Variables x/y/v in a rule bind existing entities/literals on the right.
-The literal parameter {v} in a signature is written v when matched in a rule.
+v in a signature is a REQUIRED literal; {v} would mean OPTIONAL.
+All value-carrying predicates in this profile require their literal.
+Compact premises match only direct members of the owner, whether that owner
+is unordered or ordered. Explicit {...} and [...] patterns test exact kinds;
+listed members inside [...] match a strictly increasing subsequence, not
+adjacency or complete coverage. Req premises have no sequence positions.
 No conclusion may introduce an unbound variable, node, ref, or context.
 Right-side statements are unordered positive patterns; unrelated facts may
 be present. Add each new conclusion once and repeat to a fixed point.
@@ -180,113 +186,71 @@ Effect identities:
 2.2 FIELD, BINDING AND TYPE ABSTRACTIONS
 ----------------------------------------
 
-[Req_IsScalarBinding(x)<=Req_IsInt(x)]
-[Req_IsScalarBinding(x)<=Req_IsBool(x)]
-[Req_IsScalarBinding(x)<=Req_IsFloat(x)]
-[Req_IsScalarBinding(x)<=Req_IsString(x)]
-[Req_IsTypedBinding(x)<=Req_IsScalarBinding(x)]
-[Req_IsTypedBinding(x)<=Req_HasType(x,y)]
-[Req_IsTypedBinding(x)<=Req_HasView(x,y)]
-[Req_IsBinding(x)<=Req_IsTypedBinding(x)]
-[Req_IsField(x)<=Req_FieldOf(x,y)]
-[Req_IsFieldOwner(y)<=Req_FieldOf(x,y)]
-[Req_IsBinding(x)<=Req_IsField(x)]
-[Req_IsParameter(x)<=Req_ParameterOf(x,y)]
-[Req_IsParameterList(y)<=Req_ParameterOf(x,y)]
-[Req_IsBinding(x)<=Req_IsParameter(x)]
-[Req_IsBinding(x)<=Req_IsStorageDeclaration(x)]
-[Req_IsDeclaration(x)<=Req_IsStorageDeclaration(x)]
-[Req_IsDeclaration(x)<=Req_IsField(x)]
-[Req_IsDeclaration(x)<=Req_IsParameter(x)]
+<! Req_IsScalarBinding(x)<=Req_IsInt(x) !>
+<! Req_IsScalarBinding(x)<=Req_IsBool(x) !>
+<! Req_IsScalarBinding(x)<=Req_IsFloat(x) !>
+<! Req_IsScalarBinding(x)<=Req_IsString(x) !>
+<! Req_IsTypedBinding(x)<=Req_IsScalarBinding(x) !>
+<! Req_IsTypedBinding(x)<=Req_HasType(x,y) !>
+<! Req_IsTypedBinding(x)<=Req_HasView(x,y) !>
+<! Req_IsBinding(x)<=Req_IsTypedBinding(x) !>
+<! Req_IsField(x)<=Req_FieldOf(x,y) !>
+<! Req_IsFieldOwner(y)<=Req_FieldOf(x,y) !>
+<! Req_IsBinding(x)<=Req_IsField(x) !>
+<! Req_IsParameter(x)<=Req_ParameterOf(x,y) !>
+<! Req_IsParameterList(y)<=Req_ParameterOf(x,y) !>
+<! Req_IsBinding(x)<=Req_IsParameter(x) !>
+<! Req_IsBinding(x)<=Req_IsStorageDeclaration(x) !>
+<! Req_IsDeclaration(x)<=Req_IsStorageDeclaration(x) !>
+<! Req_IsDeclaration(x)<=Req_IsField(x) !>
+<! Req_IsDeclaration(x)<=Req_IsParameter(x) !>
 
-[Req_IsView(x)<=Req_SemanticType(x,y)]
-[Req_IsView(x)<=Req_Layout(x,y)]
-[Req_IsView(x)<=Req_IsTypeOnly(x)]
-[Req_IsTypeExpression(x)<=Req_IsView(x)]
-[Req_IsTypeExpression(x)<=Req_BuiltinType(x,v)]
-[Req_IsTypeExpression(x)<=Req_SortLevel(x,v)]
-[Req_IsTypeExpression(x)<=Req_IsArrow(x)]
-[Req_IsTypeExpression(x)<=Req_IsTypeDeclaration(x)]
-[Req_IsTypeExpression(x)<=Req_IsAlias(x)]
-[Req_IsAlias(x)<=Req_AliasDefinition(x,y)]
-[Req_IsTypeExpression(y)<=Req_AliasDefinition(x,y)]
-[Req_IsDeclaration(x)<=Req_IsAlias(x)]
-[Req_IsDeclaredType(x)<=Req_DeclaredSort(x,y)]
-[Req_IsTypeExpression(y)<=Req_DeclaredSort(x,y)]
+<! Req_IsView(x)<=Req_SemanticType(x,y) !>
+<! Req_IsView(x)<=Req_Layout(x,y) !>
+<! Req_IsView(x)<=Req_IsTypeOnly(x) !>
+<! Req_IsTypeExpression(x)<=Req_IsView(x) !>
+<! Req_IsTypeExpression(x)<=Req_BuiltinType(x,v) !>
+<! Req_IsTypeExpression(x)<=Req_SortLevel(x,v) !>
+<! Req_IsTypeExpression(x)<=Req_IsArrow(x) !>
+<! Req_IsTypeExpression(x)<=Req_IsTypeDeclaration(x) !>
+<! Req_IsTypeExpression(x)<=Req_IsAlias(x) !>
+<! Req_IsAlias(x)<=Req_AliasDefinition(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_AliasDefinition(x,y) !>
+<! Req_IsDeclaration(x)<=Req_IsAlias(x) !>
+<! Req_IsDeclaredType(x)<=Req_DeclaredSort(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_DeclaredSort(x,y) !>
 
-The four context patterns below extract actual field membership from the
-minimal class representation in section 1. They need BOTH the explicit class
-marker and a direct ordinary node with a binding-type requirement. They do
-not infer "class" from "contains an Int", do not allocate c/f, and do not
-match aliases/type descriptions as fields. Declaring a plain unclassified
-helper node directly in a class and typing it as a binding makes it a field
-in this representation; put operation temporaries in their own body context.
-
-[
-    g{ Req_FieldOf(c.f,c); }
-    <=
-    g{
-        c{ node f; Req_IsInt(f); }
-        Req_IsClass(c);
-    }
-]
-[
-    g{ Req_FieldOf(c.f,c); }
-    <=
-    g{
-        c{ node f; Req_IsBool(f); }
-        Req_IsClass(c);
-    }
-]
-[
-    g{ Req_FieldOf(c.f,c); }
-    <=
-    g{
-        c{ node f; Req_IsFloat(f); }
-        Req_IsClass(c);
-    }
-]
-[
-    g{ Req_FieldOf(c.f,c); }
-    <=
-    g{
-        c{ node f; Req_IsString(f); }
-        Req_IsClass(c);
-    }
-]
-
-Named/dependent/view-typed fields use explicit FieldOf emitted by the binding
-construction action. Their type fact may live outside the class to obey
-owner/target distinctness, so these four local patterns are not a general
-name-resolution algorithm. FieldOf and ordering decorations are optional on
-hand-written minimal scalar classes: derive them, do not demand token facts.
+Field membership is supplied by the existing class structure and semantic
+binding position. No rule invents FieldOf(field,class) from separate facts:
+that pair crosses ownership and lacks a connecting local relation under
+grammar-meta section 9.
 
 2.3 CLASS AND CALLABLE ABSTRACTIONS
 ------------------------------------
 
-[Req_IsTypeDeclaration(x)<=Req_IsClass(x)]
-[Req_IsTypeDeclaration(x)<=Req_IsAbstractClass(x)]
-[Req_IsTypeDeclaration(x)<=Req_IsFamily(x)]
-[Req_IsTypeDeclaration(x)<=Req_IsDeclaredType(x)]
-[Req_IsDeclaration(x)<=Req_IsTypeDeclaration(x)]
-[Req_IsFieldOwner(x)<=Req_IsClass(x)]
-[Req_IsFieldOwner(x)<=Req_IsLayout(x)]
-[Req_IsFunction(x)<=Req_InstanceMethod(x,y)]
-[Req_IsCallable(x)<=Req_IsFunction(x)]
-[Req_IsCallable(x)<=Req_IsConstructor(x)]
-[Req_IsCallable(x)<=Req_IsRequiredMethod(x)]
-[Req_IsDeclaration(x)<=Req_IsCallable(x)]
-[Req_IsConstructor(x)<=Req_ConstructorClass(x,y)]
-[Req_IsClass(y)<=Req_ConstructorClass(x,y)]
-[Req_IsCallable(x)<=Req_StaticOwner(x,y)]
-[Req_IsCallable(x)<=Req_Parameters(x,y)]
-[Req_IsParameterList(y)<=Req_Parameters(x,y)]
-[Req_IsCallable(x)<=Req_ReturnView(x,y)]
-[Req_IsTypeExpression(y)<=Req_ReturnView(x,y)]
-[Req_IsFunction(x)<=Req_CompleteContract(x,y)]
-[Req_IsTypeExpression(y)<=Req_CompleteContract(x,y)]
-[Req_IsCallable(x)<=Req_IsProcedure(x)]
-[Req_IsTypeExpression(y)<=Req_ClassSort(x,y)]
+<! Req_IsTypeDeclaration(x)<=Req_IsClass(x) !>
+<! Req_IsTypeDeclaration(x)<=Req_IsAbstractClass(x) !>
+<! Req_IsTypeDeclaration(x)<=Req_IsFamily(x) !>
+<! Req_IsTypeDeclaration(x)<=Req_IsDeclaredType(x) !>
+<! Req_IsDeclaration(x)<=Req_IsTypeDeclaration(x) !>
+<! Req_IsFieldOwner(x)<=Req_IsClass(x) !>
+<! Req_IsFieldOwner(x)<=Req_IsLayout(x) !>
+<! Req_IsFunction(x)<=Req_InstanceMethod(x,y) !>
+<! Req_IsCallable(x)<=Req_IsFunction(x) !>
+<! Req_IsCallable(x)<=Req_IsConstructor(x) !>
+<! Req_IsCallable(x)<=Req_IsRequiredMethod(x) !>
+<! Req_IsDeclaration(x)<=Req_IsCallable(x) !>
+<! Req_IsConstructor(x)<=Req_ConstructorClass(x,y) !>
+<! Req_IsClass(y)<=Req_ConstructorClass(x,y) !>
+<! Req_IsCallable(x)<=Req_StaticOwner(x,y) !>
+<! Req_IsCallable(x)<=Req_Parameters(x,y) !>
+<! Req_IsParameterList(y)<=Req_Parameters(x,y) !>
+<! Req_IsCallable(x)<=Req_ReturnView(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_ReturnView(x,y) !>
+<! Req_IsFunction(x)<=Req_CompleteContract(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_CompleteContract(x,y) !>
+<! Req_IsCallable(x)<=Req_IsProcedure(x) !>
+<! Req_IsTypeExpression(y)<=Req_ClassSort(x,y) !>
 
 StaticOwner can also qualify a complete-contract implementation; it does not
 imply a receiver. IsProcedure qualifies ordinary functions AND abstract
@@ -297,36 +261,36 @@ family case is a separate layout linked through FamilyCase/FamilyIntroduction.
 2.4 ARROWS, VIEWS AND EXPRESSION ABSTRACTIONS
 --------------------------------------------
 
-[Req_IsArrow(x)<=Req_Domain(x,y)]
-[Req_IsArrow(x)<=Req_Codomain(x,y)]
-[Req_IsTypeExpression(y)<=Req_Domain(x,y)]
-[Req_IsTypeExpression(y)<=Req_Codomain(x,y)]
-[Req_IsArrow(x)<=Req_Binder(x,y)]
-[Req_IsBinder(y)<=Req_Binder(x,y)]
-[Req_IsBinding(x)<=Req_IsBinder(x)]
+<! Req_IsArrow(x)<=Req_Domain(x,y) !>
+<! Req_IsArrow(x)<=Req_Codomain(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_Domain(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_Codomain(x,y) !>
+<! Req_IsArrow(x)<=Req_Binder(x,y) !>
+<! Req_IsBinder(y)<=Req_Binder(x,y) !>
+<! Req_IsBinding(x)<=Req_IsBinder(x) !>
 
-[Req_IsLiteral(x)<=Req_IntValue(x,v)]
-[Req_IsLiteral(x)<=Req_FloatValue(x,v)]
-[Req_IsLiteral(x)<=Req_BoolValue(x,v)]
-[Req_IsLiteral(x)<=Req_StringValue(x,v)]
-[Req_IsLiteral(x)<=Req_IsNilExpression(x)]
-[Req_IsExpression(x)<=Req_IsLiteral(x)]
-[Req_IsExpression(x)<=Req_IsCall(x)]
-[Req_IsExpression(x)<=Req_IsRecordConstruction(x)]
-[Req_IsExpression(x)<=Req_IsAnnotation(x)]
-[Req_IsExpression(x)<=Req_RefersTo(x,y)]
-[Req_IsExpression(y)<=Req_Member(x,y,v)]
-[Req_IsExpression(y)<=Req_Result(x,y)]
-[Req_IsCall(x)<=Req_Callee(x,y)]
-[Req_IsExpression(y)<=Req_Callee(x,y)]
-[Req_IsArgumentList(y)<=Req_Arguments(x,y)]
-[Req_IsRecordConstruction(x)<=Req_RecordClass(x,y)]
-[Req_IsClass(y)<=Req_RecordClass(x,y)]
-[Req_IsInitializerList(y)<=Req_Initializers(x,y)]
-[Req_IsAnnotation(x)<=Req_AnnotatedValue(x,y)]
-[Req_IsExpression(y)<=Req_AnnotatedValue(x,y)]
-[Req_IsAnnotation(x)<=Req_AnnotatedView(x,y)]
-[Req_IsTypeExpression(y)<=Req_AnnotatedView(x,y)]
+<! Req_IsLiteral(x)<=Req_IntValue(x,v) !>
+<! Req_IsLiteral(x)<=Req_FloatValue(x,v) !>
+<! Req_IsLiteral(x)<=Req_BoolValue(x,v) !>
+<! Req_IsLiteral(x)<=Req_StringValue(x,v) !>
+<! Req_IsLiteral(x)<=Req_IsNilExpression(x) !>
+<! Req_IsExpression(x)<=Req_IsLiteral(x) !>
+<! Req_IsExpression(x)<=Req_IsCall(x) !>
+<! Req_IsExpression(x)<=Req_IsRecordConstruction(x) !>
+<! Req_IsExpression(x)<=Req_IsAnnotation(x) !>
+<! Req_IsExpression(x)<=Req_RefersTo(x,y) !>
+<! Req_IsExpression(y)<=Req_Member(x,y,v) !>
+<! Req_IsExpression(y)<=Req_Result(x,y) !>
+<! Req_IsCall(x)<=Req_Callee(x,y) !>
+<! Req_IsExpression(y)<=Req_Callee(x,y) !>
+<! Req_IsArgumentList(y)<=Req_Arguments(x,y) !>
+<! Req_IsRecordConstruction(x)<=Req_RecordClass(x,y) !>
+<! Req_IsClass(y)<=Req_RecordClass(x,y) !>
+<! Req_IsInitializerList(y)<=Req_Initializers(x,y) !>
+<! Req_IsAnnotation(x)<=Req_AnnotatedValue(x,y) !>
+<! Req_IsExpression(y)<=Req_AnnotatedValue(x,y) !>
+<! Req_IsAnnotation(x)<=Req_AnnotatedView(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_AnnotatedView(x,y) !>
 
 RefersTo always describes a name-use expression here; it does not copy the
 referent's classification. Member(receiver,result,name) classifies result,
@@ -336,49 +300,49 @@ existing list context without asserting that their owner passed checking.
 2.5 OPERATOR ABSTRACTIONS
 --------------------------
 
-[Req_IsArithmetic(x)<=Req_Add(x,y)]
-[Req_IsArithmetic(x)<=Req_Subtract(x,y)]
-[Req_IsArithmetic(x)<=Req_Multiply(x,y)]
-[Req_IsArithmetic(x)<=Req_Divide(x,y)]
-[Req_IsArithmetic(x)<=Req_Remainder(x,y)]
-[Req_IsComparison(x)<=Req_Less(x,y)]
-[Req_IsComparison(x)<=Req_LessEqual(x,y)]
-[Req_IsComparison(x)<=Req_Greater(x,y)]
-[Req_IsComparison(x)<=Req_GreaterEqual(x,y)]
-[Req_IsComparison(x)<=Req_Equal(x,y)]
-[Req_IsComparison(x)<=Req_NotEqual(x,y)]
-[Req_IsBooleanOperation(x)<=Req_AndAlso(x,y)]
-[Req_IsBooleanOperation(x)<=Req_OrElse(x,y)]
-[Req_IsBooleanOperation(x)<=Req_And(x,y)]
-[Req_IsBooleanOperation(x)<=Req_Or(x,y)]
-[Req_IsUnaryOperation(x)<=Req_Not(x,y)]
-[Req_IsUnaryOperation(x)<=Req_Positive(x,y)]
-[Req_IsUnaryOperation(x)<=Req_Negative(x,y)]
-[Req_IsOperationInput(x)<=Req_IsArithmetic(x)]
-[Req_IsOperationInput(x)<=Req_IsComparison(x)]
-[Req_IsOperationInput(x)<=Req_IsBooleanOperation(x)]
-[Req_IsOperationInput(x)<=Req_IsUnaryOperation(x)]
-[Req_IsArgumentList(x)<=Req_IsOperationInput(x)]
+<! Req_IsArithmetic(x)<=Req_Add(x,y) !>
+<! Req_IsArithmetic(x)<=Req_Subtract(x,y) !>
+<! Req_IsArithmetic(x)<=Req_Multiply(x,y) !>
+<! Req_IsArithmetic(x)<=Req_Divide(x,y) !>
+<! Req_IsArithmetic(x)<=Req_Remainder(x,y) !>
+<! Req_IsComparison(x)<=Req_Less(x,y) !>
+<! Req_IsComparison(x)<=Req_LessEqual(x,y) !>
+<! Req_IsComparison(x)<=Req_Greater(x,y) !>
+<! Req_IsComparison(x)<=Req_GreaterEqual(x,y) !>
+<! Req_IsComparison(x)<=Req_Equal(x,y) !>
+<! Req_IsComparison(x)<=Req_NotEqual(x,y) !>
+<! Req_IsBooleanOperation(x)<=Req_AndAlso(x,y) !>
+<! Req_IsBooleanOperation(x)<=Req_OrElse(x,y) !>
+<! Req_IsBooleanOperation(x)<=Req_And(x,y) !>
+<! Req_IsBooleanOperation(x)<=Req_Or(x,y) !>
+<! Req_IsUnaryOperation(x)<=Req_Not(x,y) !>
+<! Req_IsUnaryOperation(x)<=Req_Positive(x,y) !>
+<! Req_IsUnaryOperation(x)<=Req_Negative(x,y) !>
+<! Req_IsOperationInput(x)<=Req_IsArithmetic(x) !>
+<! Req_IsOperationInput(x)<=Req_IsComparison(x) !>
+<! Req_IsOperationInput(x)<=Req_IsBooleanOperation(x) !>
+<! Req_IsOperationInput(x)<=Req_IsUnaryOperation(x) !>
+<! Req_IsArgumentList(x)<=Req_IsOperationInput(x) !>
 
-[Req_IsOperationResult(y)<=Req_Add(x,y)]
-[Req_IsOperationResult(y)<=Req_Subtract(x,y)]
-[Req_IsOperationResult(y)<=Req_Multiply(x,y)]
-[Req_IsOperationResult(y)<=Req_Divide(x,y)]
-[Req_IsOperationResult(y)<=Req_Remainder(x,y)]
-[Req_IsOperationResult(y)<=Req_Less(x,y)]
-[Req_IsOperationResult(y)<=Req_LessEqual(x,y)]
-[Req_IsOperationResult(y)<=Req_Greater(x,y)]
-[Req_IsOperationResult(y)<=Req_GreaterEqual(x,y)]
-[Req_IsOperationResult(y)<=Req_Equal(x,y)]
-[Req_IsOperationResult(y)<=Req_NotEqual(x,y)]
-[Req_IsOperationResult(y)<=Req_AndAlso(x,y)]
-[Req_IsOperationResult(y)<=Req_OrElse(x,y)]
-[Req_IsOperationResult(y)<=Req_And(x,y)]
-[Req_IsOperationResult(y)<=Req_Or(x,y)]
-[Req_IsOperationResult(y)<=Req_Not(x,y)]
-[Req_IsOperationResult(y)<=Req_Positive(x,y)]
-[Req_IsOperationResult(y)<=Req_Negative(x,y)]
-[Req_IsExpression(x)<=Req_IsOperationResult(x)]
+<! Req_IsOperationResult(y)<=Req_Add(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Subtract(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Multiply(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Divide(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Remainder(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Less(x,y) !>
+<! Req_IsOperationResult(y)<=Req_LessEqual(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Greater(x,y) !>
+<! Req_IsOperationResult(y)<=Req_GreaterEqual(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Equal(x,y) !>
+<! Req_IsOperationResult(y)<=Req_NotEqual(x,y) !>
+<! Req_IsOperationResult(y)<=Req_AndAlso(x,y) !>
+<! Req_IsOperationResult(y)<=Req_OrElse(x,y) !>
+<! Req_IsOperationResult(y)<=Req_And(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Or(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Not(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Positive(x,y) !>
+<! Req_IsOperationResult(y)<=Req_Negative(x,y) !>
+<! Req_IsExpression(x)<=Req_IsOperationResult(x) !>
 
 These rules project existing connected operands/results. They neither
 evaluate them nor declare a successful result type. Even a contradictory
@@ -389,36 +353,36 @@ contextually checked at Float, while IsInt constrains a declared binding.
 2.6 STATEMENT AND GUARDED-BODY ABSTRACTIONS
 -------------------------------------------
 
-[Req_IsStatement(x)<=Req_IsStorageDeclaration(x)]
-[Req_IsStatement(x)<=Req_IsAssignment(x)]
-[Req_IsStatement(x)<=Req_IsPrint(x)]
-[Req_IsStatement(x)<=Req_IsReturn(x)]
-[Req_IsStatement(x)<=Req_IsRequire(x)]
-[Req_IsStatement(x)<=Req_IsExpressionStatement(x)]
-[Req_IsStatement(x)<=Req_IsIf(x)]
-[Req_IsStatement(x)<=Req_IsWhile(x)]
-[Req_IsStatement(x)<=Req_IsMatch(x)]
-[Req_IsStorageDeclaration(x)<=Req_Initializer(x,y)]
-[Req_IsExpression(y)<=Req_Initializer(x,y)]
-[Req_IsExpression(y)<=Req_Assign(x,y)]
-[Req_IsExpression(y)<=Req_Print(x,y)]
-[Req_IsExpression(y)<=Req_Return(x,y)]
-[Req_IsExpression(y)<=Req_Require(x,y)]
-[Req_IsExpression(y)<=Req_Evaluate(x,y)]
-[Req_IsExpression(y)<=Req_Condition(x,y)]
-[Req_IsBlock(y)<=Req_Then(x,y)]
-[Req_IsBlock(y)<=Req_Else(x,y)]
-[Req_IsBlock(y)<=Req_StatementBody(x,y)]
-[Req_IsBlock(y)<=Req_Body(x,y)]
-[Req_IsMatch(x)<=Req_Subject(x,y)]
-[Req_IsExpression(y)<=Req_Subject(x,y)]
-[Req_IsMatch(x)<=Req_Cases(x,y)]
-[Req_IsCaseList(y)<=Req_Cases(x,y)]
-[Req_IsMatchCase(x)<=Req_CaseLayout(x,y)]
-[Req_IsLayout(y)<=Req_CaseLayout(x,y)]
-[Req_IsMatchCase(x)<=Req_CaseBinding(x,y)]
-[Req_IsBinding(y)<=Req_CaseBinding(x,y)]
-[Req_IsConst(y)<=Req_CaseBinding(x,y)]
+<! Req_IsStatement(x)<=Req_IsStorageDeclaration(x) !>
+<! Req_IsStatement(x)<=Req_IsAssignment(x) !>
+<! Req_IsStatement(x)<=Req_IsPrint(x) !>
+<! Req_IsStatement(x)<=Req_IsReturn(x) !>
+<! Req_IsStatement(x)<=Req_IsRequire(x) !>
+<! Req_IsStatement(x)<=Req_IsExpressionStatement(x) !>
+<! Req_IsStatement(x)<=Req_IsIf(x) !>
+<! Req_IsStatement(x)<=Req_IsWhile(x) !>
+<! Req_IsStatement(x)<=Req_IsMatch(x) !>
+<! Req_IsStorageDeclaration(x)<=Req_Initializer(x,y) !>
+<! Req_IsExpression(y)<=Req_Initializer(x,y) !>
+<! Req_IsExpression(y)<=Req_Assign(x,y) !>
+<! Req_IsExpression(y)<=Req_Print(x,y) !>
+<! Req_IsExpression(y)<=Req_Return(x,y) !>
+<! Req_IsExpression(y)<=Req_Require(x,y) !>
+<! Req_IsExpression(y)<=Req_Evaluate(x,y) !>
+<! Req_IsExpression(y)<=Req_Condition(x,y) !>
+<! Req_IsBlock(y)<=Req_Then(x,y) !>
+<! Req_IsBlock(y)<=Req_Else(x,y) !>
+<! Req_IsBlock(y)<=Req_StatementBody(x,y) !>
+<! Req_IsBlock(y)<=Req_Body(x,y) !>
+<! Req_IsMatch(x)<=Req_Subject(x,y) !>
+<! Req_IsExpression(y)<=Req_Subject(x,y) !>
+<! Req_IsMatch(x)<=Req_Cases(x,y) !>
+<! Req_IsCaseList(y)<=Req_Cases(x,y) !>
+<! Req_IsMatchCase(x)<=Req_CaseLayout(x,y) !>
+<! Req_IsLayout(y)<=Req_CaseLayout(x,y) !>
+<! Req_IsMatchCase(x)<=Req_CaseBinding(x,y) !>
+<! Req_IsBinding(y)<=Req_CaseBinding(x,y) !>
+<! Req_IsConst(y)<=Req_CaseBinding(x,y) !>
 
 Body links a callable to its body. StatementBody links a while or match-case
 description to its block. Then/Else link an if to its guarded blocks.
@@ -432,27 +396,27 @@ comes from its owner, not a global alias-to-statement implication.
 2.7 FAMILY AND PACKAGE ABSTRACTIONS
 ------------------------------------
 
-[Req_IsFamily(x)<=Req_FamilySort(x,y)]
-[Req_IsTypeExpression(y)<=Req_FamilySort(x,y)]
-[Req_IsFamily(x)<=Req_FamilyMetadata(x,y)]
-[Req_IsFieldOwner(y)<=Req_FamilyMetadata(x,y)]
-[Req_IsFamily(x)<=Req_Formation(x,y)]
-[Req_IsCallable(y)<=Req_Formation(x,y)]
-[Req_IsFamily(x)<=Req_FamilyCase(x,y)]
-[Req_IsLayout(y)<=Req_FamilyCase(x,y)]
-[Req_IsCallable(x)<=Req_Introduces(x,y)]
-[Req_IsTypeExpression(y)<=Req_Introduces(x,y)]
-[Req_IsCallable(x)<=Req_SelectedFamily(x,y)]
-[Req_IsSelectedFamily(y)<=Req_SelectedFamily(x,y)]
-[Req_IsTypeExpression(x)<=Req_IsSelectedFamily(x)]
-[Req_IsFamily(x)<=Req_FamilyIntroduction(x,y)]
-[Req_IsCallable(y)<=Req_FamilyIntroduction(x,y)]
-[Req_IsPackage(x)<=Req_PackageName(x,v)]
-[Req_IsPackage(x)<=Req_Imports(x,y)]
-[Req_IsPackage(y)<=Req_Imports(x,y)]
-[Req_IsCheck(x)<=Req_CheckSubject(x,y)]
-[Req_IsCheck(x)<=Req_CheckView(x,y)]
-[Req_IsTypeExpression(y)<=Req_CheckView(x,y)]
+<! Req_IsFamily(x)<=Req_FamilySort(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_FamilySort(x,y) !>
+<! Req_IsFamily(x)<=Req_FamilyMetadata(x,y) !>
+<! Req_IsFieldOwner(y)<=Req_FamilyMetadata(x,y) !>
+<! Req_IsFamily(x)<=Req_Formation(x,y) !>
+<! Req_IsCallable(y)<=Req_Formation(x,y) !>
+<! Req_IsFamily(x)<=Req_FamilyCase(x,y) !>
+<! Req_IsLayout(y)<=Req_FamilyCase(x,y) !>
+<! Req_IsCallable(x)<=Req_Introduces(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_Introduces(x,y) !>
+<! Req_IsCallable(x)<=Req_SelectedFamily(x,y) !>
+<! Req_IsSelectedFamily(y)<=Req_SelectedFamily(x,y) !>
+<! Req_IsTypeExpression(x)<=Req_IsSelectedFamily(x) !>
+<! Req_IsFamily(x)<=Req_FamilyIntroduction(x,y) !>
+<! Req_IsCallable(y)<=Req_FamilyIntroduction(x,y) !>
+<! Req_IsPackage(x)<=Req_PackageName(x,v) !>
+<! Req_IsPackage(x)<=Req_Imports(x,y) !>
+<! Req_IsPackage(y)<=Req_Imports(x,y) !>
+<! Req_IsCheck(x)<=Req_CheckSubject(x,y) !>
+<! Req_IsCheck(x)<=Req_CheckView(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_CheckView(x,y) !>
 
 Formation(family,callable), FamilyCase(family,layout), and
 FamilyIntroduction(family,callable) preserve the explicitly connected owner.
@@ -465,31 +429,31 @@ value; it does not imply that every named subject is a runtime expression.
 2.8 RESERVED CONTEXT CHECKS
 ----------------------------
 
-[CheckCtx(x)<=Req_IsClass(x)]
-[CheckCtx(x)<=Req_IsAbstractClass(x)]
-[CheckCtx(x)<=Req_IsFamily(x)]
-[CheckCtx(x)<=Req_IsLayout(x)]
-[CheckCtx(x)<=Req_IsCallable(x)]
-[CheckCtx(x)<=Req_IsBlock(x)]
-[CheckCtx(x)<=Req_IsParameterList(x)]
-[CheckCtx(x)<=Req_IsArgumentList(x)]
-[CheckCtx(x)<=Req_IsInitializerList(x)]
-[CheckCtx(x)<=Req_IsCaseList(x)]
-[CheckCtx(x)<=Req_IsAssignment(x)]
-[CheckCtx(x)<=Req_IsPrint(x)]
-[CheckCtx(x)<=Req_IsReturn(x)]
-[CheckCtx(x)<=Req_IsRequire(x)]
-[CheckCtx(x)<=Req_IsExpressionStatement(x)]
-[CheckCtx(x)<=Req_IsIf(x)]
-[CheckCtx(x)<=Req_IsWhile(x)]
-[CheckCtx(x)<=Req_IsMatch(x)]
-[CheckCtx(x)<=Req_IsMatchCase(x)]
-[CheckCtx(x)<=Req_IsCall(x)]
-[CheckCtx(x)<=Req_IsRecordConstruction(x)]
-[CheckCtx(x)<=Req_IsAnnotation(x)]
-[CheckCtx(x)<=Req_IsCheck(x)]
-[CheckCtx(x)<=Req_IsPackage(x)]
-[CheckCtx(y)<=Req_FamilyMetadata(x,y)]
+<! CheckCtx(x)<=Req_IsClass(x) !>
+<! CheckCtx(x)<=Req_IsAbstractClass(x) !>
+<! CheckCtx(x)<=Req_IsFamily(x) !>
+<! CheckCtx(x)<=Req_IsLayout(x) !>
+<! CheckCtx(x)<=Req_IsCallable(x) !>
+<! CheckCtx(x)<=Req_IsBlock(x) !>
+<! CheckCtx(x)<=Req_IsParameterList(x) !>
+<! CheckCtx(x)<=Req_IsArgumentList(x) !>
+<! CheckCtx(x)<=Req_IsInitializerList(x) !>
+<! CheckCtx(x)<=Req_IsCaseList(x) !>
+<! CheckCtx(x)<=Req_IsAssignment(x) !>
+<! CheckCtx(x)<=Req_IsPrint(x) !>
+<! CheckCtx(x)<=Req_IsReturn(x) !>
+<! CheckCtx(x)<=Req_IsRequire(x) !>
+<! CheckCtx(x)<=Req_IsExpressionStatement(x) !>
+<! CheckCtx(x)<=Req_IsIf(x) !>
+<! CheckCtx(x)<=Req_IsWhile(x) !>
+<! CheckCtx(x)<=Req_IsMatch(x) !>
+<! CheckCtx(x)<=Req_IsMatchCase(x) !>
+<! CheckCtx(x)<=Req_IsCall(x) !>
+<! CheckCtx(x)<=Req_IsRecordConstruction(x) !>
+<! CheckCtx(x)<=Req_IsAnnotation(x) !>
+<! CheckCtx(x)<=Req_IsCheck(x) !>
+<! CheckCtx(x)<=Req_IsPackage(x) !>
+<! CheckCtx(y)<=Req_FamilyMetadata(x,y) !>
 
 Ordinary type identities, literal/result nodes, fields, aliases and binders
 are NOT required to be contexts by these rules. An operation's input list
@@ -559,11 +523,11 @@ and inferences separately from the Nod-backed reference run.
 3. GRAPH AND NAMING INVARIANTS
 ------------------------------
 
-Retain the u+ contract in ../grammar.txt:
+Retain the u+ contract in ../grammar-meta.txt:
   - one global context, unique local declaration names;
   - only ordinary nodes, contexts and refs are addressable;
   - no fact may target a Req application;
-  - fixed one/two-node signatures, optionally followed by a literal;
+  - fixed one/two-node signatures, with a required or optional declared literal;
   - in signatures the node parameters are named x and y;
   - every physical output targets an earlier entity;
   - an owner and all argument targets are pairwise distinct;
@@ -620,15 +584,17 @@ Qualified package names must not be inferred from ambiguous underscore names.
 Signatures:
 
     Req_After(x,y)
-    Req_SourceName(x,{v})
+    Req_SourceName(x,v)
     Req_IsPublic(x)
     Req_IsConst(x)
 
-Req_After(later,earlier) orders siblings in an explicitly identified list:
+Legacy Req_After(later,earlier) orders siblings in an explicitly identified list:
 fields, parameters, argument refs, record initializers, declarations, or
 statements. It is not a universal execution edge between unrelated entities.
 Validate unique membership, acyclicity and an unambiguous complete order.
 Zero/one-element lists require no ordering fact.
+New output uses ordered contexts name[...] instead. Only direct addressable
+members occupy positions. Additional Req facts do not alter that order.
 
 Source declaration order, dependency-based package-variable initialization,
 and sequential statement order are DIFFERENT. Do not turn one into another.
@@ -649,8 +615,8 @@ Signatures:
     Req_Layout(x,y)
     Req_IsTypeOnly(x)
     Req_IsTypeExpression(x)
-    Req_BuiltinType(x,{v})
-    Req_SortLevel(x,{v})
+    Req_BuiltinType(x,v)
+    Req_SortLevel(x,v)
     Req_IsDeclaredType(x)
     Req_DeclaredSort(x,y)
     Req_IsAlias(x)
@@ -787,12 +753,12 @@ dependent-result exception.
 
 Signatures:
 
-    Req_IntValue(x,{v})
-    Req_FloatValue(x,{v})
-    Req_BoolValue(x,{v})
-    Req_StringValue(x,{v})
+    Req_IntValue(x,v)
+    Req_FloatValue(x,v)
+    Req_BoolValue(x,v)
+    Req_StringValue(x,v)
     Req_IsNilExpression(x)
-    Req_Member(x,y,{v})
+    Req_Member(x,y,v)
     Req_Arguments(x,y)
     Req_Callee(x,y)
     Req_Result(x,y)
@@ -800,7 +766,7 @@ Signatures:
     Req_IsRecordConstruction(x)
     Req_RecordClass(x,y)
     Req_Initializers(x,y)
-    Req_FieldInitializer(x,y,{v})
+    Req_FieldInitializer(x,y,v)
     Req_IsAnnotation(x)
     Req_AnnotatedValue(x,y)
     Req_AnnotatedView(x,y)
@@ -865,7 +831,9 @@ Signatures:
     Req_CaseLayout(x,y)
     Req_CaseBinding(x,y)
 
-Each effectful statement has an identity which Req_After can order.
+Each effectful statement has an identity in an ordered context (or a legacy
+explicit After list). Section 15 reuses simple effect-expression identities
+when no separate scope is needed.
 For statements with more operands than one Req permits, put explicitly
 named operand relations on an operation context, not on the Req fact itself.
 Req_Assign(x,y) relates a storage-target description to a value description;
@@ -951,7 +919,7 @@ family receiver or unchecked assumed evidence is introduced by this model.
 Signatures:
 
     Req_IsPackage(x)
-    Req_PackageName(x,{v})
+    Req_PackageName(x,v)
     Req_Imports(x,y)
     Req_IsCheck(x)
     Req_CheckSubject(x,y)
@@ -1018,7 +986,7 @@ semantic content. Their parser identities are discarded, not exported.
 Literals/operators/names are interpreted by the relevant semantic reduction;
 there is no NAME/INTEGER/TokenSequence sublanguage in accepted Req programs.
 
-13. WHAT MUST BE TRUE BEFORE CALLING THE REWRITE IMPLEMENTED
+13. HISTORICAL SOURCE-ROUND-TRIP CHECKLIST (SUPERSEDED BY SECTION 16)
 -------------------------------------------------------------
 
   1. Counter lowers exactly as section 1; hand-written Counter Req raises
@@ -1053,9 +1021,9 @@ The executable profile adds the fixed signatures below. These are semantic
 roles, not generic parser children or a source/token escape hatch.
 
     Req_IsSourceUnit(x)
-    Req_FileName(x,{v})
+    Req_FileName(x,v)
     Req_IsImport(x)
-    Req_ImportPath(x,{v})
+    Req_ImportPath(x,v)
     Req_IsOwnedFamily(x)
     Req_IsNamedCase(x)
     Req_IsFamilyMetadata(x)
@@ -1070,46 +1038,46 @@ roles, not generic parser children or a source/token escape hatch.
     Req_ReturnedValue(x,y)
     Req_RequiredValue(x,y)
     Req_EvaluatedValue(x,y)
-    Req_NameReference(x,{v})
-    Req_FamilyReferencePath(x,{v})
+    Req_NameReference(x,v)
+    Req_FamilyReferencePath(x,v)
     Req_IsMemberProjection(x)
-    Req_MemberName(x,{v})
+    Req_MemberName(x,v)
     Req_Receiver(x,y)
     Req_ConstructionType(x,y)
     Req_IsFieldInitializer(x)
-    Req_FieldName(x,{v})
+    Req_FieldName(x,v)
     Req_InitializerValue(x,y)
     Req_IsStatic(x)
     Req_IsUnnamed(x)
     Req_IsDependentArrow(x)
     Req_CasePattern(x,y)
 
-[Req_IsFamily(x)<=Req_IsOwnedFamily(x)]
-[Req_IsLayout(x)<=Req_IsNamedCase(x)]
-[Req_IsFieldOwner(x)<=Req_IsFamilyMetadata(x)]
-[Req_IsFieldOwner(x)<=Req_IsFamilyPayload(x)]
-[Req_IsFunction(x)<=Req_IsContractImplementation(x)]
-[Req_IsCallable(x)<=Req_IsFormation(x)]
-[Req_IsCallable(x)<=Req_IsIntroduction(x)]
-[Req_IsCallable(x)<=Req_IsCaseIntroduction(x)]
-[Req_IsArrow(x)<=Req_IsDependentArrow(x)]
-[Req_IsMatchCase(x)<=Req_CasePattern(x,y)]
-[Req_IsTypeExpression(y)<=Req_CasePattern(x,y)]
-[Req_IsExpression(x)<=Req_NameReference(x,v)]
-[Req_IsExpression(x)<=Req_FamilyReferencePath(x,v)]
-[Req_IsExpression(x)<=Req_IsMemberProjection(x)]
-[Req_IsExpression(y)<=Req_AssignedValue(x,y)]
-[Req_IsExpression(y)<=Req_PrintedValue(x,y)]
-[Req_IsExpression(y)<=Req_ReturnedValue(x,y)]
-[Req_IsExpression(y)<=Req_RequiredValue(x,y)]
-[Req_IsExpression(y)<=Req_EvaluatedValue(x,y)]
-[Req_IsExpression(y)<=Req_Receiver(x,y)]
-[Req_IsExpression(y)<=Req_InitializerValue(x,y)]
-[Req_IsRecordConstruction(x)<=Req_ConstructionType(x,y)]
-[Req_IsTypeExpression(y)<=Req_ConstructionType(x,y)]
-[CheckCtx(x)<=Req_IsSourceUnit(x)]
-[CheckCtx(x)<=Req_IsFamilyMetadata(x)]
-[CheckCtx(x)<=Req_IsFamilyPayload(x)]
+<! Req_IsFamily(x)<=Req_IsOwnedFamily(x) !>
+<! Req_IsLayout(x)<=Req_IsNamedCase(x) !>
+<! Req_IsFieldOwner(x)<=Req_IsFamilyMetadata(x) !>
+<! Req_IsFieldOwner(x)<=Req_IsFamilyPayload(x) !>
+<! Req_IsFunction(x)<=Req_IsContractImplementation(x) !>
+<! Req_IsCallable(x)<=Req_IsFormation(x) !>
+<! Req_IsCallable(x)<=Req_IsIntroduction(x) !>
+<! Req_IsCallable(x)<=Req_IsCaseIntroduction(x) !>
+<! Req_IsArrow(x)<=Req_IsDependentArrow(x) !>
+<! Req_IsMatchCase(x)<=Req_CasePattern(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_CasePattern(x,y) !>
+<! Req_IsExpression(x)<=Req_NameReference(x,v) !>
+<! Req_IsExpression(x)<=Req_FamilyReferencePath(x,v) !>
+<! Req_IsExpression(x)<=Req_IsMemberProjection(x) !>
+<! Req_IsExpression(y)<=Req_AssignedValue(x,y) !>
+<! Req_IsExpression(y)<=Req_PrintedValue(x,y) !>
+<! Req_IsExpression(y)<=Req_ReturnedValue(x,y) !>
+<! Req_IsExpression(y)<=Req_RequiredValue(x,y) !>
+<! Req_IsExpression(y)<=Req_EvaluatedValue(x,y) !>
+<! Req_IsExpression(y)<=Req_Receiver(x,y) !>
+<! Req_IsExpression(y)<=Req_InitializerValue(x,y) !>
+<! Req_IsRecordConstruction(x)<=Req_ConstructionType(x,y) !>
+<! Req_IsTypeExpression(y)<=Req_ConstructionType(x,y) !>
+<! CheckCtx(x)<=Req_IsSourceUnit(x) !>
+<! CheckCtx(x)<=Req_IsFamilyMetadata(x) !>
+<! CheckCtx(x)<=Req_IsFamilyPayload(x) !>
 
 The primitive class example is unchanged and intentionally needs no metadata.
 For complex programs:
@@ -1147,10 +1115,226 @@ For complex programs:
   - Named and legacy families remain distinct semantic forms so the inverse
     need not expose or reverse compiler-private __family normalization.
   - Logical role edges are emitted in an enclosing context after all targets
-    have been declared. Ordered lists use After. Handwritten declaration lists
-    without After use their explicit declaration order; contradictory or
-    ambiguous explicit order is rejected.
+    have been declared. New ordered lists use [...]; legacy After relations
+    remain supported. An unordered list does not acquire execution order from
+    allocation order. Root source-unit maps and purely pre-registered
+    type/callable/import declaration sets do not establish an execution list.
 
 Regeneration walks these semantic roles. It never replays original tokens.
 Conversion preserves declared constraints and code structure; successful
 conversion or decoration is not a successful independent type/proof check.
+
+15. COMPACT SEMANTIC PROFILE (CURRENT EMISSION)
+----------------------------------------------
+
+The semantic model above remains the inverse representation. The emitter
+now uses these smaller equivalent structures; it does not print lexer rules,
+grammar wrappers, parser coverage inventories or token occurrences.
+
+  - Ordered contexts [...] replace After chains for statement bodies,
+    argument/parameter/initializer lists and other order-sensitive groups.
+    A multi-item main uses program[...] in the unordered global context.
+    The single-field Counter example remains exactly as section 1.
+  - Simple print/return/require/evaluate/check statements use PrintExpr,
+    ReturnExpr, RequireExpr, EvalExpr or CheckExpr on their distinct expression
+    occurrence. That entity's member position carries the statement order,
+    so a wrapper context which creates no scope is unnecessary. Repeated
+    evaluations are not merged. Contextual forms below remain accepted for
+    explicit/legacy operation descriptions.
+  - Child roles are local unary constraints in their owning operation.
+    Req_PrintValue(x) inside s means s prints expression x. It replaces
+    the separate IsPrint(s) plus PrintedValue(s,global.s.x) scaffolding.
+    Structural rules below derive IsPrint in s's parent, without moving
+    x's own facts or manufacturing a nonlocal relation.
+  - Known structural roles supply list/body kinds during inverse emission;
+    redundant ParameterList/Block/etc. markers are not printed.
+  - HasNamedType(binding,"T") replaces a standalone name descriptor and
+    HasType edge for a simple named type. ReturnsNamedType does the same
+    for a callable result. The strings are validated name paths, not source
+    expressions; complex/dependent views keep explicit semantic structure.
+  - Role descriptions use short names such as body, parameters and condition.
+    Distinct evaluations, scopes and argument positions are not merged.
+  - Legacy expanded roles and After lists remain accepted by the inverse.
+    Decoration of legacy nonlocal premises is NOT permitted: source facts
+    can target explicit nonlocal paths, but simple premises must be local.
+  - Literal predicates below require v. An absent value is an error, not
+    an empty-string default. The grammar-meta optional {v} convention is
+    separately supported by signature matching.
+
+Signatures:
+
+    Req_IsMain(x)
+    Req_PrintExpr(x)
+    Req_ReturnExpr(x)
+    Req_RequireExpr(x)
+    Req_EvalExpr(x)
+    Req_CheckExpr(x)
+    Req_HasNamedType(x,v)
+    Req_ReturnsNamedType(x,v)
+    Req_PrintValue(x)
+    Req_ReturnValue(x)
+    Req_RequireValue(x)
+    Req_EvalValue(x)
+    Req_SetTarget(x)
+    Req_SetValue(x)
+    Req_CheckValue(x)
+    Req_IfCondition(x)
+    Req_ThenBody(x)
+    Req_ElseBody(x)
+    Req_WhileCondition(x)
+    Req_LoopBody(x)
+    Req_MatchValue(x)
+    Req_CaseType(x)
+    Req_CaseBody(x)
+    Req_SemanticTypeRef(x)
+    Req_LayoutRef(x)
+    Req_DomainType(x)
+    Req_CodomainType(x)
+    Req_BoundParam(x)
+    Req_OnReceiver(x)
+    Req_CallTarget(x)
+    Req_CallInputs(x)
+    Req_RecordType(x)
+    Req_RecordValues(x)
+    Req_FieldValue(x)
+    Req_ViewValue(x)
+    Req_ViewType(x)
+    Req_ContractType(x)
+    Req_Params(x)
+    Req_FunctionBody(x)
+
+<! Req_IsTypedBinding(x)<=Req_HasNamedType(x,v) !>
+<! Req_IsExpression(x)<=Req_PrintExpr(x) !>
+<! Req_IsExpression(x)<=Req_ReturnExpr(x) !>
+<! Req_IsExpression(x)<=Req_RequireExpr(x) !>
+<! Req_IsExpression(x)<=Req_EvalExpr(x) !>
+<! Req_IsCallable(x)<=Req_ReturnsNamedType(x,v) !>
+<! Req_IsParameterList(x)<=Req_Params(x) !>
+<! Req_IsBlock(x)<=Req_FunctionBody(x) !>
+<! Req_IsBlock(x)<=Req_ThenBody(x) !>
+<! Req_IsBlock(x)<=Req_ElseBody(x) !>
+<! Req_IsBlock(x)<=Req_LoopBody(x) !>
+<! Req_IsBlock(x)<=Req_CaseBody(x) !>
+<! Req_IsArgumentList(x)<=Req_CallInputs(x) !>
+<! Req_IsInitializerList(x)<=Req_RecordValues(x) !>
+<! Req_IsExpression(x)<=Req_PrintValue(x) !>
+<! Req_IsExpression(x)<=Req_ReturnValue(x) !>
+<! Req_IsExpression(x)<=Req_RequireValue(x) !>
+<! Req_IsExpression(x)<=Req_EvalValue(x) !>
+<! Req_IsExpression(x)<=Req_SetValue(x) !>
+<! Req_IsExpression(x)<=Req_IfCondition(x) !>
+<! Req_IsExpression(x)<=Req_WhileCondition(x) !>
+<! Req_IsExpression(x)<=Req_MatchValue(x) !>
+<! Req_IsTypeExpression(x)<=Req_CaseType(x) !>
+<! Req_IsTypeExpression(x)<=Req_SemanticTypeRef(x) !>
+<! Req_IsTypeExpression(x)<=Req_LayoutRef(x) !>
+<! Req_IsTypeExpression(x)<=Req_DomainType(x) !>
+<! Req_IsTypeExpression(x)<=Req_CodomainType(x) !>
+<! Req_IsBinder(x)<=Req_BoundParam(x) !>
+<! Req_IsExpression(x)<=Req_OnReceiver(x) !>
+<! Req_IsExpression(x)<=Req_CallTarget(x) !>
+<! Req_IsTypeExpression(x)<=Req_RecordType(x) !>
+<! Req_IsExpression(x)<=Req_FieldValue(x) !>
+<! Req_IsExpression(x)<=Req_ViewValue(x) !>
+<! Req_IsTypeExpression(x)<=Req_ViewType(x) !>
+<! Req_IsTypeExpression(x)<=Req_ContractType(x) !>
+<! CheckCtx(x)<=Req_IsMain(x) !>
+
+The outer owner can be unordered or ordered; these are distinct explicit
+patterns. c itself is unordered, with directly owned operand descriptions.
+They classify c through its matched child structure, never connect unrelated
+ordinary nodes. No left-side context creates a new entity.
+
+<! g{Req_IsPrint(c);} <= g{c{Req_PrintValue(x);}} !>
+<! g[Req_IsPrint(c);] <= g[c{Req_PrintValue(x);}] !>
+<! g{Req_IsReturn(c);} <= g{c{Req_ReturnValue(x);}} !>
+<! g[Req_IsReturn(c);] <= g[c{Req_ReturnValue(x);}] !>
+<! g{Req_IsRequire(c);} <= g{c{Req_RequireValue(x);}} !>
+<! g[Req_IsRequire(c);] <= g[c{Req_RequireValue(x);}] !>
+<! g{Req_IsExpressionStatement(c);} <= g{c{Req_EvalValue(x);}} !>
+<! g[Req_IsExpressionStatement(c);] <= g[c{Req_EvalValue(x);}] !>
+<! g{Req_IsAssignment(c);} <= g{c{Req_SetTarget(x);}} !>
+<! g[Req_IsAssignment(c);] <= g[c{Req_SetTarget(x);}] !>
+<! g{Req_IsCheck(c);} <= g{c{Req_CheckValue(x);}} !>
+<! g[Req_IsCheck(c);] <= g[c{Req_CheckValue(x);}] !>
+<! g{Req_IsIf(c);} <= g{c{Req_IfCondition(x);}} !>
+<! g[Req_IsIf(c);] <= g[c{Req_IfCondition(x);}] !>
+<! g{Req_IsWhile(c);} <= g{c{Req_WhileCondition(x);}} !>
+<! g[Req_IsWhile(c);] <= g[c{Req_WhileCondition(x);}] !>
+<! g{Req_IsMatch(c);} <= g{c{Req_MatchValue(x);}} !>
+<! g[Req_IsMatch(c);] <= g[c{Req_MatchValue(x);}] !>
+<! g{Req_IsMatch(c);} <= g{c[Req_MatchValue(x);]} !>
+<! g[Req_IsMatch(c);] <= g[c[Req_MatchValue(x);]] !>
+<! g{Req_IsMatchCase(c);} <= g{c{Req_CaseType(x);}} !>
+<! g[Req_IsMatchCase(c);] <= g[c{Req_CaseType(x);}] !>
+<! g{Req_IsView(c);} <= g{c{Req_SemanticTypeRef(x);}} !>
+<! g[Req_IsView(c);] <= g[c{Req_SemanticTypeRef(x);}] !>
+<! g{Req_IsArrow(c);} <= g{c{Req_DomainType(x);}} !>
+<! g[Req_IsArrow(c);] <= g[c{Req_DomainType(x);}] !>
+<! g{Req_IsDependentArrow(c);} <= g{c{Req_BoundParam(x);}} !>
+<! g[Req_IsDependentArrow(c);] <= g[c{Req_BoundParam(x);}] !>
+<! g{Req_IsMemberProjection(c);} <= g{c{Req_OnReceiver(x);}} !>
+<! g[Req_IsMemberProjection(c);] <= g[c{Req_OnReceiver(x);}] !>
+<! g{Req_IsCall(c);} <= g{c{Req_CallTarget(x);}} !>
+<! g[Req_IsCall(c);] <= g[c{Req_CallTarget(x);}] !>
+<! g{Req_IsRecordConstruction(c);} <= g{c{Req_RecordType(x);}} !>
+<! g[Req_IsRecordConstruction(c);] <= g[c{Req_RecordType(x);}] !>
+<! g{Req_IsFieldInitializer(c);} <= g{c{Req_FieldValue(x);}} !>
+<! g[Req_IsFieldInitializer(c);] <= g[c{Req_FieldValue(x);}] !>
+<! g{Req_IsAnnotation(c);} <= g{c{Req_ViewValue(x);}} !>
+<! g[Req_IsAnnotation(c);] <= g[c{Req_ViewValue(x);}] !>
+<! g{Req_IsContractImplementation(c);} <= g{c{Req_ContractType(x);}} !>
+<! g[Req_IsContractImplementation(c);] <= g[c{Req_ContractType(x);}] !>
+
+These are positive subsequence patterns, not raw Nod parsing productions.
+The existing Nod front end still reads Nod source. No Nod tokenizer rule
+is reimplemented or exported into this semantic Req language.
+
+16. DIRECT BINDING AND EXECUTION PROFILE (PRIMARY TARGET)
+---------------------------------------------------------
+
+The target is compact executable Req, not preservation of information needed
+to reconstruct a preferred Nod spelling. Source-regeneration helpers are
+legacy utilities only. They are not invoked by compile/check/execute.
+
+Resolved references point to declaration identities directly:
+
+    body[
+        assign{
+            Req_Assign(global.program.Counter.value,
+                       global.program._g1.parameters.value);
+        }
+    ]
+
+Req_Assign already has signature Req_Assign(x,y): x is a writable location
+descriptor and y a readable value/location descriptor. The owning ordered
+statement context supplies the assignment position. No name-use nodes or
+SetTarget/SetValue roles are necessary.
+
+A class-field descriptor is interpreted relative to this invocation's
+receiver. A parameter descriptor is interpreted relative to this invocation's
+argument frame. They do NOT contain one mutable value shared by all objects
+or calls. A foreign function's parameter and a field without a matching
+receiver are errors.
+
+Req_Member(receiver,result,v) selects fields/methods on an explicit runtime
+receiver. v is a validated member path. It must not be confused with a dotted
+graph path: an ordinary object-binding node is not a graph context.
+
+Effects and argument positions that read the same declaration use distinct
+refs when occurrence identity/order matters. Req_Assign(x,x) is still invalid
+under physical slot constraints; a separate RHS ref denotes the same location.
+No slots are merged to evade the meta-grammar.
+
+Lexically resolved declarations are direct targets. External/forward names
+or schema-dependent references that cannot safely be resolved remain checked
+name obligations. This is not permission to embed program text in literals.
+
+The executor consumes only Req and builds the shared kernel's description
+input directly. Nod source emitters and parsers are not used in that path.
+Trusted standard modules are precompiled Req with source-hash validation.
+The original Nod source runs only under the explicit comparison action.
+
+Using the shared checker preserves full constructor, dependent-type, family,
+visibility, authority, universe and opaque-proof behavior. Decoration alone
+still establishes none of those successful judgments and performs no effects.

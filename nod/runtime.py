@@ -145,37 +145,57 @@ def descendant(child: str, parent: str) -> bool:
 
 
 class World:
-    def __init__(self, entry: Program, sources: dict[str, str]) -> None:
+    @classmethod
+    def from_programs(cls, programs: dict[str, Program], *, standard_provider=None) -> World:
+        """Check/execute compiled descriptions without invoking the source parser."""
+        if not isinstance(programs, dict) or "main.nod" not in programs or any(
+            not isinstance(name, str) or not isinstance(program, Program) for name, program in programs.items()
+        ):
+            raise LanguageError("input", "Compiled programs must include main.nod and map filenames to Program values")
+        additional = {name: program for name, program in programs.items() if name != "main.nod"}
+        return cls(programs["main.nod"], {}, _programs=additional, _standard_provider=standard_provider)
+
+    def __init__(self, entry: Program, sources: dict[str, str], *,
+                 _programs: dict[str, Program] | None = None, _standard_provider=None) -> None:
         if not isinstance(sources, dict) or any(
             not isinstance(key, str) or not isinstance(value, str) for key, value in sources.items()
         ):
             raise LanguageError("input", "sources must map filenames to source strings")
-        if len(sources) > 32 or sum(len(source) for source in sources.values()) > MAX_SOURCE * 4:
+        if _programs is not None and sources:
+            raise LanguageError("input", "Compiled programs and source strings cannot be mixed")
+        inputs = sources if _programs is None else _programs
+        if len(inputs) > 32 or sum(len(source) for source in sources.values()) > MAX_SOURCE * 4:
             raise LanguageError("limit", "At most 32 additional sources and 128000 source characters")
         if any(not key or len(key) > 255 or key != key.strip() or "\\" in key or ":" in key
                or any(ord(character) < 32 or ord(character) == 127 for character in key)
                or any(part in ("", ".", "..") for part in key.split("/")) or key == "main.nod"
-               for key in sources):
+               for key in inputs):
             raise LanguageError("input", "Source filenames must be safe relative paths other than reserved main.nod")
         self.modules: dict[str, Module] = {}
-        self.composer = Composer(MAX_NODES * (len(sources) + 2))
+        self.composer = Composer(MAX_NODES * (len(inputs) + 2))
         self.file_programs: dict[str, Program] = {}
         self.main_blocks: list[tuple[str, Node]] = []
         self.entry = self.add_source(entry, "main.nod")
-        for filename in sorted(sources):
-            try:
-                program = parse(sources[filename])
-            except LanguageError as error:
-                error.file = filename
-                raise
+        for filename in sorted(inputs):
+            if _programs is not None:
+                program = _programs[filename]
+            else:
+                try:
+                    program = parse(sources[filename])
+                except LanguageError as error:
+                    error.file = filename
+                    raise
             self.add_source(program, filename)
         pending = list(self.modules.values())
         for module in pending:
             for package in sorted(module.imports):
                 if package not in self.modules:
-                    source = standard.source(package)
-                    if source is not None:
-                        program = parse(source)
+                    if _programs is not None:
+                        program = _standard_provider(package) if _standard_provider is not None else None
+                    else:
+                        source = standard.source(package)
+                        program = parse(source) if source is not None else None
+                    if program is not None:
                         blocks = program.top()
                         if (len(blocks) != 1 or program.description(blocks[0]).kind != "package_block"
                                 or program.path(program.description(blocks[0]).children[0]) != package):

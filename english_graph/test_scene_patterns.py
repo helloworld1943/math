@@ -5,14 +5,15 @@ import unittest
 from node import Graph
 
 from .catalog import BY_NAME, describe_rules
-from .scene_patterns import CONJUNCTIVE_PATTERNS, SCENE_PATTERNS
+from .scene_patterns import CONJUNCTIVE_PATTERNS, SCENE_PATTERNS, STRUCTURED_PATTERNS
+from .meta_format import Application, Context, Ordinary, Reference, parse_example, render, validate_example
 
 
 class ScenePatternTests(unittest.TestCase):
     def test_every_signature_and_rule_has_a_comment(self):
         lines = describe_rules().splitlines()
         for index, line in enumerate(lines):
-            if line.startswith(("Req_", "[")):
+            if line.startswith(("Req_", "<!")):
                 self.assertGreater(index, 0)
                 self.assertTrue(lines[index - 1].startswith("// "), line)
 
@@ -29,7 +30,8 @@ class ScenePatternTests(unittest.TestCase):
                 self.assertEqual(re.findall(r"node (\w+);", right), list(pattern.members))
                 self.assertEqual(
                     re.findall(r"(Req_\w+)\(([^()]+)\)", right),
-                    [(name, ", ".join(args)) for name, args in pattern.premises],
+                    [(name, ", ".join(args)) for name, args in pattern.premises]
+                    + [("Req_IsAssertedContext", "c")],
                 )
                 self.assertEqual(len(pattern.members), len(set(pattern.members)))
                 kinds = {}
@@ -76,7 +78,7 @@ class ScenePatternTests(unittest.TestCase):
 
     def test_conjunctions_require_all_premises_about_the_same_bound_nodes(self):
         for name, _, text in CONJUNCTIVE_PATTERNS:
-            left, right = text.strip("[]").split("<=")
+            left, right = text.removeprefix("<! ").removesuffix(" !>").split("<=")
             self.assertTrue(left.startswith(name + "("))
             self.assertIn(" && ", right)
             head_args = re.search(r"\(([^()]+)\)", left)[1].split(", ")
@@ -113,6 +115,50 @@ class ScenePatternTests(unittest.TestCase):
             ("c", "Req_IsReading", ("other",), "positive", "asserted"),
             ("c", "Req_Theme", ("other", "b"), "positive", "asserted"),
         }))
+
+    def test_new_patterns_use_balanced_meta_delimiters_and_existing_scopes(self):
+        extra = {pattern.predicate: 1 for pattern in SCENE_PATTERNS + STRUCTURED_PATTERNS}
+
+        def instantiate(block):
+            statements = []
+            for item in block.statements:
+                if isinstance(item, Context):
+                    statements.append(instantiate(item))
+                elif isinstance(item, Reference):
+                    statements.append(Reference(item.name, item.target.replace("g.", "global.", 1)))
+                else:
+                    statements.append(item)
+            return Context("global" if block.name == "g" else block.name, tuple(statements), block.ordered)
+
+        for pattern in STRUCTURED_PATTERNS:
+            with self.subTest(pattern=pattern.predicate):
+                text = pattern.render()
+                self.assertIn("\n<!\n", text)
+                self.assertTrue(text.endswith("\n!>"))
+                left, _ = text.split("\n    <=\n")
+                self.assertNotIn("node ", left)
+                self.assertNotIn("ref(", left)
+                source = instantiate(pattern.body)
+                self.assertEqual(parse_example(render(source)), source)
+                validate_example(source, extra)
+
+    def test_meta_reader_rejects_forbidden_output_shapes(self):
+        bad_inputs = (
+            "global { node a = 1; }",
+            "global { node a; Req_IsNumber(a) @negative; }",
+            "global { node a; Req_Near(a, a); }",
+            "global { p { Req_IsEvent(global.p); } }",
+            "global { node a; node a; }",
+            "global { ref(global.later) a; node later; }",
+            "global { node a; Req_IsFood(a, \"food\"); }",
+            "global { node a; Req_IsNumber(a, \"true\"); }",
+            "global { p { ref(global.p) r; } }",
+            "global { node a; Req_IsAssertedContext(a); }",
+            "global { p {} Req_IsAssertedContext(p); Req_IsNegativeClaim(p); }",
+        )
+        for text in bad_inputs:
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                validate_example(parse_example(text))
 
 
 if __name__ == "__main__":

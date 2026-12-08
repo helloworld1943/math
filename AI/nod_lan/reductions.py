@@ -214,7 +214,8 @@ class Reducer(Transformer):
             raise LanguageError("reduction", f"No semantic reduction for {kind}")
         if not isinstance(result, Meaning):
             raise LanguageError("reduction", f"{kind} did not produce a semantic value")
-        self.trace.append({"production": kind, "meaning": result.kind})
+        if kind not in {"name", "path"} and not (len(children) == 1 and result is children[0]):
+            self.trace.append({"production": kind, "meaning": result.kind})
         return result
 
 
@@ -223,13 +224,17 @@ def source_parser():
     return make_parser()
 
 
-def lower(source: str, filename: str = "main.nod") -> tuple[Meaning, list[dict[str, str]]]:
-    # Nod's own parser first enforces lexical decoding and source resource limits.
-    # Fragments are an explicit editor convenience, not a syntax-error fallback.
+def normalized_input(source: str) -> str:
+    """Apply the editor's explicit implicit-main fragment convention."""
     from nod.language import tokenize
     tokens = tokenize(source)
     fragment = bool(tokens.tokens) and tokens.text(tokens.tokens[0]) != "package"
-    actual = f"package main {{\n{source}\n}}" if fragment else source
+    return f"package main {{\n{source}\n}}" if fragment else source
+
+
+def lower(source: str, filename: str = "main.nod") -> tuple[Meaning, list[dict[str, str]]]:
+    # Nod's own parser enforces source limits; fragments are not an error fallback.
+    actual = normalized_input(source)
     try:
         parse(actual)
         tree = source_parser().parse(actual)

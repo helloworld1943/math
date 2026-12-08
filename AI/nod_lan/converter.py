@@ -6,9 +6,10 @@ from pathlib import PurePosixPath
 
 from nod.language import MAX_SOURCE, LanguageError, parse, run_source
 
-from .reductions import Meaning, emit, grammar_coverage, lower, term
+from .reductions import emit, grammar_coverage, lower, term
 from .semantic_graph import MAX_REQ as MAX_REQ
-from .semantic_graph import Decoder, Encoder, SemanticGraph, parse_req
+from .semantic_graph import SemanticGraph, parse_req
+from .direct import DirectDecoder, DirectEncoder
 
 
 def source_set(source: str, sources: dict[str, str] | None = None) -> dict[str, str]:
@@ -37,15 +38,19 @@ def source_set(source: str, sources: dict[str, str] | None = None) -> dict[str, 
 
 def build(source: str, sources: dict[str, str] | None = None) -> tuple[SemanticGraph, list[dict[str, str]]]:
     files = source_set(source, sources)
-    encoder = Encoder()
+    encoder = DirectEncoder()
     trace = []
     for filename, text in files.items():
         project, reductions = lower(text, filename)
         trace.extend({"file": filename, **reduction} for reduction in reductions)
         if (len(files) == 1 and len(project.members) == 1
                 and project.members[0].kind == "package" and project.members[0].value == "main"):
-            members = [encoder.encode(member, "global") for member in project.members[0].members]
-            encoder.order("global", members)
+            contents = project.members[0].members
+            if len(contents) > 1:
+                encoder.encode(term("main", members=contents), "global", "program")
+            else:
+                for member in contents:
+                    encoder.encode(member, "global")
         else:
             encoder.encode(term("unit", filename, members=project.members), "global")
     encoder.link_owners()
@@ -61,8 +66,43 @@ def to_req(source: str, sources: dict[str, str] | None = None) -> str:
         raise LanguageError("limit", "Semantic expression nesting is too deep") from error
 
 
+def compile_req(source: str, sources: dict[str, str] | None = None) -> dict[str, object]:
+    """Compile and check executable Req; inverse source generation is not used."""
+    try:
+        graph, reductions = build(source, sources)
+        graph.snapshot()
+        text = graph.render()
+        result = inspect_req(text)
+        return {**result, "req": text, "reqCharacters": len(text), "reductions": reductions}
+    except RecursionError as error:
+        raise LanguageError("limit", "Req compilation descriptions are too deeply nested") from error
+
+
+def inspect_req(text: str) -> dict[str, object]:
+    from .kernel import execute_req
+    try:
+        checked = execute_req(text, check_only=True)
+        graph = parse_req(text)
+        base_stats = graph.snapshot()
+        graph.decorate()
+        return {
+            "baseStats": base_stats, "stats": graph.snapshot(),
+            "decorated": graph.render(decorated=True),
+            "inferences": [{"rule": rule, "predicate": fact.predicate,
+                            "targets": list(fact.targets)} for fact, rule in graph.derived.items()],
+            "engine": checked["engine"],
+            "validation": "Compact Req checked directly by the shared semantic kernel; no Nod text generated.",
+        }
+    except RecursionError as error:
+        raise LanguageError("limit", "Req execution descriptions are too deeply nested") from error
+
+
 def generate(graph: SemanticGraph) -> dict[str, str]:
-    project = Decoder(graph).root()
+    project = DirectDecoder(graph).root()
+    if any(member.kind == "main" for member in project.members):
+        if len(project.members) != 1:
+            raise LanguageError("req", "An ordered main program cannot mix with other root declarations")
+        project = term("project", members=project.members[0].members)
     files = {}
     if any(member.kind == "unit" for member in project.members):
         if not all(member.kind == "unit" for member in project.members):
@@ -105,7 +145,7 @@ def from_req(text: str) -> dict[str, str]:
 def analyze_req(text: str) -> dict[str, object]:
     try:
         graph = parse_req(text)
-        graph.snapshot()
+        base_stats = graph.snapshot()
         files = generate(graph)
         graph.decorate()
     except RecursionError as error:
@@ -114,6 +154,7 @@ def analyze_req(text: str) -> dict[str, object]:
         "source": files["main.nod"],
         "sources": {name: value for name, value in files.items() if name != "main.nod"},
         "files": len(files), "decorated": graph.render(decorated=True),
+        "baseStats": base_stats,
         "inferences": [{"rule": rule, "predicate": fact.predicate,
                         "targets": list(fact.targets)} for fact, rule in graph.derived.items()],
         "stats": graph.snapshot(),

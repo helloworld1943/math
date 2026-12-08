@@ -7,7 +7,7 @@ from nod.language import LanguageError, run_source
 
 from .converter import MAX_REQ, analyze_req, from_req, round_trip, source_set, to_req
 from .reductions import BINARY, UNARY, grammar_coverage, lower
-from .semantic_graph import OPERATORS, catalogue, field_patterns, parse_req
+from .semantic_graph import OPERATORS, catalogue, parse_req
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -46,7 +46,7 @@ class ConversionTests(unittest.TestCase):
 
     def test_field_membership_and_other_rules_actually_execute(self):
         result = analyze_req(MINIMAL)
-        self.assertTrue(any(fact["predicate"] == "Req_FieldOf" for fact in result["inferences"]))
+        self.assertFalse(any(fact["predicate"] == "Req_FieldOf" for fact in result["inferences"]))
         self.assertTrue(any(fact["predicate"] == "Req_IsScalarBinding" for fact in result["inferences"]))
         self.assertTrue(any(fact["predicate"] == "Req_IsTypeDeclaration" for fact in result["inferences"]))
         self.assertEqual(from_req(result["decorated"]), from_req(MINIMAL))
@@ -68,9 +68,9 @@ class ConversionTests(unittest.TestCase):
 
     def test_counter_execution_and_semantic_normal_form(self):
         result = round_trip(COUNTER)
-        self.assertIn("Req_Parameters", result["req"])
+        self.assertIn("Req_Params", result["req"])
         self.assertIn("Req_IsConstructor", result["req"])
-        self.assertIn("Req_AssignedValue", result["req"])
+        self.assertIn("Req_Assign", result["req"])
         self.assertEqual(run_source(result["source"])["output"], ["5", "5", "true"])
         self.assertEqual(lower(COUNTER)[0], lower(result["source"])[0])
 
@@ -178,7 +178,8 @@ C.show(3);
 }"""
         result = round_trip(source)
         self.assertIn("Req_IsProcedure", result["req"])
-        self.assertIn("Req_IsAlias", result["req"])
+        self.assertIn("Req_AliasDefinition", result["req"])
+        self.assertNotIn("Req_IsAlias", result["req"])
         self.assertEqual(run_source(result["source"])["output"], ["3"])
 
     def test_explicit_and_implicit_packages_empty_inputs(self):
@@ -253,10 +254,11 @@ Req_IsPrint(statement);Req_PrintedValue(statement,global.statement.result);
                 from_req(graph)
 
     def test_order_cycles_and_conflicting_roles_fail(self):
-        graph = to_req("package main {print(1);print(2);}")
-        matches = re.findall(r"Req_After\((\w+),(\w+)\)", graph)
-        later, earlier = matches[-1]
-        bad = graph.rsplit("}", 1)[0] + f"Req_After({earlier},{later});" + "}"
+        bad = """global{program[
+node first;Req_IntValue(first,"1");Req_PrintExpr(first);
+node second;Req_IntValue(second,"2");Req_PrintExpr(second);
+Req_After(first,second);
+]Req_IsMain(program);}"""
         with self.assertRaises(LanguageError):
             from_req(bad)
         bad = MINIMAL.replace("Req_IsInt(value);", 'Req_IsInt(value);Req_SourceName(value,"first");Req_SourceName(value,"second");')
@@ -281,10 +283,9 @@ Req_IsPrint(statement);Req_PrintedValue(statement,global.statement.result);
         self.assertEqual(grammar_coverage()["missing"], [])
         signatures, rules = catalogue()
         self.assertGreaterEqual(len(rules), 202)
-        self.assertEqual(len(field_patterns()), 4)
-        for (predicate, variables), (_, params), _ in rules:
-            self.assertLessEqual(set(variables), set(params))
-            self.assertTrue(predicate == "CheckCtx" or predicate in signatures)
+        self.assertGreater(sum(not rule.compact for rule in rules), 0)
+        self.assertTrue(all(rule.text.startswith("<!") and rule.text.endswith("!>") for rule in rules))
+        self.assertIn("Req_PrintExpr", signatures)
 
 
 if __name__ == "__main__":

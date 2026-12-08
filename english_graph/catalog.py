@@ -572,7 +572,7 @@ def implication_rules() -> tuple[str, ...]:
     )
 
 
-LEGACY_EXAMPLES_MARKER = "// Examples: input nodes and explicit facts only; previous flat notation."
+EXAMPLES_MARKER = "// Examples: 1,500 independent u+ inputs; no compiler decorations."
 
 
 def context_rule_patterns() -> tuple[str, ...]:
@@ -583,7 +583,7 @@ def context_rule_patterns() -> tuple[str, ...]:
         variables = dict(zip(body_args, ("x", "y")[:len(body_args)], strict=True))
         conclusion = f"{head}({', '.join(variables[arg] for arg in head_args)})"
         premise = f"{body}({', '.join(variables[arg] for arg in body_args)})"
-        patterns.append(f"[{conclusion}<={premise}]")
+        patterns.append(f"<! {conclusion}<={premise} !>")
     return tuple(patterns)
 
 
@@ -597,7 +597,10 @@ def describe_basic_rules() -> str:
         roles = "; ".join(f"{var}: {role}" for var, role in zip(("x", "y"), row.inputs))
         comment = f"// {row.meaning} Roles: {roles}."
         if row.name in LITERAL_REQUIREMENTS:
-            comment += " Optional v: " + LITERAL_REQUIREMENTS[row.name]
+            literal_rule = LITERAL_REQUIREMENTS[row.name]
+            if row.name == "Req_IsNumber":
+                literal_rule = "A quoted finite JSON numeral, decoded as a number, never Boolean."
+            comment += " Optional quoted v: " + literal_rule
         return f"{comment}\n{row.name}({', '.join(args)})"
 
     def commented_patterns() -> tuple[str, ...]:
@@ -624,16 +627,18 @@ def describe_basic_rules() -> str:
 
     return "\n".join((
         "// Predicate signatures: x/y are node parameters; {v} is an optional literal.",
+        "// Specification follows ../grammar-meta.txt. Literals are Req payloads, never node values.",
         *(signature(row) for row in REQUIREMENTS if row.name not in derived_names),
         "",
         *(signature(BY_NAME[name]) for name in derived_names),
         "",
         "// Simple decoration patterns (compact u+).",
-        "// [B(x)<=A(x)] abbreviates [g{B(x)}<=g{A(x)}] for one existing context g.",
+        "// <! B(x)<=A(x) !> uses one implicit existing owner of either context kind.",
         "// Right-side applications bind existing local arguments x/y; no entity is created.",
         "// Context g and the node arguments must be pairwise distinct.",
         "// Premises match without statement-order constraints; unrelated facts may be present.",
-        "// Only matched positive asserted facts may supply these premises.",
+        "// The natural-language input adapter selects asserted scopes; quoted claim scopes are not candidates.",
+        "// Claim bodies are quoted propositions, not ordinary asserted facts to decorate or promote.",
         "// Add each conclusion once in g; repeat until no new application is added.",
         "\n".join(commented_patterns()),
         "",
@@ -644,9 +649,22 @@ SCENE_PATTERNS_MARKER = "// Connected multi-premise and structural decoration pa
 
 
 def describe_rules() -> str:
-    from .scene_patterns import describe_scene_patterns
+    from .scene_patterns import CLAIM_MARKERS, describe_scene_patterns
 
-    return describe_basic_rules() + "\n" + SCENE_PATTERNS_MARKER + "\n" + describe_scene_patterns()
+    markers = "\n".join(f"// {description}\n{name}(x)" for name, description in CLAIM_MARKERS.items())
+    return "\n".join((
+        describe_basic_rules(),
+        "// Claim-envelope vocabulary: natural-language conventions, not new meta-language syntax.",
+        markers,
+        "// A negative claim denies its one local proposition; it does not negate every child classification.",
+        "// Attributed/uncertain/conditional markers record interpretation, not verified truth.",
+        "// Multiple claim markers retain both polarity and mode; there is no rule copying claim content outward.",
+        "// Claim argument references preserve identity but do not inherit their targets' classifications.",
+        "// Reading a claim interprets its local references as proposition arguments, not newly asserted referent facts.",
+        "// Example payloads correspond to legacy JSON entity values; the JSON API itself is unchanged.",
+        SCENE_PATTERNS_MARKER,
+        describe_scene_patterns(),
+    ))
 
 
 def describe() -> str:
@@ -654,7 +672,7 @@ def describe() -> str:
 
     return "\n".join((
         describe_rules(),
-        LEGACY_EXAMPLES_MARKER,
+        EXAMPLES_MARKER,
         "",
         "\n\n".join(clip.render() for clip in build_corpus()),
         "",

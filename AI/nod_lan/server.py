@@ -1,4 +1,4 @@
-"""Loopback-only Nod / Req round-trip demo."""
+"""Loopback-only execution-first Nod / Req demo."""
 
 from __future__ import annotations
 
@@ -9,10 +9,12 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from nod.language import LanguageError
+from nod.language import LanguageError, run_source
 from nod.server import Handler as NodHandler
 
-from .converter import MAX_REQ, analyze_req, from_req, reference_run, round_trip
+from .converter import MAX_REQ, compile_req, inspect_req
+from .kernel import execute_req
+from .reductions import normalized_input
 
 
 ROOT = Path(__file__).parent
@@ -24,7 +26,7 @@ ASSETS = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/grammar-rules-nod.text": ("grammar-rules-nod.text", "text/plain; charset=utf-8"),
 }
-ENDPOINTS = {"/api/to-req", "/api/from-req", "/api/reference"}
+ENDPOINTS = {"/api/compile", "/api/check", "/api/execute", "/api/compare"}
 
 
 class Handler(NodHandler):
@@ -66,19 +68,22 @@ class Handler(NodHandler):
             payload = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(payload, dict):
                 raise LanguageError("input", "Expected a JSON object")
-            if self.path == "/api/to-req":
+            if self.path == "/api/compile":
                 if set(payload) - {"source", "sources"} or "source" not in payload:
                     raise LanguageError("input", "Provide source and optional filename-keyed sources")
-                result = round_trip(payload["source"], payload.get("sources"))
+                result = compile_req(payload["source"], payload.get("sources"))
+            elif self.path == "/api/compare":
+                if set(payload) - {"source", "sources", "req"} or not {"source", "req"} <= set(payload):
+                    raise LanguageError("input", "Provide source, req and optional filename-keyed sources")
+                actual = execute_req(payload["req"])
+                expected = run_source(normalized_input(payload["source"]), payload.get("sources"))
+                comparisons = {key: actual[key] == expected[key] for key in ("output", "variables", "objects")}
+                result = {"matches": all(comparisons.values()), "comparisons": comparisons,
+                          "req": actual, "nodOutput": expected["output"]}
             else:
                 if set(payload) != {"req"}:
                     raise LanguageError("input", "Provide only req text")
-                if self.path == "/api/from-req":
-                    result = analyze_req(payload["req"])
-                else:
-                    files = from_req(payload["req"])
-                    result = {**reference_run(files),
-                              "engine": "Existing Nod checker/runtime, NOT an independent Req engine"}
+                result = inspect_req(payload["req"]) if self.path == "/api/check" else execute_req(payload["req"])
         except (json.JSONDecodeError, UnicodeDecodeError) as error:
             self.json_reply(400, {"ok": False, "error": {"stage": "input", "message": f"Invalid UTF-8 JSON: {error}"}})
         except LanguageError as error:

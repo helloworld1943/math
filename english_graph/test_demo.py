@@ -40,7 +40,7 @@ class ModelTests(unittest.TestCase):
             derived = text.index(f"\n{name}(x)\n")
             self.assertLess(declaration, derived)
             matching = [pattern for pattern in context_rule_patterns()
-                        if pattern == f"[{name}({head_args})<=Req_Determines(x, y)]"]
+                        if pattern == f"<! {name}({head_args})<=Req_Determines(x, y) !>"]
             self.assertEqual(len(matching), 1)
             self.assertLess(derived, text.index(matching[0]))
 
@@ -52,13 +52,13 @@ class ModelTests(unittest.TestCase):
             "Req_IsProperNoun(x)", "Req_IsCommonNoun(x)", "Req_Determines(x, y)",
         ]
         for pattern, body in zip(rules[-3:], expected_bodies, strict=True):
-            self.assertTrue(pattern.startswith("[Req_IsNoun("))
-            self.assertTrue(pattern.endswith(f"<={body}]"))
-        self.assertEqual(sum(pattern.startswith("[Req_IsNoun(") for pattern in rules), 3)
+            self.assertTrue(pattern.startswith("<! Req_IsNoun("))
+            self.assertTrue(pattern.endswith(f"<={body} !>"))
+        self.assertEqual(sum(pattern.startswith("<! Req_IsNoun(") for pattern in rules), 3)
 
     def test_context_patterns_preserve_every_registered_implication(self):
         atom = r"Req_\w+\([xy](?:, [xy])?\)"
-        pattern_syntax = rf"\[{atom}<={atom}\]"
+        pattern_syntax = rf"<! {atom}<={atom} !>"
         patterns = context_rule_patterns()
         self.assertEqual(len(patterns), len(implication_rules()))
         self.assertEqual(len(patterns), len(set(patterns)))

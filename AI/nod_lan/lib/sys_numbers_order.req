@@ -1,0 +1,421 @@
+// source-sha256:b84f94b57691fc2e0ee1851cbc6e1460423388d6fe22ffb2c04b66816f7dcab1
+global{
+    _g1[
+        _g2[
+            node _g3; Req_ImportPath(_g3,"sys.numbers");
+            Le[
+                node n;
+                type{
+                    node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                    Req_SemanticTypeRef(semantic);
+                }
+                node m;
+                _g4{
+                    node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                    Req_SemanticTypeRef(semantic);
+                }
+                Req_IsConst(n);
+                Req_IsPublic(n);
+                Req_IsTypeOnly(type);
+                Req_HasType(n,type);
+                Req_IsConst(m);
+                Req_IsPublic(m);
+                Req_IsTypeOnly(_g4);
+                Req_HasType(m,_g4);
+            ]
+            _g5{
+                parameters[
+                    node _g6; Req_HasNamedType(_g6,"n");
+                    node _g7; Req_HasNamedType(_g7,"m");
+                    Req_SourceName(_g6,"");
+                    Req_IsUnnamed(_g6);
+                    Req_SourceName(_g7,"");
+                    Req_IsUnnamed(_g7);
+                ]
+                body[
+                    _g8{
+                        Req_Assign(global._g1._g2.Le.n,global._g1._g2._g5.parameters._g6);
+                    }
+                    _g9{
+                        Req_Assign(global._g1._g2.Le.m,global._g1._g2._g5.parameters._g7);
+                    }
+                ]
+                returns{
+                    node semantic; Req_NameReference(semantic,"Prop");
+                    Req_LayoutRef(global._g1._g2.Le);
+                    Req_SemanticTypeRef(semantic);
+                }
+                Req_Params(parameters);
+                Req_FunctionBody(body);
+            }
+            Refl{
+                node n;
+                type{
+                    node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                    Req_SemanticTypeRef(semantic);
+                }
+                Req_IsConst(n);
+                Req_IsPublic(n);
+                Req_IsTypeOnly(type);
+                Req_HasType(n,type);
+            }
+            _g10{
+                parameters[
+                    node _g11; Req_HasNamedType(_g11,"n");
+                    Req_SourceName(_g11,"");
+                    Req_IsUnnamed(_g11);
+                ]
+                body[
+                    _g12{
+                        Req_Assign(global._g1._g2.Refl.n,global._g1._g2._g10.parameters._g11);
+                    }
+                ]
+                returns{
+                    semantic{
+                        arguments[
+                            ref(global._g1._g2._g10.parameters._g11) _g13;
+                            ref(global._g1._g2._g10.parameters._g11) _g14;
+                        ]
+                        Req_CallTarget(global._g1._g2.Le);
+                        Req_CallInputs(arguments);
+                    }
+                    Req_LayoutRef(global._g1._g2.Refl);
+                    Req_SemanticTypeRef(semantic);
+                }
+                Req_Params(parameters);
+                Req_FunctionBody(body);
+            }
+            Step[
+                node n;
+                type{
+                    node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                    Req_SemanticTypeRef(semantic);
+                }
+                node m;
+                _g15{
+                    node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                    Req_SemanticTypeRef(semantic);
+                }
+                node H;
+                definition{
+                    arguments[
+                        node _g16; Req_NameReference(_g16,"n");
+                        node _g17; Req_NameReference(_g17,"m");
+                    ]
+                    Req_CallTarget(global._g1._g2.Le);
+                    Req_CallInputs(arguments);
+                }
+                node h; Req_HasNamedType(h,"H");
+                Req_IsConst(n);
+                Req_IsPublic(n);
+                Req_IsTypeOnly(type);
+                Req_HasType(n,type);
+                Req_IsConst(m);
+                Req_IsPublic(m);
+                Req_IsTypeOnly(_g15);
+                Req_HasType(m,_g15);
+                Req_IsPublic(H);
+                Req_AliasDefinition(H,definition);
+                Req_IsConst(h);
+            ]
+            _g18{
+                parameters[
+                    node _g19; Req_HasNamedType(_g19,"n");
+                    node _g20; Req_HasNamedType(_g20,"m");
+                    node h; Req_HasNamedType(h,"H");
+                    Req_SourceName(_g19,"");
+                    Req_IsUnnamed(_g19);
+                    Req_SourceName(_g20,"");
+                    Req_IsUnnamed(_g20);
+                ]
+                body[
+                    _g21{
+                        Req_Assign(global._g1._g2.Step.n,global._g1._g2._g18.parameters._g19);
+                    }
+                    _g22{
+                        Req_Assign(global._g1._g2.Step.m,global._g1._g2._g18.parameters._g20);
+                    }
+                    _g23{
+                        Req_Assign(global._g1._g2.Step.h,global._g1._g2._g18.parameters.h);
+                    }
+                ]
+                returns{
+                    semantic{
+                        arguments[
+                            ref(global._g1._g2._g18.parameters._g19) _g24;
+                            _g25{
+                                node callee; Req_NameReference(callee,"sys.numbers.NatSuccessor");
+                                arguments[
+                                    ref(global._g1._g2._g18.parameters._g20) _g26;
+                                ]
+                                Req_CallTarget(callee);
+                                Req_CallInputs(arguments);
+                            }
+                        ]
+                        Req_CallTarget(global._g1._g2.Le);
+                        Req_CallInputs(arguments);
+                    }
+                    Req_LayoutRef(global._g1._g2.Step);
+                    Req_SemanticTypeRef(semantic);
+                }
+                Req_Params(parameters);
+                Req_FunctionBody(body);
+            }
+            ZeroLe{
+                node n;
+                type{
+                    node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                    Req_SemanticTypeRef(semantic);
+                }
+                Req_IsConst(n);
+                Req_IsPublic(n);
+                Req_IsTypeOnly(type);
+                Req_HasType(n,type);
+            }
+            _g27{
+                parameters[
+                    node _g28; Req_HasNamedType(_g28,"n");
+                    Req_SourceName(_g28,"");
+                    Req_IsUnnamed(_g28);
+                ]
+                body[
+                    _g29{
+                        Req_Assign(global._g1._g2.ZeroLe.n,global._g1._g2._g27.parameters._g28);
+                    }
+                ]
+                returns{
+                    semantic{
+                        arguments[
+                            _g30{
+                                node callee; Req_NameReference(callee,"sys.numbers.NatZero");
+                                arguments[
+                                ]
+                                Req_CallTarget(callee);
+                                Req_CallInputs(arguments);
+                            }
+                            ref(global._g1._g2._g27.parameters._g28) _g31;
+                        ]
+                        Req_CallTarget(global._g1._g2.Le);
+                        Req_CallInputs(arguments);
+                    }
+                    Req_LayoutRef(global._g1._g2.ZeroLe);
+                    Req_SemanticTypeRef(semantic);
+                }
+                Req_Params(parameters);
+                Req_FunctionBody(body);
+            }
+            Lift[
+                node n;
+                type{
+                    node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                    Req_SemanticTypeRef(semantic);
+                }
+                node m;
+                _g32{
+                    node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                    Req_SemanticTypeRef(semantic);
+                }
+                node H;
+                definition{
+                    arguments[
+                        node _g33; Req_NameReference(_g33,"n");
+                        node _g34; Req_NameReference(_g34,"m");
+                    ]
+                    Req_CallTarget(global._g1._g2.Le);
+                    Req_CallInputs(arguments);
+                }
+                node h; Req_HasNamedType(h,"H");
+                Req_IsConst(n);
+                Req_IsPublic(n);
+                Req_IsTypeOnly(type);
+                Req_HasType(n,type);
+                Req_IsConst(m);
+                Req_IsPublic(m);
+                Req_IsTypeOnly(_g32);
+                Req_HasType(m,_g32);
+                Req_IsPublic(H);
+                Req_AliasDefinition(H,definition);
+                Req_IsConst(h);
+            ]
+            _g35{
+                parameters[
+                    node _g36; Req_HasNamedType(_g36,"n");
+                    node _g37; Req_HasNamedType(_g37,"m");
+                    node h; Req_HasNamedType(h,"H");
+                    Req_SourceName(_g36,"");
+                    Req_IsUnnamed(_g36);
+                    Req_SourceName(_g37,"");
+                    Req_IsUnnamed(_g37);
+                ]
+                body[
+                    _g38{
+                        Req_Assign(global._g1._g2.Lift.n,global._g1._g2._g35.parameters._g36);
+                    }
+                    _g39{
+                        Req_Assign(global._g1._g2.Lift.m,global._g1._g2._g35.parameters._g37);
+                    }
+                    _g40{
+                        Req_Assign(global._g1._g2.Lift.h,global._g1._g2._g35.parameters.h);
+                    }
+                ]
+                returns{
+                    semantic{
+                        arguments[
+                            _g41{
+                                node callee; Req_NameReference(callee,"sys.numbers.NatSuccessor");
+                                arguments[
+                                    ref(global._g1._g2._g35.parameters._g36) _g42;
+                                ]
+                                Req_CallTarget(callee);
+                                Req_CallInputs(arguments);
+                            }
+                            _g43{
+                                node callee; Req_NameReference(callee,"sys.numbers.NatSuccessor");
+                                arguments[
+                                    ref(global._g1._g2._g35.parameters._g37) _g44;
+                                ]
+                                Req_CallTarget(callee);
+                                Req_CallInputs(arguments);
+                            }
+                        ]
+                        Req_CallTarget(global._g1._g2.Le);
+                        Req_CallInputs(arguments);
+                    }
+                    Req_LayoutRef(global._g1._g2.Lift);
+                    Req_SemanticTypeRef(semantic);
+                }
+                Req_Params(parameters);
+                Req_FunctionBody(body);
+            }
+            Order{
+            }
+            _g45{
+                parameters[
+                    node n;
+                    type{
+                        node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                        Req_SemanticTypeRef(semantic);
+                    }
+                    node m;
+                    _g46{
+                        node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                        Req_SemanticTypeRef(semantic);
+                    }
+                    Req_IsConst(n);
+                    Req_IsTypeOnly(type);
+                    Req_HasType(n,type);
+                    Req_IsConst(m);
+                    Req_IsTypeOnly(_g46);
+                    Req_HasType(m,_g46);
+                ]
+                body[
+                    _g47{
+                        arguments[
+                            _g48{
+                                node callee; Req_NameReference(callee,"sys.numbers.NatSuccessor");
+                                arguments[
+                                    ref(global._g1._g2._g45.parameters.n) _g49;
+                                ]
+                                Req_CallTarget(callee);
+                                Req_CallInputs(arguments);
+                            }
+                            ref(global._g1._g2._g45.parameters.m) _g50;
+                        ]
+                        Req_CallTarget(global._g1._g2.Le);
+                        Req_CallInputs(arguments);
+                    }
+                    Req_ReturnExpr(_g47);
+                ]
+                Req_Params(parameters);
+                Req_FunctionBody(body);
+            }
+            _g51{
+                parameters[
+                    node n;
+                    type{
+                        node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                        Req_SemanticTypeRef(semantic);
+                    }
+                    node m;
+                    _g52{
+                        node semantic; Req_NameReference(semantic,"sys.numbers.Nat");
+                        Req_SemanticTypeRef(semantic);
+                    }
+                    Req_IsConst(n);
+                    Req_IsTypeOnly(type);
+                    Req_HasType(n,type);
+                    Req_IsConst(m);
+                    Req_IsTypeOnly(_g52);
+                    Req_HasType(m,_g52);
+                ]
+                body[
+                    _g53{
+                        arguments[
+                            ref(global._g1._g2._g51.parameters.m) _g54;
+                            ref(global._g1._g2._g51.parameters.n) _g55;
+                        ]
+                        Req_CallTarget(global._g1._g2._g45);
+                        Req_CallInputs(arguments);
+                    }
+                    Req_ReturnExpr(_g53);
+                ]
+                Req_Params(parameters);
+                Req_FunctionBody(body);
+            }
+            Req_IsImport(_g3);
+            Req_IsClass(Le);
+            Req_IsPublic(Le);
+            Req_SourceName(_g5,"Le");
+            Req_IsConstructor(_g5);
+            Req_IsPublic(_g5);
+            Req_ReturnView(_g5,global._g1._g2._g5.returns);
+            Req_IsClass(Refl);
+            Req_IsPublic(Refl);
+            Req_SourceName(_g10,"Refl");
+            Req_IsConstructor(_g10);
+            Req_IsPublic(_g10);
+            Req_ReturnView(_g10,global._g1._g2._g10.returns);
+            Req_IsClass(Step);
+            Req_IsPublic(Step);
+            Req_SourceName(_g18,"Step");
+            Req_IsConstructor(_g18);
+            Req_IsPublic(_g18);
+            Req_ReturnView(_g18,global._g1._g2._g18.returns);
+            Req_IsClass(ZeroLe);
+            Req_IsPublic(ZeroLe);
+            Req_SourceName(_g27,"ZeroLe");
+            Req_IsConstructor(_g27);
+            Req_IsPublic(_g27);
+            Req_ReturnView(_g27,global._g1._g2._g27.returns);
+            Req_IsClass(Lift);
+            Req_IsPublic(Lift);
+            Req_SourceName(_g35,"Lift");
+            Req_IsConstructor(_g35);
+            Req_IsPublic(_g35);
+            Req_ReturnView(_g35,global._g1._g2._g35.returns);
+            Req_IsClass(Order);
+            Req_IsPublic(Order);
+            Req_SourceName(_g45,"Order.lt");
+            Req_IsFunction(_g45);
+            Req_IsPublic(_g45);
+            Req_IsStatic(_g45);
+            Req_ReturnsNamedType(_g45,"Prop");
+            Req_SourceName(_g51,"Order.gt");
+            Req_IsFunction(_g51);
+            Req_IsPublic(_g51);
+            Req_IsStatic(_g51);
+            Req_ReturnsNamedType(_g51,"Prop");
+            Req_ConstructorClass(_g5,Le);
+            Req_ConstructorClass(_g10,Refl);
+            Req_ConstructorClass(_g18,Step);
+            Req_ConstructorClass(_g27,ZeroLe);
+            Req_ConstructorClass(_g35,Lift);
+            Req_StaticOwner(_g45,Order);
+            Req_StaticOwner(_g51,Order);
+        ]
+        Req_IsPackage(_g2);
+        Req_PackageName(_g2,"sys.numbers.order");
+    ]
+    Req_IsSourceUnit(_g1);
+    Req_FileName(_g1,"main.nod");
+}

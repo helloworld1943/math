@@ -1,312 +1,549 @@
-///// grammar u //////
-/// a plain line by line style which is not friendly to 
-/// human , the later line information can depend on previous line
+GRAPH LANGUAGE META-GRAMMAR
+==========================
 
-node (global,x1);   //global context exist by default
-node (global,x2);   
-Req_xx(global,x1,x2);
-Req_xx(global,x1,x2); //overlap should be treated as bypass
-Req_xx(global,x2,x1); //allowed 
-Req_xx(global,x2,x2); //not allowed 
-node (global.p1,x1);  //not allowed as p1 context not created yet
-ctx  (global,p1);     //p1 is a new context node under global context
-node (global.p1,x1); //allowed 
+1. PURPOSE AND STATUS
 
-ctx_seq(global,p5); //p5 is a new context node where its internal things has sequence
-node (global.p5,b); //allowed 
-node (global.p5,a); //allowed , a is after b in sequence in the ctx_seq container
- 
+This document defines a graph-description language and its simple decoration
+rules. The language can describe entities, relationships, structured scenes,
+and mathematical or programming-language information.
 
-///// grammar u+ ,more readable for human //////
-//// the later line information can depend on previous line information
-global{
+There are two surface notations:
 
-    node x1;
-    node x2;
+  u   : explicit owner-context arguments, written line by line.
+  u+  : nested context blocks, with the current owner implicit.
 
-    Req_xx(x1,x2);
-    Req_xx(x1,x2); //overlap should be treated as bypass
-    Req_xxx(x1);
-
-    //p5 is a ctx_seq node under the global context
-    p5[
-        node start;
-        node middle;
-        node end; 
-    ]
-
-    //p1 is the sub context inside the global context
-    p1{
-        node x1; //different from global.x1 ;
-        Req_yy(x1,global.x2) //allowed ,same as Req_yy(global.p1.x1,global.x2)
-        Req_yyy(x1,x2) //not allowed 
-     
-        Req_tt(global.p1.p2.x1) //not allowed as p2 not defined yet
-
-        // p2 is sub context inside context.p1 context
-        p2{
-             node x1; //different from global.p1.x1 ;
-        }
-        Req_tt(global.p1.p2.x1) //allowed
-    }
-
-    p_group{
-        ref(global.x1) x1;
-        ref(global.x2) x2;
-    }
-
-    node x3 ;
-    Req_xxx(x3);
-
-    Req_xxxx(x3,global.p_group) 
-
-    Req_IsHorse(x3)
-
-    
-
-}
+Equivalent u and u+ descriptions produce the same graph.
+This document is a language specification, not an implemented compiler.
+In particular, ownership roles, ordered-context matching, and decoration
+semantics below are language-layer requirements. Layer 0 provides numbered
+output slots and graph constraints; it does not implement these meanings.
 
 
-////////////////
-p {
-    Req_xxx(p);
-}
-actually means :"
-Req_xxx node --req_relation--> P node 
-Req_xxx node --context_relation--> P node 
-but it is not allowed because layer 0 
-rejects two output slots from the same source to the same target
-that is :
-Req_P(c, x)       requires c != x
-Req_Q(c, x, y)    requires c != x && c != y && x != y
-"
+2. NODES, CONTEXTS, AND OWNERSHIP
 
-we have the rule outputlink 0 is by default treated as context parent
-in the node layer
+There are five source-level node forms:
 
-//////////////////////////
-//a grammar rule like this :
+  node x;                    Ordinary node, with no literal value.
+  c { ... }                  Unordered context, with no literal value.
+  s [ ... ]                  Ordered context, with no literal value.
+  ref(target) r;             Distinct reference node, with no literal value.
+  Req_P(x);                  Anonymous requirement application.
 
-/*
-x is plain node;
-v is a value like '2.14' ,'.5f','100','-1i+10', 
-the corectness rely over the compiler Req_Number checking
-*/
-Req_Number(x,v)
+A Req application may have one or two ordered node arguments and may have
+a literal payload if its registered signature allows one.
 
-/*
- above is the basic language example 
- it is based on the node layer which is a node layer with 
- strong constraint . it is a general language that can 
- express anything including human natura language and math .
- etc. there are two ways writing the code grammar u is 
- very explict of context while u+ is better for human .
- But the rules are actually same.
- 
- 1.the outside must be global{} which represent the global 
- unique context ,global is a keyword not used else where 
- as any identifer's name ,everynode is inside somecontext,
- for example above code :
- owner(global.p_group) = global
- owner(global.p1.x1)   = global.p1
- owner(global)         = none
- node global.p1.x1 --ctx point to--> context node global.p1
- this kind design is compatible with our node 
- layer design.  
+Every node except global has exactly one owner context. Both context kinds
+can own ordinary nodes, references, child contexts, and Req applications.
+A context owns only its direct members, not every descendant.
 
- 
- 2.every sub context name and node variable name must be unique
- inside some context , Req_xxx will form a aggregate node 
- representing general constraint for example :
- Req_xx(X,Y,V) , this together will be a node that has a output link to 
- Node X and Node Y , but the aggreated node can't have somelink point to it.
- p{..}, here p is a context node , Req_xx(p), Req_xx 
- can point to a node varaible or a context node both allowed .
+global is the unique outer, unordered context. It has no owner and exists
+implicitly in u. A complete u+ source description has exactly one outer
+global { ... } block. The word global is reserved and cannot be reused as a
+local declaration name.
 
- A Req application points to its owner context and its argument nodes.
- The argument node can also be another context which can't be the owner 
- context as will conflict the node layer.
- No node may have an output link targeting a Req application. 
+The logical global context may use Layer 0's foundation root 0. In that
+representation, root 0 is the special ownerless context even though its
+Layer 0 kind is the foundation-root kind rather than Context.
+
+Example:
+
+  global {
+      node x;
+      p {
+          node x;
+      }
+      q [
+          node first;
+          node second;
+      ]
+  }
+
+The two declarations named x denote different nodes:
+
+  owner(global.x)   = global
+  owner(global.p)   = global
+  owner(global.p.x) = global.p
+  owner(global.q)   = global
+  owner(global)     = none
+
+Names of ordinary nodes, references, and child contexts share one namespace
+within their owner. Redeclaring any such local name is an error. Reusing the
+same spelling in a different context is allowed.
 
 
- ref(nodex) is a reference node and it can reference a context node |
- a variable node | reference node , for reference it just create a node 
- with output link to that node ; so we have together kinds of nodes:
+3. PHYSICAL OUTPUT LINKS
 
- 2.1 node xx ; //simple node with xx name ,no value 
- 2.2 xx{}; //a context node with xx name , no value 
- 2.3 ref(xx) p; // a reference node with p name ,
-                // can only point to ref|context|simple node
- 2.4 Req_xx1(x)|Req_xx2(x,y) // one|two args requirement relation nodes 
- 2.5 Req_xx3(x,"val")|Req_xx4(x,y,"val") // one|two args requirement relation nodes with optional values
- 2.6 each Req a fixed signature
+This language reserves output slot 0 for the owner context of every
+non-global node. Remaining slots have fixed roles:
 
- for the grammar rule we always user x,y,v as args name of Req_xxx, an example like 
- this :
- 
- a rule :
-            //x is the node ,v is the number digit
-            Req_Number(x,v) 
+  Source kind          Slot 0        Slot 1           Slot 2
+  Ordinary node        Owner         --               --
+  Child context        Owner         --               --
+  Reference            Owner         Referenced node  --
+  Unary Req            Owner         Argument x       --
+  Binary Req           Owner         Argument x       Argument y
 
-            //x is context which contains all elements to add , y is the result 
-            Req_AddNum(x,y)
+global has no output slots. A literal is payload on a Req application,
+not another node argument or output link. Req identity and context-kind
+metadata are compiler-managed information, not semantic values on ordinary
+nodes.
 
- use side :
-             
-            global{
+All targets of one source must be physically distinct:
 
-                node x1 ;
-                Req_Number(x1,"3.3");
+  Unary Req owned by c:   c != x
+  Binary Req owned by c:  c != x, c != y, x != y
+  Reference owned by c:   c != referenced_target
 
-                node x2 ;
-                Req_Number(x2,"3.3");
+These are node-identity comparisons, not comparisons after dereferencing.
+No merging of output slots is performed to bypass these restrictions.
 
-                node x3 ;
+Consequently, this is invalid:
 
-                toadd{
-                    ref(global.x1) p1;
-                    ref(global.x2) p2;
-                }
+  global {
+      p {
+          Req_P(p);  // Owner p and argument p would occupy separate slots.
+      }
+  }
 
-                // Grammar: CheckCtx(x) <= Req_AddNum(x, y)
-                Req_AddNum(toadd, x3); // User program:             
-                 
-            }
+This is valid, assuming Req_P is registered with a unary signature:
 
+  global {
+      p {}
+      Req_P(p);      // Owner global and argument global.p are distinct.
+  }
 
- 3.Req_xxx :
- format:
- 3.1 Req_xxx must be unique with name in the grammar 
- 3.2 Req_xxx(x,y,{val})| Req_xxxx(x,{val}) ,
-     the arg name can only be 'x' ,'y' for those two arg1 and arg2 
-     no other info should be over those two x and y .
-    identifying a Req application by:
-    (owner context, Req name, ordered node arguments, optional literal)
-    Every output target to appear earlier in graph order than its source.
-    A source node not to have two output slots pointing to the same target.
+Every output target must already exist earlier than its source in Layer 0
+graph order. Physical cycles and forward output links are forbidden.
+References may target only ordinary nodes, either context kind, or other
+references. No output link may target a Req application.
 
- for below 3.3 computation,it is actually program we can 
- run ,then we could generate result (new nodes) from those program
-
- 3.3 computation , type checking , translation
-     given a node we can do computation over this node with its 
-     all related information as we can reach every node in the grapha
-     by outputlink and incoming link we can get all the information
-     from any of the node variable , so we could define computation
-     with this 
-
-    3.3.0 the reserved rules:
-        CheckCtx(x); //x must be a context 
-        CheckSameRef(x,y); // x,y actually samething ,pointing finally 
-                           // to the same non-ref node
-        
-
-    3.3.1 Simple computation grammar rules that user can 
-    instantiating an approved rule in their program.
-    '<=' means abstraction derive Or information decoupling ,
-    left side is a more abstract/general concept or
-    more decoupled information . Any way information kind 
-    becomes more abstract on the left ,so we could make the 
-    information in a more abstract view using this simple 
-    computation which is the goal. Compiler can append 
-    more Req on the current graph which is 
-    the  "decoration" stage. That is using the rule 
-    to Append more Req to the underline language. 
-    
-    Simple decoration may unpack, filter, 
-    or generalize an existing connection—not
-    manufacture connections by combining unrelated nodes.
-
-    below are grammar examples , each grammar rule 
-    inside <! !>; all the a,b,...z represent variables ;
-    we can from later part of <= to derive the previous part;
-    
-    for the right part the sequence doesn't matters when 
-    ctx is used , the sequence matters for ctx_seq
-    In ctx_seq, direct ordinary nodes, references, 
-    and child contexts form the ordered member sequence.
-    Req applications are decorations matched without
-    ordering constraints.
+Ownership direction is always member -> owner, never owner -> member.
+A context's direct members can be found through incoming links whose source
+uses slot 0 for that context. Incoming argument or reference links do not,
+by themselves, establish membership.
 
 
-    
-    but there maybe 
-    some noise between the matched lines which is ok. 
-    
-    e.g:
-    
-    <!  
-        Req_Owns(x, y) <= 
-        Req_IsPerson(x);
-        Req_IsBook(y); 
-    !>  //bad design 
+4. SOURCE ORDER, NAMES, AND REFERENCES
 
-    <!  
-        /*
-        u grammar is not preffered
-        dscription about this relation
-        */
-        Check...(..) // check will not generate anything but if error decoration will fail alert
-        Req_C(g,g.c)
-        <=
-        ctx(g,c);
-        node(g.c,a);
-        node(g.c,b);
-        Req_A(g.c, g.c.a);
-        Req_B(g.c, g.c.b);
-    !>
+Source descriptions are processed in order. A declaration's owner and all
+explicit link targets must already exist. A context exists when its opening
+declaration is processed, before its body is processed.
 
-    <!
-        //another example , u+ grammar is preffered
-        g{
-            //node p;   //not allowed ,new not can't be created 
-            Req_C(c) //created ,allowed
-        }
-        <=
-        g{
-            c[
-                node a;
-                node b;
-                Req_A(a);
-                Req_B(b);
-            ]
-        }
-    !>
+A bare name resolves only in the current owner context. There is no implicit
+search through parent contexts. A nonlocal source reference must use a
+complete path beginning with global. Every intermediate path component
+must be a context; references are not implicitly traversed by dotted paths.
 
-     
-    <! Req_B(x)<=Req_A(x)!> a short and compact form of <!g{Req_B(a)}<=g{Req_A(a)}!> 
+  global {
+      node x;
+      p {
+          node y;
+          Req_P(y, global.x);  // Valid explicit nonlocal argument.
+          // Req_P(y, x);      // Invalid: p has no local x.
+          // Req_Q(global.p.q.z); // Invalid here: q is not declared yet.
+          q {
+              node z;
+          }
+          Req_Q(global.p.q.z); // Valid: the target now exists.
+      }
+  }
 
-    
-     
-     Simple inference creates facts, not fresh entities.
-     Req_xxx can have optional rules only like this :
-     derive more general information from a more specific information 
-     that is you can create new nodes left based on information of the right .
-     user can directly write this in their program which of course 
-     must be defined in the grammar rules already otherwise not allowed.
-     the rules checking is for compiler to implment.
-    
+This source-level permission for explicit paths is separate from the
+locality restrictions on decoration patterns in section 9.
 
-    after all simple computation just abstract things or relations in a more 
-    abstract way.
+A reference creates a new node; it is not an alias declaration:
 
-    
-    3.3.2 More complex rules is defined by Rule computation :
-        Program_xxx(input_ctx,output_ctx), only this form is allowed , 
-        ctx is actually a context node ,
-        there exist some program related to this Program_xxx ,
-        The result of this computation is a ctx node with 
-        information inside that context;(information i mean 
-        new nodes ,subcontext or Req_xx related information
-        inside that output_ctx). This part is actually a program 
-        implmeneted by the language itself , the language compiler 
-        will actually invoke this automatically and generate the 
-        related result for the user. of course user can't edit it.
-        this part actually won't be inside the user's program it is 
-        just defined by the grammar rules that our compiler can later 
-        use .After user program finishes , the compile could run releated
-        Program_xxx to release more information.
-        often in the input_ctx there are alot of ref kind of nodes ,
-        we are mainly using Program_xxx for complex relation 
+  global {
+      node x;
+      inputs {
+          ref(global.x) first;
+          ref(global.x) second;
+      }
+  }
 
- */
+first and second are distinct nodes with the same final referenced target.
+They may represent two occurrences of the same input. A Req about a
+reference does not automatically become a Req about its final target,
+or conversely. Reference traversal must be explicit in a registered check
+or in a separately specified computation.
+
+
+5. EXPLICIT u NOTATION AND READABLE u+ NOTATION
+
+In u, the first argument of a declaration or Req application is its owner:
+
+  node(global, x);
+  node(global, y);
+  ctx(global, p);
+  node(global.p, z);
+  ref(global.p, global.x, r);
+  Req_Q(global.p, global.p.z);
+  ctx_seq(global, s);
+  node(global.s, first);
+  node(global.s, second);
+  Req_P(global, global.x, global.y);
+
+The explicit reference form is ref(owner, target, local_name).
+The explicit context forms are ctx(owner, local_name) and
+ctx_seq(owner, local_name).
+
+The equivalent u+ source is:
+
+  global {
+      node x;
+      node y;
+      p {
+          node z;
+          ref(global.x) r;
+          Req_Q(z);
+      }
+      s [
+          node first;
+          node second;
+      ]
+      Req_P(x, y);
+  }
+
+In particular:
+
+  Req_P(global, global.x, global.y); // u: owner plus TWO node arguments.
+  Req_P(x, y);                     // u+: TWO arguments; owner is implicit.
+
+An owner argument never counts toward a predicate's registered node arity.
+Statements end with semicolons. Context blocks need no trailing semicolon.
+Line comments use // and block comments use /* ... */; block comments do
+not nest. Invalid examples in comments are explanations, not source input.
+
+
+6. FIXED Req SIGNATURES AND LITERALS
+
+Each Req name has exactly one registered signature. Node parameter names
+in signatures are x and, for binary predicates, y. The literal parameter
+name is v. Signature declarations carry no semantic type annotations:
+
+  Req_IsSheep(x)
+  Req_LocatedIn(x, y)
+  Req_Number(x, v)
+  Req_Tag(x, y, {v})
+
+The first two signatures forbid literal payloads. Req_Number requires a
+literal payload. Braces around {v} mean the payload is optional.
+These signatures are illustrative vocabulary, not built-in world knowledge.
+
+The number of node arguments is fixed even when a literal is optional.
+Literals are quoted strings in source; their interpretation belongs to
+the registered predicate's validator:
+
+  global {
+      node x;
+      Req_Number(x, "3.3");
+  }
+
+The string "3.3" belongs to the Req application, not to ordinary node x.
+A compiler must not accept arbitrary numerical formats merely because
+they are strings: the Req_Number validator defines its accepted syntax.
+Other literal predicates likewise define their own validation.
+
+Two applications are identical exactly when they have the same:
+
+  (owner, Req name, ordered node arguments, literal presence and contents)
+
+An identical application is reused; it does not create another node.
+Reversing arguments, changing owner, changing literal contents, or replacing
+an absent literal with a present one produces a different application.
+Different values are not automatically reconciled. A predicate requiring
+a unique value needs a registered check to reject conflicting assignments.
+
+
+7. UNORDERED AND ORDERED CONTEXTS
+
+ctx(owner, c), or c { ... }, denotes an unordered context.
+ctx_seq(owner, c), or c [ ... ], denotes an ordered context.
+The kinds are distinct and immutable.
+
+The member sequence of an ordered context consists only of its direct:
+
+  - ordinary nodes;
+  - reference nodes;
+  - child contexts of either kind.
+
+Members occur in declaration order. A child context is one member; its
+contents are not flattened into its parent's sequence.
+Req applications do not occupy member-sequence positions. Adding a
+decoration therefore does not change the sequence or renumber its members.
+
+Layer 0 graph order is the dependency/storage order of ALL nodes.
+Context member sequence is the language-level order of selected direct
+members. They are distinct notions, even if an implementation derives
+member positions from source-order metadata or a filtered node order.
+
+
+8. GRAMMAR PATTERNS AND VARIABLE BINDING
+
+A decoration rule is enclosed in <! and !>:
+
+  <! conclusion <= premises !>
+
+The right side describes existing structure to match. The left side
+contains checks and/or Req applications to add after a successful match.
+
+Inside a rule, names such as g, c, a, b, x, and y are pattern variables,
+not fixed source spellings. Renaming a variable consistently does not
+change the rule. Pattern paths such as g.c.a express matched ownership;
+they are not source-level global-qualified names.
+
+Right-side node, ref, ctx, and ctx_seq forms MATCH existing nodes.
+They never declare new program entities. Repeated occurrences of the same
+variable must bind the same node. Different variables are not automatically
+different nodes, except where distinct member occurrences or output-slot
+constraints require distinctness.
+
+Every owner, node argument, check argument, and literal used on the left
+must be bound on the right, or be a registered fixed literal. Simple rules
+cannot generate new literal values. Left-side context blocks select
+already-bound owners; they do not create or reopen source contexts.
+Left-side node or ref declarations and unbound contexts are forbidden.
+
+Matched member declarations refer to direct members of the shown context:
+
+  node(g.c, a)    matches an ordinary member.
+  ctx(g.c, a)     matches an unordered child context.
+  ctx_seq(g.c, a) matches an ordered child context.
+
+There is no implicit ordinary-node matcher that also matches references
+or contexts. A rule must explicitly use the appropriate structural form.
+Req arguments without a structural restriction may bind any addressable
+node kind permitted by their registered contract and graph constraints.
+
+Explicit pattern blocks have exact context-kind requirements:
+
+  c { ... } matches only an unordered context.
+  c [ ... ] matches only an ordered context.
+  CheckCtx(c) accepts either kind but does not choose or change its kind.
+
+
+9. MATCHING, LOCALITY, AND SEQUENCE
+
+Within an unordered context pattern, member-declaration order is irrelevant.
+Within an ordered context pattern, the listed direct-member occurrences
+match an ORDERED SUBSEQUENCE. Matched positions are strictly increasing,
+so two listed occurrences cannot consume the same member position.
+
+Example:
+
+  c [
+      node a;
+      node b;
+      Req_A(a);
+      Req_B(b);
+  ]
+
+This requires an A-classified ordinary member before a B-classified ordinary
+member. It allows unrelated members before, between, or after them:
+
+  A, B                   matches
+  A, extra, B            matches
+  extra, A, B, extra     matches
+  B, A                   does not match unless another A-before-B pair exists
+
+The pattern does not establish adjacency, complete coverage, or the absence
+of additional members. It is not an exact Lark concatenation production.
+
+Req premises are unordered tests even inside an ordered context. Their
+source positions, creation order, and compiler derivation order do not
+affect matching. Extra Req applications never invalidate a positive match.
+
+A Req premise matches an application owned by the context in which that
+premise appears. Its argument bindings must be direct members of that
+context for simple decoration. A child context can be matched as a member
+and inspected through an explicitly nested pattern. There is no implicit
+search through descendants, ancestors, siblings, or reference targets.
+
+Simple decoration must preserve an existing structural connection:
+
+  <! Req_Has(x, y) <= Req_Owns(x, y) !>
+
+is valid because ownership already supplies the particular pair x, y.
+
+  <! Req_Owns(x, y) <= Req_IsPerson(x); Req_IsBook(y); !>
+
+is rejected: merely sharing a context does not establish who owns which
+book. For a conclusion about several ordinary nodes, at least one matched
+relation must already contain all those argument nodes. A conclusion
+classifying an existing context may instead be grounded by that context's
+explicitly matched child structure, as in section 10.
+
+This is a syntactic safety restriction, not a proof of semantic correctness.
+The grammar author must still justify each implication. A rule cannot
+invent ownership merely by choosing a misleading predicate name.
+
+
+10. FULL AND COMPACT DECORATION RULES
+
+An ordered structural rule in u:
+
+  <!
+      Req_C(g, g.c);
+      <=
+      ctx(g, c);
+      ctx_seq(g.c, s);
+      node(g.c.s, a);
+      node(g.c.s, b);
+      Req_A(g.c.s, g.c.s.a);
+      Req_B(g.c.s, g.c.s.b);
+  !>
+
+The equivalent u+ rule:
+
+  <!
+      g {
+          Req_C(c);
+      }
+      <=
+      g {
+          c {
+              s [
+                  node a;
+                  node b;
+                  Req_A(a);
+                  Req_B(b);
+              ]
+          }
+      }
+  !>
+
+Both match existing contexts g, c, and s. The two ordinary members a and b
+occur in that order inside s, possibly with other members between them.
+The only graph addition is Req_C owned by g and targeting its child c.
+The context c does not own its own classification application.
+
+Compact form:
+
+  <! Req_IsAnimal(x)<=Req_IsSheep(x) !>
+
+Both sides use the SAME implicit existing owner context. That owner may
+be either unordered or ordered. Compact form does not impose an unordered
+kind test merely because a full example could use braces.
+The node arguments are existing local members of that implicit owner.
+
+Conjunction requires all premises with consistent bindings:
+
+  <! Req_R(x)<=Req_P(x); Req_Q(x); !>
+
+The compact conjunction spelling is equivalent:
+
+  <! Req_R(x)<=Req_P(x) && Req_Q(x) !>
+
+Alternatives are separate rules, not ||:
+
+  <! Req_R(x)<=Req_P(x) !>
+  <! Req_R(x)<=Req_Q(x) !>
+
+These rules are examples of syntax, not permission to register an
+unsupported or semantically unjustified relationship.
+
+
+11. CHECKS AND EVALUATION
+
+Checks are compiler obligations, not Req facts:
+
+  CheckCtx(x)
+      Succeeds if x is either kind of existing context, including global.
+
+  CheckSameRef(x, y)
+      Follow zero or more reference-target links from each argument.
+      Succeed only if both traversals finish at the identical non-reference
+      node. Ordinary nodes and contexts are their own final targets.
+      Do not merge nodes, copy facts, or assert numerical/type equality.
+
+A complete graph obeying the backward-link restriction cannot contain
+a reference cycle. Invalid or unresolved references are diagnostics,
+not successful check results.
+
+For each registered rule:
+
+  1. Find a binding satisfying every right-side premise.
+  2. Run all left-side checks for that binding.
+  3. If all checks pass, add any absent left-side Req applications.
+  4. On a failed check, report the rule, binding, and reason. Decoration
+     fails; do not publish a successfully decorated result.
+
+A missing premise means NO MATCH, not a failed check.
+Within one matched rule application, no partial conclusion is published
+before its checks have passed.
+
+Example grammar obligation, using a unary Req whose argument is a context:
+
+  <! CheckCtx(x)<=Req_Collection(x) !>
+
+The rule checks the already-existing argument. It cannot turn an ordinary
+node into a context. Since compact rules match either owner kind, this
+obligation applies in an unordered or ordered owner.
+
+Only registered rules may be instantiated. Writing an instantiated
+implication never asserts its premises. User examples should contain
+their explicit input facts, not manually expanded compiler decorations.
+
+
+12. RECURSION, DEDUPLICATION, AND TERMINATION
+
+Simple decoration adds Req applications only. It never creates or renames
+entities, contexts, references, or member positions, and never mutates an
+existing application. Its positive premises are interpreted monotonically:
+absence is not false, and later additions do not invalidate earlier matches.
+No negation-as-failure or absence-dependent rules are defined here.
+
+Append each distinct conclusion only once, using section 6's identity key.
+Process newly available information until no new application can be added.
+Do not treat another proof of the same conclusion as a new Req application.
+Provenance must not recursively generate new graph nodes or unbounded copies
+of the same proof path.
+
+For example:
+
+  <! Req_B(x)<=Req_A(x) !>
+  <! Req_A(x)<=Req_B(x) !>
+
+Starting with A derives B once. Starting with neither derives neither.
+Recursion does not supply evidence for its own premises.
+
+  <! Req_C(x)<=Req_C(x) && Req_A(x) !>
+
+is permitted but redundant: it cannot establish C for the first time.
+Cycles in rule dependencies do not introduce cycles in physical output
+links. A new Req points only to existing owners and entity arguments,
+never to another Req application.
+
+With a finite input graph, finite registered rules/predicates, fixed node
+arities, and no fresh literal values, only finitely many distinct Req
+applications can be added. This ensures termination of successful positive
+decoration, not necessarily cheap matching.
+
+Preserve the distinction between source applications and compiler-derived
+applications using provenance metadata. Ordered member sequences remain
+unchanged. Decoration operates on a working extension and publishes a new
+result; it does not modify an already committed immutable snapshot.
+
+These rules recognize existing graph structure. Parsing raw text still
+requires a separate mechanism to tokenize it and propose or construct
+candidate groupings. Positive subsequence patterns alone do not provide
+complete-input parsing, exact adjacency, or parse-tree construction.
+
+
+13. INTERNAL PROGRAMS: RESERVED, NOT SPECIFIED HERE
+
+Program_xxx(input_ctx, output_ctx) is reserved for compiler-owned complex
+computations. Both operands represent contexts. Users do not write these
+calls, define their implementations, or obtain computation merely by
+asserting a Req with a similar name.
+
+This document does not register any Program_xxx or define its execution.
+A future program contract must specify its grammar trigger, validated input,
+output-context ownership and identity, handling of references and repeated
+inputs, failure diagnostics, snapshot boundary, and invocation/termination
+policy. None of those choices is implied by simple decoration.
+
+For example, Req_AddNum(x, y) may describe an intended input collection and
+result node, but it does not perform addition under this specification.
+Arithmetic and generation of fresh result information remain outside the
+simple-rule system defined above.

@@ -15,6 +15,7 @@ from node import Graph
 from nod.language import LanguageError
 
 from .reductions import UNARY, Meaning, term
+from .meta_rules import compile_rule, conclusions, is_literal, matches
 
 
 MAX_REQ = 12_000_000
@@ -122,6 +123,57 @@ MEMBERS = {
     "block": STATEMENTS, "match": {"match_case"},
 }
 
+SHAPES["main"] = Shape("Req_IsMain", members=True)
+MEMBERS["main"] = ITEMS
+LOCAL_ROLES = {
+    ("print", "value"): "Req_PrintValue", ("return", "value"): "Req_ReturnValue",
+    ("require", "value"): "Req_RequireValue", ("evaluate", "value"): "Req_EvalValue",
+    ("assign", "target"): "Req_SetTarget", ("assign", "value"): "Req_SetValue",
+    ("check", "value"): "Req_CheckValue",
+    ("if", "condition"): "Req_IfCondition", ("if", "then"): "Req_ThenBody",
+    ("if", "else"): "Req_ElseBody",
+    ("while", "condition"): "Req_WhileCondition", ("while", "body"): "Req_LoopBody",
+    ("match", "subject"): "Req_MatchValue",
+    ("match_case", "layout"): "Req_CaseType", ("match_case", "body"): "Req_CaseBody",
+    ("view", "semantic"): "Req_SemanticTypeRef", ("view", "layout"): "Req_LayoutRef",
+    ("arrow", "domain"): "Req_DomainType", ("arrow", "codomain"): "Req_CodomainType",
+    ("dependent_arrow", "binder"): "Req_BoundParam", ("dependent_arrow", "codomain"): "Req_CodomainType",
+    ("member", "receiver"): "Req_OnReceiver",
+    ("call", "callee"): "Req_CallTarget", ("call", "arguments"): "Req_CallInputs",
+    ("record", "type"): "Req_RecordType", ("record", "initializers"): "Req_RecordValues",
+    ("initializer", "value"): "Req_FieldValue",
+    ("annotation", "value"): "Req_ViewValue", ("annotation", "view"): "Req_ViewType",
+    ("contract", "contract"): "Req_ContractType",
+}
+for _callable in ("function", "constructor", "contract", "required", "formation", "introduction", "case_function"):
+    LOCAL_ROLES[(_callable, "parameters")] = "Req_Params"
+    LOCAL_ROLES[(_callable, "body")] = "Req_FunctionBody"
+ROLE_KINDS = {
+    "parameters": "parameters", "arguments": "arguments", "initializers": "initializers",
+    "body": "block", "then": "block", "else": "block", "binder": "parameter",
+}
+SEQUENCES = {"main", "unit", "package", "parameters", "arguments", "initializers", "block"}
+ELIDE_MARKERS = {
+    "field", "parameter", "variable", "parameters", "arguments", "initializers", "block",
+    "alias", "define", "print", "return", "require", "evaluate", "assign", "check",
+    "if", "while", "match", "match_case", "view", "arrow", "dependent_arrow",
+    "member", "call", "record", "initializer", "annotation", "contract",
+}
+ROLE_SEEDS = {"alias": "Req_AliasDefinition", "define": "Req_DeclaredSort"}
+LOCAL_SEEDS = {
+    "print": "Req_PrintValue", "return": "Req_ReturnValue", "require": "Req_RequireValue",
+    "evaluate": "Req_EvalValue", "assign": "Req_SetTarget", "check": "Req_CheckValue",
+    "if": "Req_IfCondition", "while": "Req_WhileCondition", "match": "Req_MatchValue",
+    "match_case": "Req_CaseType", "view": "Req_SemanticTypeRef", "arrow": "Req_DomainType",
+    "dependent_arrow": "Req_BoundParam", "member": "Req_OnReceiver", "call": "Req_CallTarget",
+    "record": "Req_RecordType", "initializer": "Req_FieldValue", "annotation": "Req_ViewValue",
+    "contract": "Req_ContractType",
+}
+EFFECTS = {
+    "print": "Req_PrintExpr", "return": "Req_ReturnExpr", "require": "Req_RequireExpr",
+    "evaluate": "Req_EvalExpr", "check": "Req_CheckExpr",
+}
+
 
 @lru_cache(maxsize=1)
 def catalogue() -> tuple[dict[str, tuple[str, ...]], tuple]:
@@ -132,54 +184,16 @@ def catalogue() -> tuple[dict[str, tuple[str, ...]], tuple]:
         if name in signatures and signatures[name] != parameters:
             raise fail(f"Conflicting catalogue signature {name}")
         signatures[name] = parameters
-    rules = []
-    for line in text.splitlines():
-        if not re.match(r"^\[(?:Req_|CheckCtx\()", line):
-            continue
-        head, body = line[1:-1].split("<=")
-        parts = []
-        for application in (head, body):
-            match = re.fullmatch(r"(Req_\w+|CheckCtx)\(([^()]*)\)", application)
-            if match is None:
-                raise fail(f"Invalid catalogue rule: {line}")
-            name, raw = match.groups()
-            variables = tuple(part.strip() for part in raw.split(","))
-            expected = ("x",) if name == "CheckCtx" else signatures.get(name)
-            if expected is None or len(expected) != len(variables):
-                raise fail(f"Undeclared or wrong-arity rule: {line}")
-            parts.append((name, variables))
-        if not set(parts[0][1]) <= set(parts[1][1]):
-            raise fail(f"Rule invents an endpoint: {line}")
-        source_types = dict(zip(parts[1][1], signatures[parts[1][0]]))
-        target_types = ("x",) if parts[0][0] == "CheckCtx" else signatures[parts[0][0]]
-        if any((source_types[var] == "{v}") != (param == "{v}")
-               for var, param in zip(parts[0][1], target_types)):
-            raise fail(f"Rule confuses literals and entities: {line}")
-        rules.append((parts[0], parts[1], line))
+    rules = [compile_rule(block, signatures) for block in re.findall(r"^<![\s\S]*?!>", text, re.M)]
     for shape in SHAPES.values():
         for predicate, expected in (
             *(([(shape.marker, ("x",))]) if shape.marker else []),
-            *(([(shape.text, ("x", "{v}"))]) if shape.text else []),
+            *(([(shape.text, ("x", "v"))]) if shape.text else []),
             *((predicate, ("x", "y")) for _, predicate in shape.roles),
         ):
             if signatures.get(predicate) != expected:
                 raise fail(f"Semantic profile signature missing: {predicate}")
     return signatures, tuple(rules)
-
-
-@lru_cache(maxsize=1)
-def field_patterns() -> tuple[tuple[str, str], ...]:
-    blocks = re.findall(r"^\[\n(.*?)^\]$", SPEC.read_text(), re.M | re.S)
-    patterns = []
-    for block in blocks:
-        match = re.fullmatch(
-            r"    g\{ Req_FieldOf\(c\.f,c\); \}\n    <=\n    g\{\n"
-            r"        c\{ node f; (Req_Is(?:Int|Bool|Float|String))\(f\); \}\n"
-            r"        Req_IsClass\(c\);\n    \}\n", block)
-        if match is None:
-            raise fail("Unsupported guarded pattern in the rule catalogue")
-        patterns.append((match[1], "[\n" + block + "]"))
-    return tuple(patterns)
 
 
 @dataclass(frozen=True)
@@ -190,13 +204,14 @@ class Fact:
     literal: str | None = None
 
 
-@dataclass
+@dataclass(frozen=True)
 class Entity:
     path: str
     context: bool
     parent: str
     reference: str | None = None
     children: list[str] = field(default_factory=list)
+    ordered: bool = False
 
 
 class SemanticGraph:
@@ -205,9 +220,10 @@ class SemanticGraph:
         self.facts: dict[Fact, None] = {}
         self.derived: dict[Fact, str] = {}
         self.serial = 0
+        self.signatures = catalogue()[0]
 
     def entity(self, parent: str, preferred: str = "", *, context: bool = False,
-               reference: str | None = None, exact: bool = False) -> str:
+               reference: str | None = None, exact: bool = False, ordered: bool = False) -> str:
         if len(self.entities) >= MAX_ENTITIES:
             raise LanguageError("limit", "Too many semantic entities")
         if parent not in self.entities or not self.entities[parent].context:
@@ -223,7 +239,9 @@ class SemanticGraph:
                 if f"{parent}.{local}" not in self.entities:
                     break
         path = f"{parent}.{local}"
-        self.entities[path] = Entity(path, context, parent, reference)
+        if ordered and not context:
+            raise fail("Only contexts can be ordered")
+        self.entities[path] = Entity(path, context, parent, reference, ordered=ordered)
         self.entities[parent].children.append(path)
         return path
 
@@ -233,8 +251,9 @@ class SemanticGraph:
         signature = signatures.get(predicate)
         if signature is None:
             raise fail(f"Unknown predicate {predicate}; checked facts cannot be forged")
-        wanted = sum(parameter != "{v}" for parameter in signature)
-        if len(targets) != wanted or (literal is not None) != ("{v}" in signature):
+        wanted = sum(not is_literal(parameter) for parameter in signature)
+        if (len(targets) != wanted or literal is None and "v" in signature
+                or literal is not None and not any(map(is_literal, signature))):
             raise fail(f"Wrong signature for {predicate}")
         if owner not in self.entities or not self.entities[owner].context:
             raise fail("A fact's owner must be a context")
@@ -258,45 +277,37 @@ class SemanticGraph:
         return True
 
     def decorate(self) -> None:
-        _, rules = catalogue()
-        by_predicate = defaultdict(list)
-        for head, body, line in rules:
-            by_predicate[body[0]].append((head, body, line))
-        guarded = dict(field_patterns())
-        original = list(self.facts)
-        for fact in original:
-            if fact.predicate != "Req_IsClass":
-                continue
-            owner_class = fact.targets[0]
-            for candidate in original:
-                if (candidate.owner == owner_class and candidate.predicate in guarded
-                        and self.entities[candidate.targets[0]].parent == owner_class
-                        and not self.entities[candidate.targets[0]].context):
-                    self.add(fact.owner, "Req_FieldOf", candidate.targets[0], owner_class,
-                             reason=guarded[candidate.predicate])
-        pending = list(self.facts)
-        cursor = 0
-        while cursor < len(pending):
-            fact = pending[cursor]
-            cursor += 1
-            values = (*fact.targets, *((fact.literal,) if fact.literal is not None else ()))
-            for (predicate, variables), (_, params), rule in by_predicate[fact.predicate]:
-                env = dict(zip(params, values))
-                if predicate == "CheckCtx":
-                    if not self.entities[env[variables[0]]].context:
-                        raise fail(f"Context check failed for {env[variables[0]]}: {rule}")
-                    continue
-                signature = catalogue()[0][predicate]
-                targets = tuple(env[var] for var, param in zip(variables, signature) if param != "{v}")
-                literal = next((env[var] for var, param in zip(variables, signature) if param == "{v}"), None)
-                if self.add(fact.owner, predicate, *targets, literal=literal, reason=rule):
-                    pending.append(Fact(fact.owner, predicate, targets, literal))
+        self.apply_rules(catalogue()[1])
+
+    def apply_rules(self, rules) -> None:
+        original_facts, original_derived = self.facts, self.derived
+        self.facts, self.derived = self.facts.copy(), self.derived.copy()
+        committed = False
+        try:
+            while True:
+                before = len(self.facts)
+                index = defaultdict(list)
+                for fact in self.facts:
+                    index[fact.owner, fact.predicate].append(fact)
+                for rule in rules:
+                    for owner, env in matches(self, rule, index):
+                        for context, predicate, targets, literal in conclusions(self, rule, owner, env):
+                            self.add(context, predicate, *targets, literal=literal, reason=rule.text)
+                if len(self.facts) == before:
+                    break
+            committed = True
+        finally:
+            if not committed:
+                self.facts, self.derived = original_facts, original_derived
 
     def render(self, decorated: bool = False) -> str:
         selected = [fact for fact in self.facts if decorated or fact not in self.derived]
         by_owner = defaultdict(list)
         for fact in selected:
             by_owner[fact.owner].append(fact)
+        inline_predicates = {shape.text for shape in SHAPES.values() if shape.text} | set(EFFECTS.values()) | {
+            "Req_HasNamedType", "Req_ReturnsNamedType",
+        }
         lines = []
         def walk(path: str, depth: int) -> None:
             entity = self.entities[path]
@@ -308,16 +319,28 @@ class SemanticGraph:
                 else:
                     lines.append(indent + f"node {local};")
                 return
-            lines.append(indent + local + "{")
+            opening, closing = ("[", "]") if entity.ordered else ("{", "}")
+            lines.append(indent + local + opening)
+            grouped = set()
             for child in entity.children:
                 walk(child, depth + 1)
+                if not self.entities[child].context:
+                    for fact in by_owner[path]:
+                        if fact.targets == (child,) and fact.predicate in inline_predicates:
+                            args = child.rsplit(".", 1)[-1]
+                            if fact.literal is not None:
+                                args += "," + json.dumps(fact.literal, ensure_ascii=True)
+                            lines[-1] += " " + fact.predicate + "(" + args + ");"
+                            grouped.add(fact)
             for fact in by_owner[path]:
+                if fact in grouped:
+                    continue
                 args = [target.rsplit(".", 1)[-1] if self.entities[target].parent == path else target
                         for target in fact.targets]
                 if fact.literal is not None:
                     args.append(json.dumps(fact.literal, ensure_ascii=True))
                 lines.append(indent + "    " + fact.predicate + "(" + ",".join(args) + ");")
-            lines.append(indent + "}")
+            lines.append(indent + closing)
         walk("global", 0)
         result = "\n".join(lines) + "\n"
         if len(result) > MAX_REQ:
@@ -348,15 +371,17 @@ class SemanticGraph:
                 graph.edit_link(node, slot, target)
         snapshot = graph.commit()
         return {"entities": len(self.entities) - 1, "facts": len(self.facts),
-                "physicalNodes": len(snapshot.node_order)}
+                "physicalNodes": len(snapshot.node_order),
+                "orderedContexts": sum(entity.ordered for entity in self.entities.values())}
 
 
 REQ_GRAMMAR = r"""
 start: "global" "{" entry* "}"
 ?entry: "node" NAME ";" -> node
       | NAME "{" entry* "}" -> context
+      | NAME "[" entry* "]" -> sequence
       | "ref" "(" path ")" NAME ";" -> reference
-      | NAME "(" path ("," path)? ("," STRING)? ")" ";"? -> fact
+      | NAME "(" path ("," path)? ("," STRING)? ")" ";" -> fact
 path: NAME ("." NAME)*
 NAME: /[A-Za-z_][A-Za-z0-9_]*/
 STRING: /"(?:[^"\\\x00-\x1f]|\\.)*"/
@@ -397,8 +422,8 @@ def parse_req(text: str) -> SemanticGraph:
             kind = str(entry.data)
             if kind == "node":
                 graph.entity(owner, str(entry.children[0]), exact=True)
-            elif kind == "context":
-                child = graph.entity(owner, str(entry.children[0]), context=True, exact=True)
+            elif kind in {"context", "sequence"}:
+                child = graph.entity(owner, str(entry.children[0]), context=True, exact=True, ordered=kind == "sequence")
                 visit(entry.children[1:], child, depth + 1)
             elif kind == "reference":
                 target = resolve(owner, path_value(entry.children[0]))
@@ -424,11 +449,21 @@ class Encoder:
         self.graph = SemanticGraph()
         self.owners: list[tuple[str, Meaning, str]] = []
 
-    def encode(self, value: Meaning, parent: str) -> str:
+    def entered(self, value: Meaning, identity: str, parent: str) -> None:
+        pass
+
+    def encode_member(self, value: Meaning, parent: str) -> str:
+        return self.encode(value, parent)
+
+    def encode(self, value: Meaning, parent: str, preferred: str = "") -> str:
+        if value.kind in EFFECTS:
+            identity = self.encode(value.need("value"), parent, preferred)
+            self.graph.add(parent, EFFECTS[value.kind], identity)
+            return identity
         if value.kind in OPERATORS:
-            operands = self.graph.entity(parent, context=True)
+            operands = self.graph.entity(parent, context=True, ordered=True)
             args = [value.need("operand")] if value.kind in UNARY.values() else [value.need("left"), value.need("right")]
-            entries = [self.encode(argument, operands) for argument in args]
+            entries = [self.encode_member(argument, operands) for argument in args]
             self.order(operands, entries)
             result = self.graph.entity(parent)
             self.graph.add(parent, OPERATORS[value.kind], operands, result)
@@ -436,26 +471,38 @@ class Encoder:
         shape = SHAPES.get(value.kind)
         if shape is None:
             raise fail(f"No semantic graph shape for {value.kind}")
-        preferred = value.value if value.kind in NAMED else ""
-        identity = self.graph.entity(parent, preferred, context=shape.context)
+        preferred = value.value if value.kind in NAMED else preferred
+        ordered = shape.context and (value.kind in SEQUENCES or shape.members and len(value.members) > 1)
+        identity = self.graph.entity(parent, preferred, context=shape.context, ordered=ordered)
         if value.kind in NAMED and (identity.rsplit(".", 1)[-1] != value.value):
             self.graph.add(parent, "Req_SourceName", identity, literal=value.value)
-        if shape.marker and value.kind != "field":
+        if shape.marker and value.kind not in ELIDE_MARKERS:
             self.graph.add(parent, shape.marker, identity)
         if shape.text:
             self.graph.add(parent, shape.text, identity, literal=value.value)
+        self.entered(value, identity, parent)
         if value.kind in {"function", "constructor", "contract"}:
             self.owners.append((identity, value, parent))
         for flag in value.flags:
             self.graph.add(parent, FLAGS[flag], identity)
         roles = dict(shape.roles)
         for role, child in value.roles:
-            if role == "type" and value.kind in {"field", "parameter", "variable"} and child.kind == "reference" and child.value in SCALARS:
-                self.graph.add(parent, SCALARS[child.value], identity)
+            if role == "type" and value.kind in {"field", "parameter", "variable"} and child.kind == "reference":
+                if child.value in SCALARS:
+                    self.graph.add(parent, SCALARS[child.value], identity)
+                else:
+                    self.graph.add(parent, "Req_HasNamedType", identity, literal=child.value)
                 continue
-            target = self.encode(child, identity if shape.context else parent)
-            self.graph.add(parent, roles[role], identity, target)
-        members = [self.encode(child, identity) for child in value.members]
+            if role == "returns" and child.kind == "reference":
+                self.graph.add(parent, "Req_ReturnsNamedType", identity, literal=child.value)
+                continue
+            target = self.encode(child, identity if shape.context else parent, role)
+            local = LOCAL_ROLES.get((value.kind, role))
+            if local:
+                self.graph.add(identity, local, target)
+            else:
+                self.graph.add(parent, roles[role], identity, target)
+        members = [self.encode_member(child, identity) for child in value.members]
         self.order(identity, members)
         return identity
 
@@ -477,6 +524,8 @@ class Encoder:
                 self.graph.add(parent, predicate, identity, owner)
 
     def order(self, owner: str, entries: list[str]) -> None:
+        if self.graph.entities[owner].ordered:
+            return
         for earlier, later in zip(entries, entries[1:]):
             self.graph.add(owner, "Req_After", later, earlier)
 
@@ -485,21 +534,29 @@ class Decoder:
     def __init__(self, graph: SemanticGraph) -> None:
         self.graph = graph
         self.by_subject = defaultdict(list)
+        self.by_owner = defaultdict(list)
         self.operators = {}
+        self.effects = {}
         self.used: set[Fact] = set()
         self.visited: set[str] = set()
         self.active: set[str] = set()
         for fact in graph.facts:
+            if fact.predicate in EFFECTS.values():
+                if fact.targets[0] in self.effects:
+                    raise fail("An expression occurrence cannot carry multiple statements")
+                self.effects[fact.targets[0]] = fact
             if fact.predicate in OPERATORS.values():
                 result = fact.targets[1]
                 if result in self.operators:
                     raise fail("An expression result has conflicting operators")
                 self.operators[result] = fact
             self.by_subject[fact.targets[0]].append(fact)
+            self.by_owner[fact.owner].append(fact)
         self.auxiliary = {fact.targets[0] for fact in self.operators.values()}
         self.role_targets = {fact.targets[1] for fact in graph.facts
                              if any(fact.predicate == predicate for shape in SHAPES.values()
                                     for _, predicate in shape.roles)}
+        self.role_targets.update(fact.targets[0] for fact in graph.facts if fact.predicate in LOCAL_ROLES.values())
 
     def facts(self, identity: str, predicate: str) -> list[Fact]:
         values = [fact for fact in self.by_subject[identity] if fact.predicate == predicate]
@@ -517,9 +574,30 @@ class Decoder:
             return entries
         edges = [fact for fact in self.graph.facts if fact.owner == owner and fact.predicate == "Req_After"
                  and all(target in entries for target in fact.targets)]
-        if not edges:
-            # Handwritten minimal declaration lists use their explicit declaration order.
+        if self.graph.entities[owner].ordered:
+            self.used.update(edges)
+            positions = {entry: index for index, entry in enumerate(entries)}
+            if any(positions[fact.targets[0]] <= positions[fact.targets[1]] for fact in edges):
+                raise fail(f"Req_After contradicts ordered context {owner}")
             return entries
+        if not edges:
+            if owner == "global" and all(any(
+                fact.predicate == "Req_IsSourceUnit" for fact in self.by_subject[entry]
+            ) for entry in entries):
+                # Source filenames, not this unordered map's allocation order,
+                # determine project-file ordering in Nod.
+                return entries
+            declarations = {SHAPES[kind].marker for kind in {
+                "class", "abstract", "family", "owned_family", "function",
+                "constructor", "contract", "define", "import",
+            }}
+            if owner == "global" and all(any(
+                fact.predicate in declarations for fact in self.by_subject[entry]
+            ) for entry in entries):
+                # Nod registers these declarations before checking uses;
+                # this unordered root set contains no executable items.
+                return entries
+            raise fail(f"Semantic list {owner} needs an ordered [...] context or explicit Req_After relations")
         self.used.update(edges)
         remaining, result = set(entries), []
         while remaining:
@@ -544,7 +622,17 @@ class Decoder:
         finally:
             self.active.remove(identity)
 
-    def _decode(self, identity: str, default_kind: str) -> Meaning:
+    def role_value(self, target: str, owner: str, default_kind: str = "") -> Meaning:
+        return self.decode(target, default_kind)
+
+    def _decode(self, identity: str, default_kind: str, effect: bool = True) -> Meaning:
+        if effect and identity in self.effects:
+            fact = self.effects[identity]
+            self.used.add(fact)
+            operand = self._decode(identity, "", effect=False)
+            if operand.kind in ITEMS | {"field", "parameter", "unit", "package", "main"}:
+                raise fail("An effect operand must describe an expression, not a declaration")
+            return term(next(kind for kind, predicate in EFFECTS.items() if predicate == fact.predicate), value=operand)
         entity = self.graph.entities[identity]
         if entity.reference is not None:
             # A reference position denotes the same semantic value, not a copied field.
@@ -567,6 +655,12 @@ class Decoder:
             if (shape.marker and any(fact.predicate == shape.marker for fact in self.by_subject[identity])
                     or shape.text and any(fact.predicate == shape.text for fact in self.by_subject[identity])):
                 candidates.append(kind)
+        for kind, predicate in LOCAL_SEEDS.items():
+            if any(fact.predicate == predicate for fact in self.by_owner[identity]) and kind not in candidates:
+                candidates.append(kind)
+        for kind, predicate in ROLE_SEEDS.items():
+            if any(fact.predicate == predicate for fact in self.by_subject[identity]) and kind not in candidates:
+                candidates.append(kind)
         # Refined classifications are checked by decoration, not alternative constructors.
         if "contract" in candidates:
             candidates = [kind for kind in candidates if kind != "function"]
@@ -577,6 +671,9 @@ class Decoder:
         if len(candidates) > 1:
             raise fail(f"Ambiguous semantic kind on {identity}: {candidates}")
         kind = candidates[0] if candidates else default_kind
+        if not kind and any(fact.predicate in {*SCALARS.values(), "Req_HasNamedType", "Req_HasType", "Req_HasView"}
+                            for fact in self.by_subject[identity]):
+            kind = "variable"
         if not kind:
             raise fail(f"Unclassified semantic entity {identity}")
         shape = SHAPES[kind]
@@ -651,16 +748,27 @@ class Decoder:
         roles, role_targets = {}, set()
         for role, predicate in shape.roles:
             fact = self.one(identity, predicate)
+            local = LOCAL_ROLES.get((kind, role))
+            local_facts = [candidate for candidate in self.by_owner[identity] if candidate.predicate == local]
+            self.used.update(local_facts)
+            if len(local_facts) > 1 or fact and local_facts:
+                raise fail(f"Conflicting {role} on {identity}")
+            shortcut = self.one(identity, "Req_HasNamedType" if role == "type" else "Req_ReturnsNamedType") if role in {"type", "returns"} else None
+            if shortcut:
+                if fact or local_facts or not shortcut.literal or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*", shortcut.literal):
+                    raise fail(f"Invalid or conflicting named {role} on {identity}")
             scalar = []
             if role == "type":
                 scalar = [scalar for scalar, requirement in SCALARS.items() if self.one(identity, requirement)]
-                if len(scalar) > 1 or scalar and fact:
+                if len(scalar) > 1 or scalar and (fact or shortcut):
                     raise fail(f"Conflicting binding types on {identity}")
             if scalar:
                 roles[role] = term("reference", scalar[0])
-            elif fact:
-                target = fact.targets[1]
-                roles[role] = self.decode(target)
+            elif shortcut:
+                roles[role] = term("reference", shortcut.literal)
+            elif fact or local_facts:
+                target = fact.targets[1] if fact else local_facts[0].targets[0]
+                roles[role] = self.role_value(target, identity, ROLE_KINDS.get(role, ""))
                 role_targets.add(target)
             elif role not in OPTIONAL:
                 raise fail(f"{kind} needs role {role}")
@@ -677,7 +785,8 @@ class Decoder:
         if shape.members:
             remaining = [child for child in entity.children if child not in auxiliary
                          and child not in self.auxiliary and child not in self.role_targets]
-            default = "field" if kind in {"class", "family_case", "metadata", "payload"} else ""
+            default = ("field" if kind in {"class", "family_case", "metadata", "payload"} else
+                       "parameter" if kind == "parameters" else "")
             members = [self.decode(child, default) for child in self.ordered(identity, remaining)]
             allowed = MEMBERS.get(kind)
             if allowed is not None and any(member.kind not in allowed for member in members):
@@ -692,7 +801,7 @@ class Decoder:
         root = self.graph.entities["global"]
         members = [child for child in root.children if child not in self.auxiliary and child not in self.role_targets]
         result = term("project", members=[self.decode(child) for child in self.ordered("global", members)])
-        if any(member.kind not in ITEMS | {"unit", "package"} for member in result.members):
+        if any(member.kind not in ITEMS | {"unit", "package", "main"} for member in result.members):
             raise fail("Invalid top-level semantic entity")
         if self.visited != set(self.graph.entities) - {"global"}:
             missing = set(self.graph.entities) - self.visited - {"global"}

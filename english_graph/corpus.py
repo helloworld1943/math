@@ -10,6 +10,7 @@ import re
 
 from .catalog import BY_NAME, KINDS, SCENE_CLIPS, implication_rules
 from .model import validate
+from .meta_format import Application, Context, Ordinary, Reference, Statement
 
 
 TOTAL_CLIPS = 1500
@@ -92,27 +93,50 @@ class Clip:
     facts: tuple[Fact, ...]
     rules: tuple[str, ...]
     sources: tuple[str, ...] = ()
-    def render(self) -> str:
-        lines = ["["]
-        for entity in self.entities:
-            value = "" if entity.value is None else f" = {json.dumps(entity.value, ensure_ascii=True)}"
-            lines.append(f"    node {entity.symbol}{value};")
-        for fact in self.facts:
-            annotations = [
-                f"@{fact.polarity}" if fact.polarity != "positive" else "",
-                f"@{fact.mode}" if fact.mode != "asserted" else "",
-            ]
-            suffix = "".join(f" {item}" for item in annotations if item)
-            lines.append(f"    {fact.atom}{suffix};")
-        lines.extend((
-            "",
-            f"    // '{self.tag}'",
-            f"    // origin: {self.origin}; domain: {self.domain}; pattern: {self.pattern}",
-            f"    // text: {self.english}",
-            "    // nodes: " + "; ".join(f"{entity.symbol} = {entity.label}" for entity in self.entities),
+
+    def meta_context(self) -> Context:
+        from .catalog import LITERAL_REQUIREMENTS
+
+        values = {entity.symbol: entity.value for entity in self.entities if entity.value is not None}
+        statements: list[Statement] = [Ordinary(entity.symbol) for entity in self.entities]
+        for index, fact in enumerate(self.facts):
+            literal = None
+            if (fact.predicate in LITERAL_REQUIREMENTS and fact.polarity == "positive"
+                    and fact.mode == "asserted" and fact.arguments[0] in values):
+                value = values[fact.arguments[0]]
+                literal = value if isinstance(value, str) else json.dumps(value, allow_nan=False)
+            application = Application(fact.predicate, fact.arguments, literal)
+            if fact.polarity == "positive" and fact.mode == "asserted":
+                statements.append(application)
+                continue
+            claim = f"claim{index + 1}"
+            references = tuple(Reference(arg, f"global.scene.{arg}") for arg in dict.fromkeys(fact.arguments))
+            statements.append(Context(claim, (*references, application)))
+            if fact.polarity == "negative":
+                statements.append(Application("Req_IsNegativeClaim", (claim,)))
+            marker = {
+                "attributed": "Req_IsAttributedClaim", "uncertain": "Req_IsUncertainClaim",
+                "conditional": "Req_IsConditionalClaim",
+            }.get(fact.mode)
+            if marker is not None:
+                statements.append(Application(marker, (claim,)))
+        return Context("global", (
+            Context("scene", tuple(statements),
+                    ordered=self.tag == "the-apple-phrase" or self.pattern in ("word-use:0", "word-use:6", "word-use:7")),
+            Application("Req_IsAssertedContext", ("scene",)),
         ))
-        lines.extend(f"    // source: {url}" for url in self.sources)
-        lines.append("]")
+
+    def render(self) -> str:
+        from .meta_format import render
+
+        lines = [
+            f"// '{self.tag}'",
+            f"// origin: {self.origin}; domain: {self.domain}; pattern: {self.pattern}",
+            f"// text: {self.english}",
+            "// nodes: " + "; ".join(f"{entity.symbol} = {entity.label}" for entity in self.entities),
+        ]
+        lines.extend(f"// source: {url}" for url in self.sources)
+        lines.append(render(self.meta_context()))
         return "\n".join(lines)
 
     def proposal(self) -> dict:
@@ -915,13 +939,13 @@ def main() -> None:
     from .catalog import describe
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--write", action="store_true", help="Regenerate AI/grammar-rules.text")
+    parser.add_argument("--write", action="store_true", help="Regenerate AI/nature_lan/grammar-rules.text")
     args = parser.parse_args()
     clips = build_corpus()
     for clip in clips:
         validate(clip.english, clip.proposal())
     if args.write:
-        path = Path(__file__).resolve().parent.parent / "AI/grammar-rules.text"
+        path = Path(__file__).resolve().parent.parent / "AI/nature_lan/grammar-rules.text"
         path.write_text(describe(), encoding="utf-8")
     print(json.dumps(corpus_metrics(clips), indent=2))
 
