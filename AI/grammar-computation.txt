@@ -1,0 +1,268 @@
+GRAPH LANGUAGE COMPUTATION
+==========================
+
+Companion to grammar-meta.txt, which defines graph structure, signatures,
+source notation, and annotations in sections 1-11.
+
+This document contains the former grammar-meta.txt sections 12-17,
+renumbered 1-6. All relation arity, context-first grouping, ownership,
+literal, and physical-link constraints from grammar-meta.txt still apply.
+This split changes document organization, not language semantics.
+
+
+1. DECORATION PATTERNS AND VARIABLE BINDING
+
+A rule is enclosed in <! and !>:
+
+  <! conclusion <= premises !>
+
+Right-side declarations MATCH existing structure. They do not allocate
+entities, contexts or refs. The left contains checks and/or relation
+applications to add, never fresh declarations.
+
+Names in rules are pattern variables, not fixed source spellings. Renaming
+them consistently does not change a rule. Pattern paths such as g.c.a
+express matched ownership; they are not source global-qualified names.
+
+Every owner, node, check argument and payload used on the left must be
+bound on the right, or be a registered fixed literal. Simple rules do not
+generate new values. Reusing a variable requires the same node binding;
+different variables are not automatically different except where member
+positions, direct ownership or output-slot constraints require it.
+
+Member forms are kind-specific:
+
+  node(g.c,a)       Ordinary direct member.
+  ref(g.c,t,r)      Direct ref member r with referenced target t.
+  ctx(g.c,a)        Unordered direct child context.
+  ctx_seq(g.c,a)    Ordered direct child context.
+
+Explicit blocks test exact context kinds:
+
+  c { ... }        Matches unordered only.
+  c [ ... ]        Matches ordered only.
+  CheckCtx(c)      Accepts either existing kind, including global.
+
+Left-side context blocks select already-bound owners; they do not create
+or reopen source contexts. A bound owner's kind is not changed.
+
+In rule premises, repeated unary declaration annotations abbreviate one
+declaration pattern and the conjunction of its local unary application
+patterns. They match the SAME existing entity, not multiple member
+positions; changing annotation order does not change matching.
+Multi-role source binding shorthand from grammar-meta.txt section 8 is not a separate
+inference mechanism. Spell its expanded positional relations in rule
+premises and conclusions so each owner and full matched tuple are explicit.
+
+
+2. LOCALITY, CONNECTED RELATIONS, AND SEQUENCES
+
+Applications in rule premises must exist in the shown owner context.
+The binding locality rule depends on arity:
+
+  Unary:
+    The argument is a direct member of the application owner.
+
+  Arity >= 2:
+    The first argument is a context directly owned by the application owner.
+    Later arguments are direct members of that first-argument context.
+
+For multi-argument matches this is an explicit, single grouping boundary,
+not an unrestricted descendant search. The matched application supplies the
+exact participant identities. Explicitly nested structural patterns can
+inspect a selected participant context, but no implicit ancestor, sibling,
+descendant, or ref-target traversal is permitted.
+
+Source applications can be explicitly nonlocal where their contracts allow
+it. Such applications do not become local rule premises by that permission.
+
+Within unordered patterns, member-declaration order is irrelevant.
+Within ordered patterns, listed direct-member occurrences match an ORDERED
+SUBSEQUENCE with strictly increasing positions. For example:
+
+  s [
+      node a (Rel_IsNum);
+      node b (Rel_IsHuman);
+  ]
+
+matches a numeric member before a human-classified member, with unrelated
+members allowed before, between and after them. It does not establish
+adjacency, exact coverage or absence of other members. The two occurrences
+cannot consume the same member position.
+
+Relation premises are unordered tests even inside an ordered context.
+Their creation/source positions do not affect matching. Extra relation
+applications do not invalidate a positive match.
+
+Simple decoration must preserve an existing structural connection.
+A conclusion with several node arguments must project a tuple already
+connected by at least one matched relation, retaining each shared role's
+identity. Its own context-first and direct-membership constraints still apply.
+
+For the registered family signatures, this is valid:
+
+  <!
+      Rel_Parents(family,father,mother)
+      <=
+      Rel_Family3(family,father,mother,child)
+  !>
+
+This does not generate another family or pick a different pair of parents.
+
+Combining independent person/book facts to invent an ownership relation
+is invalid. Merely sharing a grouping context does not establish ownership.
+Structural rules may classify an already matched context by inspecting its
+children, but may not manufacture relationships among unrelated members.
+
+These are syntactic safety conditions, not a proof of semantic correctness.
+The author of a registered rule must still justify the implication.
+
+
+3. FULL AND COMPACT RULE EXAMPLES
+
+Compact form:
+
+  <! Rel_IsAnimal(entity)<=Rel_IsCat(entity) !>
+
+Both sides have the same implicit existing owner, of either context kind.
+Only the local matched argument is classified; no fresh entity is created.
+
+Consistent conjunction over the same existing entity:
+
+  <! Rel_C(entity)<=Rel_A(entity); Rel_B(entity); !>
+
+The equivalent conjunction spelling uses &&. Alternatives are separate
+rules, never ||. Missing a premise means no match.
+
+An ordered structural rule in u:
+
+  <!
+      Rel_HasOrderedNumHuman(g|g.c);
+      <=
+      ctx(g,c);
+      ctx_seq(g.c,s);
+      node(g.c.s,a);
+      node(g.c.s,b);
+      Rel_IsNum(g.c.s|g.c.s.a);
+      Rel_IsHuman(g.c.s|g.c.s.b);
+  !>
+
+The equivalent u+ rule:
+
+  <!
+      g {
+          Rel_HasOrderedNumHuman(c);
+      }
+      <=
+      g {
+          c {
+              s [
+                  node a;
+                  node b;
+                  Rel_IsNum(a);
+                  Rel_IsHuman(b);
+              ]
+          }
+      }
+  !>
+
+Both match existing g, c and s. Only a unary classification of c is added
+in g. c does not own its own classification.
+
+These examples assume their displayed signatures are registered. They do
+not create world knowledge or grant unsupported relation names.
+
+
+4. CHECKS, PUBLICATION, AND DEDUPLICATION
+
+Checks are compiler obligations, not relation facts:
+
+  CheckCtx(context)
+      Accepts either kind of existing context, including global.
+
+  CheckSameRef(first,second)
+      Follows zero or more ref-target links from each entity and succeeds
+      only when both end at the identical non-ref entity. Ordinary entities
+      and contexts are their own final targets.
+
+Checks may have multiple entity inputs without using the Rel_ grouping
+convention: they are not relation applications and create no graph node.
+They must still use right-side-bound values. Checking identity does not
+merge entities, copy facts, or assert numerical/type equality.
+
+For example:
+
+  <! CheckCtx(elementsList)<=Rel_Collection(elementsList) !>
+
+And for two local ref positions in one input pair:
+
+  <!
+      CheckSameRef(left,right);
+      Rel_SameInputs(pair);
+      <=
+      Rel_InputPair(pair,left,right);
+  !>
+
+All left-side checks run before any conclusions from that match are
+published. If a check fails, decoration fails with its rule, bindings and
+reason; there is no successfully decorated partial result.
+
+Signature/arity validation, physical target distinctness and the direct
+membership rules also apply to every conclusion before publication.
+Annotation expansion is validated before its containing source graph is
+accepted. Invalid role bindings do not publish partial accepted applications.
+
+An identical application is added once using grammar-meta.txt section 6's identity key.
+Another successful match is not a second application or a new proof node.
+Multiple identical statement meanings need distinct event/statement/member
+identities if their domain execution semantics requires repeated effects.
+
+
+5. TERMINATION AND TRUST BOUNDARIES
+
+Simple decoration only adds applications. It never allocates or renames
+entities/contexts/refs, mutates existing facts, changes ordered positions
+or generates fresh literal values. Positive premises are monotone: absence
+is not false, and later additions do not invalidate a successful match.
+
+Rule cycles can add each missing fact once:
+
+  <! Rel_B(entity)<=Rel_A(entity) !>
+  <! Rel_A(entity)<=Rel_B(entity) !>
+
+With neither premise present, neither is invented.
+
+On a finite graph with a finite registered vocabulary and rules, each
+relation has a finite fixed arity, even though the language has no global
+arity ceiling. With no fresh entities or values there are finitely many
+possible applications. Successful positive decoration therefore terminates,
+but matching may still be expensive and require explicit resource budgets.
+
+Source and derived applications retain separate provenance metadata.
+Decoration works on an extension and publishes a new result; it does not
+mutate a committed immutable snapshot. Additional metadata must not change
+application identity or create unbounded recursive provenance nodes.
+
+These rules recognize existing graph structure. They do not tokenize raw
+human/programming-language text, construct candidate entities, establish
+complete-input parsing, or make subsequences behave like Lark concatenation.
+
+Truth, negation, quotation, uncertainty, temporal order, argument evaluation,
+receiver-relative locations and executable effects belong to registered
+domain contracts. A relation name is not an execution capability. In
+particular, writing Rel_AddManyOneByOne does not run arithmetic by itself.
+
+
+6. INTERNAL PROGRAMS: RESERVED, NOT SPECIFIED HERE
+
+Program_xxx(input_ctx,output_ctx) remains reserved for compiler-owned complex
+computations. Its operands represent contexts. It is not a Rel_ application
+and is not subject to context-first participant grouping.
+
+Users do not gain computation by asserting a similarly named relation.
+This document does not register or implement any Program_xxx.
+
+A future program contract must specify its trigger, validated inputs,
+output ownership and identity, ref/repeated-input behavior, failure handling,
+snapshot boundaries and termination/resource policy. None of those choices
+is implied by a relation signature or simple decoration.
