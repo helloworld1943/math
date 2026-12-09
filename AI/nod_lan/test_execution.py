@@ -9,7 +9,7 @@ from nod.language import LanguageError, run_source
 from nod.runtime import World
 
 from .converter import compile_req, to_req
-from .kernel import execute_req, standard_program
+from .kernel import compiled_standard_program, execute_req
 from .test_converter import COUNTER
 
 
@@ -92,7 +92,7 @@ C c=C(1);print(c.set(3));print(value);
     def test_execution_never_calls_nod_parser_or_inverse_emitter_even_for_libraries_and_proofs(self):
         source = (ROOT / "nod/nat_bound_example.nod").read_text()
         req = to_req(source)
-        standard_program.cache_clear()
+        compiled_standard_program.cache_clear()
         def forbidden(*args, **kwargs):
             raise AssertionError("Nod source generation/parsing entered Req execution")
         with ExitStack() as stack:
@@ -174,6 +174,14 @@ package main{import library;I x=3;C c;Display d=c;print(x);print(d.text());}
         self.assertEqual(len(result["theory"]["reports"]), 1)
         self.assertNotIn("never", result["output"])
         self.assertEqual(result["variables"], {})
+
+    def test_warm_standard_cache_does_not_hide_source_drift(self):
+        source = "package main{import sys.numbers;print(Numbers.toInt(Numbers.fromInt(1)));}"
+        req = to_req(source)
+        self.assertEqual(execute_req(req)["output"], ["1"])
+        with patch("nod.standard.source", return_value="changed standard source"):
+            with self.assertRaisesRegex(LanguageError, "stale"):
+                execute_req(req)
 
     def test_compiled_program_entry_api_rejects_missing_entry(self):
         with self.assertRaises(LanguageError):

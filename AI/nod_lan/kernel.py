@@ -242,7 +242,6 @@ def programs_from_graph(graph: SemanticGraph) -> dict[str, Program]:
     return {filename: KernelBuilder().program(packages) for filename, packages in project_units(project).items()}
 
 
-@lru_cache(maxsize=2)
 def standard_program(package: str) -> Program | None:
     if package not in standard.SOURCES:
         return None
@@ -255,6 +254,11 @@ def standard_program(package: str) -> Program | None:
     digest = hashlib.sha256(source.encode()).hexdigest() if source is not None else ""
     if not text.startswith("// source-sha256:" + digest + "\n"):
         raise LanguageError("kernel", f"Compiled standard Req module {package} is stale; rebuild it")
+    return compiled_standard_program(package, text)
+
+
+@lru_cache(maxsize=2)
+def compiled_standard_program(package: str, text: str) -> Program:
     graph = parse_req(text)
     graph.snapshot()
     units = project_units(DirectDecoder(graph).root())

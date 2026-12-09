@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 
 from .reductions import Meaning, term
@@ -270,7 +271,6 @@ class DirectDecoder(Decoder):
             self.used.add(fact)
             if fact.literal is None:
                 raise fail("A member projection needs its field path")
-            import re
             if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*", fact.literal):
                 raise fail("Invalid member path")
             receiver = self.read(fact.targets[0], identity)

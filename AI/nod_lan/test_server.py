@@ -73,6 +73,30 @@ class ServerTests(unittest.TestCase):
         self.assertIn("Req_IsScalarBinding", inverse["decorated"])
         self.assertGreater(inverse["stats"]["physicalNodes"], 0)
 
+    def test_execution_endpoint_does_not_accept_original_source_or_reverse_it(self):
+        status, _, body = self.request("/api/compile", {"source": "package main{print(7);}"})
+        self.assertEqual(status, 200)
+        req = json.loads(body)["req"].replace(',"7")', ',"8")')
+        status, _, body = self.request("/api/execute", {"req": req})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["output"], ["8"])
+        self.assertEqual(self.request("/api/execute", {"req": req, "source": "anything"})[0], 400)
+        self.assertEqual(self.request("/api/from-req", {"req": req})[0], 404)
+        status, _, body = self.request("/api/compare", {"source": "package main{print(7);}", "req": req})
+        self.assertEqual(status, 200)
+        self.assertFalse(json.loads(body)["matches"])
+
+    def test_failed_runtime_does_not_publish_buffered_output_or_objects(self):
+        status, _, body = self.request("/api/compile", {"source": "package main{print(1);require(false);}"})
+        self.assertEqual(status, 200)
+        req = json.loads(body)["req"]
+        status, _, body = self.request("/api/execute", {"req": req})
+        self.assertEqual(status, 400)
+        result = json.loads(body)
+        self.assertFalse(result["ok"])
+        self.assertNotIn("output", result)
+        self.assertNotIn("objects", result)
+
     def test_explicit_error_responses(self):
         for path, payload in (
             ("/api/compile", {"source": "not Nod"}),

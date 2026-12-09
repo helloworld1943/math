@@ -1,4 +1,4 @@
-"""Nod -> semantic Req constraints -> Nod, without token replay."""
+"""Compile compact executable Req; legacy inverse helpers are not execution dependencies."""
 
 from __future__ import annotations
 

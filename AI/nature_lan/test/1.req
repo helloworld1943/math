@@ -1,237 +1,200 @@
 global {
-    node elephant;
-    Req_IsElephant(elephant);
-
-    node monkey;
-    Req_IsMonkey(monkey);
-
-    node rabbit;
-    Req_IsRabbit(rabbit);
-
-    node frog;
-    Req_IsAnimal(frog);
-
-    node tiger;
-    Req_IsTiger(tiger);
-
-    node forest;
-    Req_IsForest(forest);
-
-    node home;
-    node burrow;
-    Req_Has(rabbit, burrow);
-
-    other_animals {}
-
-    later_friends {}
-
-    narrative [
-        wandering {
-            ref(global.elephant) elephant;
-            ref(global.forest) forest;
-
-            node loneliness;
-            Req_HasAttribute(elephant, loneliness);
-
-            node wandering;
-            Req_IsMoving(wandering);
-            Req_Agent(wandering, elephant);
-            Req_EventLocation(wandering, forest);
-
-            friendship_goal {
-                ref(global.elephant) elephant;
-                ref(global.other_animals) prospective_friends;
-                Req_FriendOf(elephant, prospective_friends);
+    node q7v001;
+    Req_IsElephant(q7v001);
+    node q7v002;
+    Req_IsMonkey(q7v002);
+    node q7v003;
+    Req_IsRabbit(q7v003);
+    node q7v004;
+    Req_IsAnimal(q7v004);
+    node q7v005;
+    Req_IsTiger(q7v005);
+    node q7v006;
+    Req_IsForest(q7v006);
+    node q7v007;
+    node q7v008;
+    Req_Has(q7v003, q7v008);
+    q7v009 {
+    }
+    q7v00a {
+    }
+    q7v00b [
+        q7v00c {
+            ref(global.q7v001) q7v00d;
+            ref(global.q7v006) q7v00e;
+            node q7v00f;
+            Req_HasAttribute(q7v00d, q7v00f);
+            node q7v010;
+            Req_IsMoving(q7v010);
+            Req_Agent(q7v010, q7v00d);
+            Req_EventLocation(q7v010, q7v00e);
+            q7v011 {
+                ref(global.q7v001) q7v012;
+                ref(global.q7v009) q7v013;
+                Req_FriendOf(q7v012, q7v013);
             }
-            Req_EventPurpose(wandering, friendship_goal);
+            Req_EventPurpose(q7v010, q7v011);
         }
-        Req_IsAssertedContext(wandering);
-
-        monkey_reply {
-            ref(global.monkey) monkey;
-            ref(global.elephant) elephant;
-
-            claim {
-                ref(global.elephant) elephant;
-                node size_for_swinging;
-                Req_HasSize(elephant, size_for_swinging);
+        Req_IsAssertedContext(q7v00c);
+        q7v014 {
+            ref(global.q7v002) q7v015;
+            ref(global.q7v001) q7v016;
+            q7v017 {
+                ref(global.q7v001) q7v018;
+                node q7v019;
+                Req_HasSize(q7v018, q7v019);
             }
-            Req_IsAttributedClaim(claim);
-            Req_Says(monkey, claim);
-
-            node speaking;
-            Req_IsSpeaking(speaking);
-            Req_Agent(speaking, monkey);
-            Req_EventTopic(speaking, elephant);
-            Req_Theme(speaking, claim);
+            Req_IsAttributedClaim(q7v017);
+            Req_Says(q7v015, q7v017);
+            node q7v01a;
+            Req_IsSpeaking(q7v01a);
+            Req_Agent(q7v01a, q7v015);
+            Req_EventTopic(q7v01a, q7v016);
+            Req_Theme(q7v01a, q7v017);
         }
-        Req_IsAssertedContext(monkey_reply);
-
-        rabbit_reply {
-            ref(global.rabbit) rabbit;
-            ref(global.elephant) elephant;
-            ref(global.burrow) burrow;
-
-            claim {
-                ref(global.elephant) elephant;
-                node size_for_burrow;
-                Req_HasSize(elephant, size_for_burrow);
+        Req_IsAssertedContext(q7v014);
+        q7v01b {
+            ref(global.q7v003) q7v01c;
+            ref(global.q7v001) q7v01d;
+            ref(global.q7v008) q7v01e;
+            q7v01f {
+                ref(global.q7v001) q7v020;
+                node q7v021;
+                Req_HasSize(q7v020, q7v021);
             }
-            Req_IsAttributedClaim(claim);
-            Req_Says(rabbit, claim);
-
-            node speaking;
-            Req_IsSpeaking(speaking);
-            Req_Agent(speaking, rabbit);
-            Req_EventTopic(speaking, elephant);
-            Req_Theme(speaking, claim);
-            Req_EventTopic(speaking, burrow);
+            Req_IsAttributedClaim(q7v01f);
+            Req_Says(q7v01c, q7v01f);
+            node q7v022;
+            Req_IsSpeaking(q7v022);
+            Req_Agent(q7v022, q7v01c);
+            Req_EventTopic(q7v022, q7v01d);
+            Req_Theme(q7v022, q7v01f);
+            Req_EventTopic(q7v022, q7v01e);
         }
-        Req_IsAssertedContext(rabbit_reply);
-
-        frog_reply {
-            ref(global.frog) frog;
-            ref(global.elephant) elephant;
-
-            claim {
-                ref(global.elephant) elephant;
-                node weight_for_jumping;
-                Req_HasAttribute(elephant, weight_for_jumping);
+        Req_IsAssertedContext(q7v01b);
+        q7v023 {
+            ref(global.q7v004) q7v024;
+            ref(global.q7v001) q7v025;
+            q7v026 {
+                ref(global.q7v001) q7v027;
+                node q7v028;
+                Req_HasAttribute(q7v027, q7v028);
             }
-            Req_IsAttributedClaim(claim);
-            Req_Says(frog, claim);
-
-            node speaking;
-            Req_IsSpeaking(speaking);
-            Req_Agent(speaking, frog);
-            Req_EventTopic(speaking, elephant);
-            Req_Theme(speaking, claim);
+            Req_IsAttributedClaim(q7v026);
+            Req_Says(q7v024, q7v026);
+            node q7v029;
+            Req_IsSpeaking(q7v029);
+            Req_Agent(q7v029, q7v024);
+            Req_EventTopic(q7v029, q7v025);
+            Req_Theme(q7v029, q7v026);
         }
-        Req_IsAssertedContext(frog_reply);
-
-        return_home {
-            ref(global.elephant) elephant;
-            ref(global.home) home;
-            node walking_home;
-            Req_IsTraveling(walking_home);
-            Req_Agent(walking_home, elephant);
-            Req_Destination(walking_home, home);
-            node being_alone;
-            Req_EventManner(walking_home, being_alone);
+        Req_IsAssertedContext(q7v023);
+        q7v02a {
+            ref(global.q7v001) q7v02b;
+            ref(global.q7v007) q7v02c;
+            node q7v02d;
+            Req_IsTraveling(q7v02d);
+            Req_Agent(q7v02d, q7v02b);
+            Req_Destination(q7v02d, q7v02c);
+            node q7v02e;
+            Req_EventManner(q7v02d, q7v02e);
         }
-        Req_IsAssertedContext(return_home);
-
-        danger {
-            ref(global.other_animals) animals;
-            ref(global.tiger) tiger;
-            ref(global.forest) forest;
-
-            node next_morning;
-            Req_IsTime(next_morning);
-
-            node flight;
-            Req_IsMoving(flight);
-            Req_Agent(flight, animals);
-            Req_EventTime(flight, next_morning);
-            node fear;
-            Req_EventManner(flight, fear);
-
-            node attack;
-            Req_IsEvent(attack);
-            Req_Agent(attack, tiger);
-            Req_Patient(attack, forest);
-            Req_EventLocation(attack, forest);
-            Req_EventTime(attack, next_morning);
+        Req_IsAssertedContext(q7v02a);
+        q7v02f {
+            ref(global.q7v009) q7v030;
+            ref(global.q7v005) q7v031;
+            ref(global.q7v006) q7v032;
+            node q7v033;
+            Req_IsTime(q7v033);
+            node q7v034;
+            Req_IsMoving(q7v034);
+            Req_Agent(q7v034, q7v030);
+            Req_EventTime(q7v034, q7v033);
+            node q7v035;
+            Req_EventManner(q7v034, q7v035);
+            node q7v036;
+            Req_IsEvent(q7v036);
+            Req_Agent(q7v036, q7v031);
+            Req_Patient(q7v036, q7v032);
+            Req_EventLocation(q7v036, q7v032);
+            Req_EventTime(q7v036, q7v033);
         }
-        Req_IsAssertedContext(danger);
-
-        confrontation {
-            ref(global.elephant) elephant;
-            ref(global.tiger) tiger;
-            ref(global.forest) forest;
-            ref(global.other_animals) animals;
-
-            node approach;
-            Req_IsMoving(approach);
-            Req_Agent(approach, elephant);
-            Req_Destination(approach, tiger);
-            Req_EventLocation(approach, forest);
-
-            node standing_ground;
-            Req_IsEvent(standing_ground);
-            Req_Agent(standing_ground, elephant);
-            Req_EventLocation(standing_ground, forest);
-
-            node driving_away;
-            Req_IsEvent(driving_away);
-            Req_Agent(driving_away, elephant);
-            Req_Patient(driving_away, tiger);
-            Req_Beneficiary(driving_away, animals);
-            Req_EventLocation(driving_away, forest);
-
-            node tiger_departure;
-            Req_IsMoving(tiger_departure);
-            Req_Agent(tiger_departure, tiger);
-            Req_Source(tiger_departure, forest);
-            Req_EventResult(driving_away, tiger_departure);
-
-            Req_Before(approach, standing_ground);
-            Req_Before(standing_ground, driving_away);
+        Req_IsAssertedContext(q7v02f);
+        q7v037 {
+            ref(global.q7v001) q7v038;
+            ref(global.q7v005) q7v039;
+            ref(global.q7v006) q7v03a;
+            ref(global.q7v009) q7v03b;
+            node q7v03c;
+            Req_IsMoving(q7v03c);
+            Req_Agent(q7v03c, q7v038);
+            Req_Destination(q7v03c, q7v039);
+            Req_EventLocation(q7v03c, q7v03a);
+            node q7v03d;
+            Req_IsEvent(q7v03d);
+            Req_Agent(q7v03d, q7v038);
+            Req_EventLocation(q7v03d, q7v03a);
+            node q7v03e;
+            Req_IsEvent(q7v03e);
+            Req_Agent(q7v03e, q7v038);
+            Req_Patient(q7v03e, q7v039);
+            Req_Beneficiary(q7v03e, q7v03b);
+            Req_EventLocation(q7v03e, q7v03a);
+            node q7v03f;
+            Req_IsMoving(q7v03f);
+            Req_Agent(q7v03f, q7v039);
+            Req_Source(q7v03f, q7v03a);
+            Req_EventResult(q7v03e, q7v03f);
+            Req_Before(q7v03c, q7v03d);
+            Req_Before(q7v03d, q7v03e);
         }
-        Req_IsAssertedContext(confrontation);
-
-        aftermath {
-            ref(global.forest) forest;
-            node safety;
-            Req_HasAttribute(forest, safety);
+        Req_IsAssertedContext(q7v037);
+        q7v040 {
+            ref(global.q7v006) q7v041;
+            node q7v042;
+            Req_HasAttribute(q7v041, q7v042);
         }
-        Req_IsAssertedContext(aftermath);
-
-        return_of_animals {
-            ref(global.other_animals) animals;
-            ref(global.elephant) elephant;
-
-            node returning;
-            Req_IsMoving(returning);
-            Req_Agent(returning, animals);
-
-            node looking;
-            Req_IsObserving(looking);
-            Req_Agent(looking, animals);
-            Req_Theme(looking, elephant);
-            node changed_attitude;
-            Req_EventManner(looking, changed_attitude);
-            Req_Before(returning, looking);
+        Req_IsAssertedContext(q7v040);
+        q7v043 {
+            ref(global.q7v009) q7v044;
+            ref(global.q7v001) q7v045;
+            node q7v046;
+            Req_IsMoving(q7v046);
+            Req_Agent(q7v046, q7v044);
+            node q7v047;
+            Req_IsObserving(q7v047);
+            Req_Agent(q7v047, q7v044);
+            Req_Theme(q7v047, q7v045);
+            node q7v048;
+            Req_EventManner(q7v047, q7v048);
+            Req_Before(q7v046, q7v047);
         }
-        Req_IsAssertedContext(return_of_animals);
-
-        recognition {
-            ref(global.elephant) elephant;
-            ref(global.other_animals) animals;
-            ref(global.narrative.confrontation.driving_away) protection_event;
-            node suitable_size;
-            Req_HasSize(elephant, suitable_size);
-            Req_Beneficiary(protection_event, animals);
+        Req_IsAssertedContext(q7v043);
+        q7v049 {
+            ref(global.q7v001) q7v04a;
+            ref(global.q7v009) q7v04b;
+            ref(global.q7v00b.q7v037.q7v03e) q7v04c;
+            node q7v04d;
+            Req_HasSize(q7v04a, q7v04d);
+            Req_Beneficiary(q7v04c, q7v04b);
         }
-        Req_IsAssertedContext(recognition);
-
-        friendship {
-            ref(global.elephant) elephant;
-            ref(global.later_friends) friends;
-            Req_FriendOf(elephant, friends);
+        Req_IsAssertedContext(q7v049);
+        q7v04e {
+            ref(global.q7v001) q7v04f;
+            ref(global.q7v00a) q7v050;
+            Req_FriendOf(q7v04f, q7v050);
         }
-        Req_IsAssertedContext(friendship);
-
-        Req_Before(wandering, monkey_reply);
-        Req_Before(monkey_reply, rabbit_reply);
-        Req_Before(rabbit_reply, frog_reply);
-        Req_Before(frog_reply, return_home);
-        Req_Before(return_home, danger);
-        Req_Before(danger, confrontation);
-        Req_Before(confrontation, aftermath);
-        Req_Before(aftermath, return_of_animals);
-        Req_Before(return_of_animals, recognition);
-        Req_Before(recognition, friendship);
+        Req_IsAssertedContext(q7v04e);
+        Req_Before(q7v00c, q7v014);
+        Req_Before(q7v014, q7v01b);
+        Req_Before(q7v01b, q7v023);
+        Req_Before(q7v023, q7v02a);
+        Req_Before(q7v02a, q7v02f);
+        Req_Before(q7v02f, q7v037);
+        Req_Before(q7v037, q7v040);
+        Req_Before(q7v040, q7v043);
+        Req_Before(q7v043, q7v049);
+        Req_Before(q7v049, q7v04e);
     ]
-    Req_IsAssertedContext(narrative);
+    Req_IsAssertedContext(q7v00b);
 }

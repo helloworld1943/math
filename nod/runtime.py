@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 from node import Node
@@ -146,7 +147,8 @@ def descendant(child: str, parent: str) -> bool:
 
 class World:
     @classmethod
-    def from_programs(cls, programs: dict[str, Program], *, standard_provider=None) -> World:
+    def from_programs(cls, programs: dict[str, Program], *,
+                      standard_provider: Callable[[str], Program | None] | None = None) -> World:
         """Check/execute compiled descriptions without invoking the source parser."""
         if not isinstance(programs, dict) or "main.nod" not in programs or any(
             not isinstance(name, str) or not isinstance(program, Program) for name, program in programs.items()
@@ -156,7 +158,8 @@ class World:
         return cls(programs["main.nod"], {}, _programs=additional, _standard_provider=standard_provider)
 
     def __init__(self, entry: Program, sources: dict[str, str], *,
-                 _programs: dict[str, Program] | None = None, _standard_provider=None) -> None:
+                 _programs: dict[str, Program] | None = None,
+                 _standard_provider: Callable[[str], Program | None] | None = None) -> None:
         if not isinstance(sources, dict) or any(
             not isinstance(key, str) or not isinstance(value, str) for key, value in sources.items()
         ):
