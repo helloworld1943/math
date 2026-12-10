@@ -1,0 +1,550 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// In event, traveler goes.
+Relation Goes(event,traveler);
+// In event, traveler comes.
+Relation Comes(event,traveler);
+// In event, walker walks.
+Relation Walks(event,walker);
+// In event, runner runs.
+Relation Runs(event,runner);
+// In event, jumper jumps.
+Relation Jumps(event,jumper);
+// In event, hopper hops.
+Relation Hops(event,hopper);
+// In event, skipper skips.
+Relation Skips(event,skipper);
+// In event, crawler crawls.
+Relation Crawls(event,crawler);
+// In event, mover creeps.
+Relation Creeps(event,mover);
+// In event, climber climbs surface.
+Relation Climbs(event,climber,surface);
+// In event, slider slides.
+Relation Slides(event,slider);
+// In event, swinger swings from or on support.
+Relation Swings(event,swinger,support);
+// In event, mover rolls.
+Relation Rolls(event,mover);
+// In event, spinner spins.
+Relation Spins(event,spinner);
+// In event, turner turns toward direction.
+Relation Turns(event,turner,direction);
+// In event, actor bends bodyPart, not a separate object.
+Relation Bends(event,actor,bodyPart);
+// In event, actor stretches bodyPart.
+Relation Stretches(event,actor,bodyPart);
+// In event, actor reaches toward target.
+Relation Reaches(event,actor,target);
+// In event, actor leans against support.
+Relation Leans(event,actor,support);
+// In event, actor stands.
+Relation Stands(event,actor);
+// In event, actor sits.
+Relation Sits(event,actor);
+// In event, actor lies down.
+Relation LiesDown(event,actor);
+// In event, actor kneels.
+Relation Kneels(event,actor);
+// In event, actor crouches.
+Relation Crouches(event,actor);
+// In event, actor rises.
+Relation Rises(event,actor);
+// In event, fallingEntity falls.
+Relation Falls(event,fallingEntity);
+// In event, actor trips over obstacle.
+Relation Trips(event,actor,obstacle);
+// In event, actor slips on surface.
+Relation Slips(event,actor,surface);
+// In event, actor stumbles.
+Relation Stumbles(event,actor);
+// In event, dancer dances.
+Relation Dances(event,dancer);
+// In event, swimmer swims in water.
+Relation Swims(event,swimmer,water);
+// In event, diver dives into or through water.
+Relation Dives(event,diver,water);
+// In event, floatingEntity floats in medium.
+Relation Floats(event,floatingEntity,medium);
+// In event, sinkingEntity sinks in medium.
+Relation Sinks(event,sinkingEntity,medium);
+// In event, flyer flies.
+Relation Flies(event,flyer);
+// In event, glider glides.
+Relation Glides(event,glider);
+// In event, traveler lands at landing.
+Relation Lands(event,traveler,landing);
+// In event, traveler takes off from departure, not removes clothing.
+Relation TakesOff(event,traveler,departure);
+// In event, traveler travels.
+Relation Travels(event,traveler);
+// In event, traveler reaches destination.
+Relation Arrives(event,traveler,destination);
+// In event, traveler departs from origin.
+Relation Leaves(event,traveler,origin);
+// In event, actor moves into interior.
+Relation Enters(event,actor,interior);
+// In event, actor moves out of interior.
+Relation Exits(event,actor,interior);
+// In event, actor crosses boundary.
+Relation Crosses(event,actor,boundary);
+// In event, follower moves after leader.
+Relation Follows(event,follower,leader);
+// In event, chaser pursues chased.
+Relation Chases(event,chaser,chased);
+// In event, escapee gets away from threat.
+Relation Escapes(event,escapee,threat);
+// In event, traveler goes back to destination.
+Relation ReturnsTo(event,traveler,destination);
+// In event, visitor visits visited.
+Relation Visits(event,visitor,visited);
+// In event, explorer investigates place.
+Relation Explores(event,explorer,place);
+// In event, wanderer moves around area without a fixed route.
+Relation Wanders(event,wanderer,area);
+// In event, hider conceals themself in hidingPlace.
+Relation Hides(event,hider,hidingPlace);
+// In event, seeker looks for sought without implying it is found.
+Relation Searches(event,seeker,sought);
+// In event, finder finds found.
+Relation Finds(event,finder,found);
+// In event, loser loses lost, not a contest.
+Relation Loses(event,loser,lost);
+// In event, fetcher goes to get item.
+Relation Fetches(event,fetcher,item);
+// In event, actor picks up item.
+Relation PicksUp(event,actor,item);
+// In event, actor puts item down on surface.
+Relation PutsDown(event,actor,item,surface);
+// In event, actor puts item at destination.
+Relation Places(event,actor,item,destination);
+// In event, lifter raises item.
+Relation Lifts(event,lifter,item);
+// In event, actor moves item downward.
+Relation Lowers(event,actor,item);
+// In event, holder holds item; use HoldsState for an interval state.
+Relation Holds(event,holder,item);
+// In event, carrier transports item while holding or supporting it.
+Relation Carries(event,carrier,item);
+// In event, actor pulls item along a surface.
+Relation Drags(event,actor,item);
+// In event, puller draws item toward them or along a direction.
+Relation Pulls(event,puller,item);
+// In event, pusher applies force to move item away or onward.
+Relation Pushes(event,pusher,item);
+// In event, thrower propels item toward target.
+Relation Throws(event,thrower,item,target);
+// In event, thrower tosses item to recipient.
+Relation Tosses(event,thrower,item,recipient);
+// In event, catcher catches item.
+Relation Catches(event,catcher,item);
+// In event, actor lets item fall.
+Relation Drops(event,actor,item);
+// In event, kicker strikes item with a foot.
+Relation Kicks(event,kicker,item);
+// In event, actor strikes item.
+Relation Hits(event,actor,item);
+// In event, actor touches or strikes item lightly.
+Relation Taps(event,actor,item);
+// In event, actor knocks on surface.
+Relation Knocks(event,actor,surface);
+// In event, actor moves item back and forth.
+Relation Shakes(event,actor,item);
+// In event, actor waves item.
+Relation Waves(event,actor,item);
+// In event, actor points toward target.
+Relation Points(event,actor,target);
+// In event, toucher makes physical contact with touched.
+Relation Touches(event,toucher,touched);
+// In event, actor pats recipient.
+Relation Pats(event,actor,recipient);
+// In event, actor gently strokes recipient.
+Relation Strokes(event,actor,recipient);
+// In event, hugger embraces hugged.
+Relation Hugs(event,hugger,hugged);
+// In event, kisser kisses kissed.
+Relation Kisses(event,kisser,kissed);
+// In event, actor tickles recipient.
+Relation Tickles(event,actor,recipient);
+// In event, actor cuddles companion.
+Relation Cuddles(event,actor,companion);
+// In event, giver transfers theme to recipient.
+Relation Gives(event,giver,recipient,theme);
+// In event, taker takes item from source.
+Relation Takes(event,taker,item,source);
+// In event, sharer shares theme with partner.
+Relation Shares(event,sharer,partner,theme);
+// In event, offerer offers theme to recipient without implying acceptance.
+Relation Offers(event,offerer,recipient,theme);
+// In event, recipient accepts offer.
+Relation Accepts(event,recipient,offer);
+// In event, actor declines offer.
+Relation Refuses(event,actor,offer);
+// In event, lender lends item to borrower; item may be a monetary amount or another asset.
+Relation Lends(event,lender,borrower,item);
+// In event, returner gives item back to recipient.
+Relation ReturnsItem(event,returner,recipient,item);
+// In event, buyer purchases item from seller.
+Relation Buys(event,buyer,item,seller);
+// In event, payer pays amount to payee.
+Relation Pays(event,payer,payee,amount);
+// In event, firstTrader exchanges firstItem for secondTrader's secondItem.
+Relation Trades(event,firstTrader,secondTrader,firstItem,secondItem);
+// In event, collector collects item.
+Relation Collects(event,collector,item);
+// In event, gatherer brings items together.
+Relation Gathers(event,gatherer,items);
+// In event, saver preserves or sets aside item, not rescues a person.
+Relation SavesItem(event,saver,item);
+// In event, taker takes item from owner without permission.
+Relation Steals(event,taker,item,owner);
+// In event, opener opens item.
+Relation Opens(event,opener,item);
+// In event, closer closes item.
+Relation Closes(event,closer,item);
+// In event, actor locks item using key.
+Relation Locks(event,actor,item,key);
+// In event, actor unlocks item using key.
+Relation Unlocks(event,actor,item,key);
+// In event, actor covers item with covering.
+Relation Covers(event,actor,item,covering);
+// In event, actor removes a covering from item.
+Relation Uncovers(event,actor,item);
+// In event, actor surrounds item with wrapping.
+Relation Wraps(event,actor,item,wrapping);
+// In event, actor removes the wrapping from item.
+Relation Unwraps(event,actor,item);
+// In event, actor fills container with contents.
+Relation Fills(event,actor,container,contents);
+// In event, actor removes the contents of container.
+Relation Empties(event,actor,container);
+// In event, actor pours substance into or onto destination.
+Relation Pours(event,actor,substance,destination);
+// In event, actor spills substance onto surface.
+Relation Spills(event,actor,substance,surface);
+// In event, actor combines firstIngredient and secondIngredient.
+Relation Mixes(event,actor,firstIngredient,secondIngredient);
+// In event, actor stirs mixture with utensil.
+Relation Stirs(event,actor,mixture,utensil);
+// In event, actor shakes container, typically to move its contents.
+Relation ShakesContainer(event,actor,container);
+// In event, actor scoops substance with utensil.
+Relation Scoops(event,actor,substance,utensil);
+// In event, digger digs ground.
+Relation Digs(event,digger,ground);
+// In event, actor buries item in ground.
+Relation Buries(event,actor,item,ground);
+// In event, gardener places plant in ground to grow.
+Relation Plants(event,gardener,plant,ground);
+// In event, gardener gives water to plant.
+Relation Waters(event,gardener,plant);
+// In event, picker removes fruit from plant.
+Relation PicksFruit(event,picker,fruit,plant);
+// In event, harvester gathers crop.
+Relation Harvests(event,harvester,crop);
+// In event, growingEntity grows.
+Relation Grows(event,growingEntity);
+// In event, plant blooms.
+Relation Blooms(event,plant);
+// In event, plant wilts.
+Relation Wilts(event,plant);
+// In event, seed sprouts.
+Relation Sprouts(event,seed);
+// In event, builder constructs construction.
+Relation Builds(event,builder,construction);
+// In event, maker creates product.
+Relation Makes(event,maker,product);
+// In event, repairer repairs item.
+Relation Repairs(event,repairer,item);
+// In event, cause breaks item.
+Relation Breaks(event,cause,item);
+// In event, actor rips item.
+Relation Tears(event,actor,item);
+// In event, cutter cuts item.
+Relation Cuts(event,cutter,item);
+// In event, actor folds item.
+Relation Folds(event,actor,item);
+// In event, actor bends item, not a body-part movement.
+Relation BendsObject(event,actor,item);
+// In event, actor joins firstItem and secondItem by adhesion.
+Relation SticksTogether(event,actor,firstItem,secondItem);
+// In event, actor secures item with fastener.
+Relation Ties(event,actor,item,fastener);
+// In event, actor undoes the ties on item.
+Relation Unties(event,actor,item);
+// In event, actor suspends item from support.
+Relation Hangs(event,actor,item,support);
+// In event, actor places items in a stack.
+Relation Stacks(event,actor,items);
+// In event, sorter sorts items into an order or categories.
+Relation Sorts(event,sorter,items);
+// In event, actor puts items into an arrangement.
+Relation Arranges(event,actor,items);
+// In event, packer puts items into container.
+Relation Packs(event,packer,items,container);
+// In event, actor removes packed contents from container.
+Relation Unpacks(event,actor,container);
+// In event, cleaner removes dirt or mess from item.
+Relation Cleans(event,cleaner,item);
+// In event, washer washes item.
+Relation Washes(event,washer,item);
+// In event, actor rinses item with liquid.
+Relation Rinses(event,actor,item);
+// In event, actor removes moisture from item.
+Relation Dries(event,actor,item);
+// In event, actor wipes surface using cloth.
+Relation Wipes(event,actor,surface,cloth);
+// In event, actor sweeps surface.
+Relation Sweeps(event,actor,surface);
+// In event, actor mops surface.
+Relation Mops(event,actor,surface);
+// In event, actor scrubs surface.
+Relation Scrubs(event,actor,surface);
+// In event, actor polishes item.
+Relation Polishes(event,actor,item);
+// In event, actor puts place in order.
+Relation Tidies(event,actor,place);
+// In event, actor brushes item with brush.
+Relation Brushes(event,actor,item,brush);
+// In event, actor combs hair.
+Relation Combs(event,actor,hair);
+// In event, helper dresses wearer in garment.
+Relation Dresses(event,helper,wearer,garment);
+// In event, wearer puts on garment.
+Relation PutsOn(event,wearer,garment);
+// In event, wearer removes garment, not takes flight.
+Relation TakesOffClothing(event,wearer,garment);
+// In event, actor secures garment with fastener.
+Relation Fastens(event,actor,garment,fastener);
+// In event, eater eats food.
+Relation Eats(event,eater,food);
+// In event, drinker drinks beverage.
+Relation Drinks(event,drinker,beverage);
+// In event, biter bites food.
+Relation Bites(event,biter,food);
+// In event, eater chews food.
+Relation Chews(event,eater,food);
+// In event, eater swallows food.
+Relation Swallows(event,eater,food);
+// In event, actor licks item.
+Relation Licks(event,actor,item);
+// In event, taster samples the taste of food.
+Relation Tastes(event,taster,food);
+// In event, feeder gives food to eater.
+Relation Feeds(event,feeder,eater,food);
+// In event, cook prepares food by cooking.
+Relation Cooks(event,cook,food);
+// In event, baker bakes food.
+Relation Bakes(event,baker,food);
+// In event, cook boils food.
+Relation Boils(event,cook,food);
+// In event, cook fries food.
+Relation Fries(event,cook,food);
+// In event, cook roasts food.
+Relation Roasts(event,cook,food);
+// In event, server serves food to recipient.
+Relation Serves(event,server,recipient,food);
+// In event, actor cuts food into slices.
+Relation Slices(event,actor,food);
+// In event, actor removes the peel from food.
+Relation Peels(event,actor,food);
+// In event, actor spreads substance over surface.
+Relation Spreads(event,actor,substance,surface);
+// In event, sleeper sleeps.
+Relation Sleeps(event,sleeper);
+// In event, sleeper wakes.
+Relation Wakes(event,sleeper);
+// In event, rester rests.
+Relation Rests(event,rester);
+// In event, actor yawns.
+Relation Yawns(event,actor);
+// In event, sleeper snores.
+Relation Snores(event,sleeper);
+// In event, actor breathes.
+Relation Breathes(event,actor);
+// In event, actor sneezes.
+Relation Sneezes(event,actor);
+// In event, actor coughs.
+Relation Coughs(event,actor);
+// In event, actor shivers.
+Relation Shivers(event,actor);
+// In event, actor sweats.
+Relation Sweats(event,actor);
+// In event, actor blinks.
+Relation Blinks(event,actor);
+// In event, actor smiles.
+Relation Smiles(event,actor);
+// In event, actor grins.
+Relation Grins(event,actor);
+// In event, actor frowns.
+Relation Frowns(event,actor);
+// In event, actor laughs.
+Relation Laughs(event,actor);
+// In event, actor giggles.
+Relation Giggles(event,actor);
+// In event, actor cries.
+Relation Cries(event,actor);
+// In event, actor sobs.
+Relation Sobs(event,actor);
+// In event, actor sighs.
+Relation Sighs(event,actor);
+// In event, actor nods.
+Relation Nods(event,actor);
+// In event, actor shrugs.
+Relation Shrugs(event,actor);
+// In event, actor claps.
+Relation Claps(event,actor);
+// In event, actor cheers for celebrated.
+Relation Cheers(event,actor,celebrated);
+// In event, player takes part in activity.
+Relation Plays(event,player,activity);
+// In event, player plays with partner using toy.
+Relation PlaysWith(event,player,partner,toy);
+// In event, rider rides vehicle.
+Relation Rides(event,rider,vehicle);
+// In event, driver operates vehicle.
+Relation Drives(event,driver,vehicle);
+// In event, rower propels boat with oars.
+Relation Rows(event,rower,boat);
+// In event, sailor sails boat.
+Relation Sails(event,sailor,boat);
+// In event, skater skates on surface.
+Relation Skates(event,skater,surface);
+// In event, skier skis on slope.
+Relation Skis(event,skier,slope);
+// In event, competitor races opponent over course.
+Relation Races(event,competitor,opponent,course);
+// In event, winner wins contest.
+Relation Wins(event,winner,contest);
+// In event, loser loses contest, not a misplaced item.
+Relation LosesContest(event,loser,contest);
+// In event, player scores point.
+Relation Scores(event,player,point);
+// In event, learner practices skill.
+Relation Practices(event,learner,skill);
+// In event, actor attempts action without implying success.
+Relation Tries(event,actor,action);
+// In event, actor begins activity.
+Relation Starts(event,actor,activity);
+// In event, actor stops activity.
+Relation Stops(event,actor,activity);
+// In event, actor continues activity.
+Relation Continues(event,actor,activity);
+// In event, actor completes activity.
+Relation Finishes(event,actor,activity);
+// In event, waiter waits for awaited.
+Relation Waits(event,waiter,awaited);
+// In event, actor moves urgently toward destination.
+Relation Hurries(event,actor,destination);
+// In event, helper assists beneficiary with task.
+Relation Helps(event,helper,beneficiary,task);
+// In event, rescuer saves endangered from danger.
+Relation Rescues(event,rescuer,endangered);
+// In event, protector guards protected against threat.
+Relation Protects(event,protector,protected,threat);
+// In event, comforter comforts distressed.
+Relation Comforts(event,comforter,distressed);
+// In event, firstActor and secondActor work together on task.
+Relation Cooperates(event,firstActor,secondActor,task);
+// In event, celebrant celebrates occasion.
+Relation Celebrates(event,celebrant,occasion);
+// In event, decorator adorns item with decoration.
+Relation Decorates(event,decorator,item,decoration);
+// In event, actor remains at place.
+Relation Stays(event,actor,place);
+// In event, jogger jogs.
+Relation Jogs(event,jogger);
+// In event, marcher marches.
+Relation Marches(event,marcher);
+// In event, actor takes a step onto landing.
+Relation Steps(event,actor,landing);
+// In event, actor bows to audience.
+Relation Bows(event,actor,audience);
+// In event, actor rubs surface.
+Relation Rubs(event,actor,surface);
+// In event, actor scratches surface.
+Relation Scratches(event,actor,surface);
+// In event, actor compresses item.
+Relation Squeezes(event,actor,item);
+// In event, actor presses item.
+Relation Presses(event,actor,item);
+// In event, actor pinches item.
+Relation Pinches(event,actor,item);
+// In event, actor bounces ball.
+Relation Bounces(event,actor,ball);
+// In event, actor balances item on support.
+Relation Balances(event,actor,item,support);
+// In event, juggler juggles items.
+Relation Juggles(event,juggler,items);
+// In event, follower catches up with leader.
+Relation CatchesUp(event,follower,leader);
+// In event, firstPerson meets secondPerson.
+Relation Meets(event,firstPerson,secondPerson);
+// In event, participant joins activity.
+Relation Joins(event,participant,activity);
+// In event, actor separates firstItem from secondItem.
+Relation Separates(event,actor,firstItem,secondItem);
+// In event, actor divides whole into parts.
+Relation Divides(event,actor,whole,parts);
+// In event, actor removes item from source.
+Relation Removes(event,actor,item,source);
+// In event, actor adds item to collection.
+Relation Adds(event,actor,item,collection);
+// In event, actor substitutes newItem for oldItem.
+Relation Replaces(event,actor,oldItem,newItem);
+// In event, youngAnimal emerges from egg.
+Relation Hatches(event,youngAnimal,egg);
+// In event, bird chirps.
+Relation Chirps(event,bird);
+// In event, dog produces a barking sound.
+Relation Barks(event,dog);
+// In event, cat produces a meowing sound.
+Relation Meows(event,cat);
+// In event, animal roars.
+Relation Roars(event,animal);
+// In event, animal growls.
+Relation Growls(event,animal);
+// In event, cat produces a purring sound.
+Relation Purrs(event,cat);
+// In event, duck quacks.
+Relation Quacks(event,duck);
+// In event, insect buzzes.
+Relation Buzzes(event,insect);
+// In event, animal flaps wings.
+Relation Flaps(event,animal,wings);
+// In event, animal wags tail.
+Relation Wags(event,animal,tail);
+// In event, animal feeds on plants.
+Relation Grazes(event,animal,plants);
+// In event, eater takes small bites of food.
+Relation Nibbles(event,eater,food);
+// In event, bird pecks target.
+Relation Pecks(event,bird,target);
+// In event, substance melts.
+Relation Melts(event,substance);
+// In event, substance freezes.
+Relation Freezes(event,substance);
+// In event, lightSource shines.
+Relation Shines(event,lightSource);
+// In event, blower blows air.
+Relation Blows(event,blower,air);
+// In event, burningEntity burns.
+Relation Burns(event,burningEntity);
+// In event, liquid falls in drops from source.
+Relation Drips(event,liquid,source);
+// In event, actor splashes liquid.
+Relation Splashes(event,actor,liquid);
+// In event, item bursts.
+Relation Bursts(event,item);
+// In event, item bursts or makes a popping sound.
+Relation Pops(event,item);
+// In event, bell rings.
+Relation Rings(event,bell);
+// In event, actor extinguishes flame by blowing.
+Relation BlowsOut(event,actor,flame);
+// In event, actor turns device on.
+Relation SwitchesOn(event,actor,device);
+// In event, actor turns device off.
+Relation SwitchesOff(event,actor,device);
+// In event, actor winds mechanism to store energy.
+Relation WindsUp(event,actor,mechanism);

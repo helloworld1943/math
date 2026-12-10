@@ -1,0 +1,42 @@
+// Experimental C++ semantic descriptions, not an implemented C++ frontend.
+Relation Int(val|value);
+Relation Text(val|value);
+Relation Storage(object,initial);
+Relation LValueReference(binding,referent);
+Relation Pointer(value,pointee);
+Relation ConstView(view,referent);
+Relation Store(operation,location,value);
+Relation Observe(value);
+Relation Sequence(program);
+Relation Automatic(object,label,destructor);
+Relation Destructor(function,body);
+Relation DestroyCurrent(object);
+Relation Try(region,body,handler);
+Relation Throw(value);
+Relation Log(value);
+Relation Type(type);
+Relation TypeName(val|type);
+Relation TypeParameter(parameter);
+Relation Template(definition,params,body);
+Relation PassThrough(function,param);
+Relation Parameter(parameter,type);
+Relation Return(value);
+Relation Instantiate(application,definition,args);
+Relation OverloadSet(overloads);
+Relation Function(function,param,result);
+Relation SelectOverload(selection,overloads,argType);
+Relation RecordType(type);
+Relation Instance(object,type);
+Relation Base(inheritance,derived,base);
+Relation BaseInstance(part,mostDerived,type);
+Relation SubobjectPath(path,object,bases);
+Relation VirtualMethod(method,owner,result);
+Relation FinalOverrider(binding,subobject,method);
+Relation VirtualCall(call,receiver,slot);
+// Aliases and pointer values select storage, not snapshots of the stored Int.
+// ConstView forbids writes through that view, not through all aliases.
+// Automatic destruction belongs to dynamic scope exit/unwinding, in reverse
+// completed-construction order. A Ref link by itself has no lifetime policy.
+// Template arguments describe types; overload resolution is a separate
+// semantic judgment, not deduced from graph declaration order.
+// Nonvirtual base subobjects have distinct identities even for one base type.

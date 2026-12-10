@@ -1,0 +1,29 @@
+import Cpp;
+
+// Source: int x=1; int& alias=x; int* pointer=&x; const int& readOnly=x;
+// alias=5; *pointer=7; readOnly reads 7. Const is a view restriction.
+global {
+    x @Cpp_Storage {
+        node initial @Cpp_Storage.initial; Cpp_Int("1"|initial);
+    }
+    alias @Cpp_LValueReference {
+        ref(global.x) referent @Cpp_LValueReference.referent;
+    }
+    pointer @Cpp_Pointer {
+        ref(global.x) pointee @Cpp_Pointer.pointee;
+    }
+    readOnly @Cpp_ConstView {
+        ref(global.x) referent @Cpp_ConstView.referent;
+    }
+    program @Cpp_Sequence [
+        through_alias @Cpp_Store {
+            ref(global.alias) location @Cpp_Store.location;
+            node value @Cpp_Store.value; Cpp_Int("5"|value);
+        }
+        through_pointer @Cpp_Store {
+            ref(global.pointer) location @Cpp_Store.location;
+            node value @Cpp_Store.value; Cpp_Int("7"|value);
+        }
+        ref(global.readOnly) observe @Cpp_Observe;
+    ]
+}

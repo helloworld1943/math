@@ -1,0 +1,196 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as health.
+Relation IsHealth(entity);
+// Classifies entity as healthcare.
+Relation IsHealthcare(entity);
+// Classifies entity as public health.
+Relation IsPublicHealth(entity);
+// Classifies entity as an emergency department.
+Relation IsEmergencyDepartment(entity);
+// Classifies entity as an intensive care unit.
+Relation IsIntensiveCareUnit(entity);
+// Classifies entity as a health service.
+Relation IsHealthService(entity);
+// Classifies entity as a pharmacy.
+Relation IsPharmacy(entity);
+// Classifies entity as a pharmacist.
+Relation IsPharmacist(entity);
+// Classifies entity as a surgeon.
+Relation IsSurgeon(entity);
+// Classifies entity as a therapist.
+Relation IsTherapist(entity);
+// Classifies entity as a paramedic.
+Relation IsParamedic(entity);
+// Classifies entity as a disease.
+Relation IsDisease(entity);
+// Classifies entity as a condition.
+Relation IsCondition(entity);
+// Classifies entity as a disorder.
+Relation IsDisorder(entity);
+// Classifies entity as a syndrome.
+Relation IsSyndrome(entity);
+// Classifies entity as an infection.
+Relation IsInfection(entity);
+// Classifies entity as a virus.
+Relation IsVirus(entity);
+// Classifies entity as a bacterium.
+Relation IsBacterium(entity);
+// Classifies entity as a pathogen.
+Relation IsPathogen(entity);
+// Classifies entity as an outbreak.
+Relation IsOutbreak(entity);
+// Classifies entity as an epidemic.
+Relation IsEpidemic(entity);
+// Classifies entity as a pandemic.
+Relation IsPandemic(entity);
+// Classifies entity as a symptom.
+Relation IsSymptom(entity);
+// Classifies entity as a diagnosis.
+Relation IsDiagnosis(entity);
+// Classifies entity as a screening.
+Relation IsScreening(entity);
+// Classifies entity as a test result.
+Relation IsTestResult(entity);
+// Classifies entity as a vaccine.
+Relation IsVaccine(entity);
+// Classifies entity as vaccination.
+Relation IsVaccination(entity);
+// Classifies entity as immunity.
+Relation IsImmunity(entity);
+// Classifies entity as a medicine.
+Relation IsMedicine(entity);
+// Classifies entity as a drug treatment.
+Relation IsDrugTreatment(entity);
+// Classifies entity as an antibiotic.
+Relation IsAntibiotic(entity);
+// Classifies entity as an antiviral.
+Relation IsAntiviral(entity);
+// Classifies entity as a surgery.
+Relation IsSurgery(entity);
+// Classifies entity as a therapy.
+Relation IsTherapy(entity);
+// Classifies entity as rehabilitation.
+Relation IsRehabilitation(entity);
+// Classifies entity as mental health.
+Relation IsMentalHealth(entity);
+// Classifies entity as depression.
+Relation IsDepression(entity);
+// Classifies entity as anxiety.
+Relation IsAnxiety(entity);
+// Classifies entity as addiction.
+Relation IsAddiction(entity);
+// Classifies entity as a disability concept, not as an assessment of personal worth.
+Relation IsDisability(entity);
+// Classifies entity as a chronic disease.
+Relation IsChronicDisease(entity);
+// Classifies entity as cancer.
+Relation IsCancer(entity);
+// Classifies entity as diabetes.
+Relation IsDiabetes(entity);
+// Classifies entity as a heart disease.
+Relation IsHeartDisease(entity);
+// Classifies entity as a stroke.
+Relation IsStroke(entity);
+// Classifies entity as a respiratory disease.
+Relation IsRespiratoryDisease(entity);
+// Classifies entity as pregnancy.
+Relation IsPregnancy(entity);
+// Classifies entity as a birth.
+Relation IsBirth(entity);
+// Classifies entity as mortality.
+Relation IsMortality(entity);
+// Classifies entity as morbidity.
+Relation IsMorbidity(entity);
+// Classifies entity as a life expectancy.
+Relation IsLifeExpectancy(entity);
+// Classifies entity as a risk factor.
+Relation IsRiskFactor(entity);
+// Classifies entity as a side effect.
+Relation IsSideEffect(entity);
+// Classifies entity as an adverse event.
+Relation IsAdverseEvent(entity);
+// Classifies entity as a dosage.
+Relation IsDosage(entity);
+// Classifies entity as a medical device.
+Relation IsMedicalDevice(entity);
+// Classifies entity as health insurance.
+Relation IsHealthInsurance(entity);
+// Classifies entity as a waiting list.
+Relation IsWaitingList(entity);
+// Classifies entity as a medical record.
+Relation IsMedicalRecord(entity);
+// Classifies entity as nutrition.
+Relation IsNutrition(entity);
+// Classifies entity as malnutrition.
+Relation IsMalnutrition(entity);
+// In diagnosis, clinician diagnoses patient with condition within the reported assessment.
+Relation Diagnoses(diagnosis,clinician,patient,condition);
+// In treatment, provider treats patient with intervention.
+Relation Treats(treatment,provider,patient,intervention);
+// In prescription, clinician prescribes medicine to patient.
+Relation Prescribes(prescription,clinician,patient,medicine);
+// In administration, provider administers treatment to patient.
+Relation Administers(administration,provider,patient,treatment);
+// In vaccination, provider vaccinates recipient with vaccine.
+Relation Vaccinates(vaccination,provider,recipient,vaccine);
+// In screening, provider screens population for condition.
+Relation Screens(screening,provider,population,condition);
+// In test, provider tests subject for pathogen without presuming a positive result.
+Relation TestsFor(test,provider,subject,pathogen);
+// In result, subject tests positive on test for condition.
+Relation TestsPositive(result,subject,test,condition);
+// In result, subject tests negative on test for condition.
+Relation TestsNegative(result,subject,test,condition);
+// In admission, hospital admits patient for reason.
+Relation AdmitsPatient(admission,hospital,patient,reason);
+// In discharge, hospital discharges patient.
+Relation DischargesPatient(discharge,hospital,patient);
+// In hospitalization, provider hospitalizes patient for condition.
+Relation Hospitalizes(hospitalization,provider,patient,condition);
+// In recovery, patient recovers from condition within the reported scope.
+Relation Recovers(recovery,patient,condition);
+// In death, person dies from cause according to the containing attribution.
+Relation DiesFrom(death,person,cause);
+// In transmission, source transmits pathogen to recipient.
+Relation Infects(transmission,source,recipient,pathogen);
+// In spread, pathogen spreads through population in region.
+Relation SpreadsDisease(spread,pathogen,population,region);
+// In report, authority reports quantity cases of condition.
+Relation ReportsCases(report,authority,condition,quantity);
+// In report, authority reports population's mortality rate.
+Relation ReportsMortality(report,authority,population,rate);
+// In declaration, authority declares a health emergency for condition in region.
+Relation DeclaresHealthEmergency(declaration,authority,condition,region);
+// In advisory, authority gives population advice.
+Relation IssuesHealthAdvice(advisory,authority,population,advice);
+// In recall, regulator recalls medicine for reason.
+Relation RecallsMedicine(recall,regulator,medicine,reason);
+// In approval, regulator approves medicine for indication, not every possible use.
+Relation ApprovesMedicine(approval,regulator,medicine,indication);
+// In rejection, regulator rejects medicine for indication.
+Relation RejectsMedicine(rejection,regulator,medicine,indication);
+// In trial, sponsor tests treatment in population without presuming efficacy.
+Relation TrialsTreatment(trial,sponsor,treatment,population);
+// In finding, study reports efficacy quantity for treatment within its design.
+Relation ReportsEfficacy(finding,study,treatment,quantity);
+// In finding, source reports effect associated with treatment.
+Relation ReportsSideEffect(finding,source,treatment,effect);
+// In association, factor is reported to increase outcome risk by quantity.
+Relation IncreasesRisk(association,factor,outcome,quantity);
+// In association, factor is reported to decrease outcome risk by quantity.
+Relation DecreasesRisk(association,factor,outcome,quantity);
+// In exposure, person is exposed to hazard without implying disease.
+Relation ExposedTo(exposure,person,hazard);
+// In quarantine, authority quarantines population at place.
+Relation Quarantines(quarantine,authority,population,place);
+// In isolation, provider separates patient to limit transmission.
+Relation IsolatesPatient(isolation,provider,patient);
+// In care, provider gives service to recipient.
+Relation ProvidesCare(care,provider,recipient,service);
+// In funding, authority gives amount to provider for healthcare.
+Relation FundsHealthcare(funding,authority,provider,amount);
+// In shortage, hospital lacks quantity beds.
+Relation FacesBedShortage(shortage,hospital,quantity);
+// In report, provider reports duration of waiting for service.
+Relation ReportsWaitingTime(report,provider,service,duration);

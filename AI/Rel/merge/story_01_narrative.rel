@@ -1,0 +1,194 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Identifies entity as a complete narrative.
+Relation IsStory(entity);
+// Identifies entity as a narrative unit containing related events.
+Relation IsEpisode(entity);
+// Identifies entity as a narrative setting or segment.
+Relation IsScene(entity);
+// Identifies entity as an occurrence in the represented narrative.
+Relation IsEvent(entity);
+// Identifies entity as a scoped condition, not a political territory.
+Relation IsState(entity);
+// Identifies entity as an act performed by a participant.
+Relation IsAction(entity);
+// Identifies entity as an unfolding sequence or change.
+Relation IsProcess(entity);
+// Identifies entity as a participant in the narrative.
+Relation IsParticipant(entity);
+// Identifies entity as a proposition that can be asserted or scoped.
+Relation IsProposition(entity);
+// Identifies entity as an instance of spoken or written expression.
+Relation IsUtterance(entity);
+// Marks entity as a question.
+Relation IsQuestion(entity);
+// Marks entity as an answer to a question.
+Relation IsAnswer(entity);
+// Marks entity as a request for an action or outcome.
+Relation IsRequest(entity);
+// Marks entity as an instruction or order.
+Relation IsCommand(entity);
+// Marks entity as a commitment to a future action or outcome.
+Relation IsPromise(entity);
+// Marks entity as a warning about a danger or consequence.
+Relation IsWarning(entity);
+// Marks entity as guidance about what to do.
+Relation IsAdvice(entity);
+// Marks entity as an explanation of a claim or occurrence.
+Relation IsExplanation(entity);
+// Marks entity as a proposed course of action.
+Relation IsPlan(entity);
+// Marks entity as a desired outcome.
+Relation IsGoal(entity);
+// Marks entity as a difficulty needing a solution.
+Relation IsProblem(entity);
+// Marks entity as a way to resolve a problem.
+Relation IsSolution(entity);
+// Marks entity as an attempt, without implying success.
+Relation IsAttempt(entity);
+// Marks entity as a narrative result or consequence.
+Relation IsOutcome(entity);
+// Marks entity as a clash of interests, goals or forces.
+Relation IsNarrativeConflict(entity);
+// Marks entity as the resolution of a narrative difficulty.
+Relation IsResolution(entity);
+// Marks entity as an unexpected narrative development.
+Relation IsSurprise(entity);
+// Marks entity as a narrative moral or lesson, not a teaching session.
+Relation IsMoralLesson(entity);
+// Marks entity as the beginning of a narrative.
+Relation IsOpening(entity);
+// Marks entity as the conclusion of a narrative.
+Relation IsEnding(entity);
+// Classifies entity as a happy narrative conclusion.
+Relation IsHappyEnding(entity);
+// Classifies entity as a sad narrative conclusion.
+Relation IsSadEnding(entity);
+// Classifies entity as leaving the narrative unresolved.
+Relation IsOpenEnding(entity);
+// Marks content as asserted within its containing scope.
+Relation Asserted(content);
+// Marks content as negated within its containing scope.
+Relation Negated(content);
+// Marks content as uncertain rather than settled.
+Relation Uncertain(content);
+// Marks content as possible rather than necessarily actual.
+Relation Possible(content);
+// Marks content as hypothetical, without asserting it as actual.
+Relation Hypothetical(content);
+// Marks content as imagined, without asserting it as actual.
+Relation Imagined(content);
+// Marks content as remembered within the represented perspective.
+Relation Remembered(content);
+// Marks content as part of a dream, not necessarily actual.
+Relation Dreamed(content);
+// Marks content as part of pretense, not necessarily actual.
+Relation Pretended(content);
+// Marks content as quoted rather than independently asserted.
+Relation Quoted(content);
+// Marks content as an alternative contrary to the represented facts.
+Relation Counterfactual(content);
+// Marks content as not yet settled in the narrative.
+Relation Unresolved(content);
+// Marks content as one possible interpretation.
+Relation AlternativeReading(content);
+// Places event in the past relative to the intended reference time.
+Relation Past(event);
+// Places event at the intended present reference time.
+Relation Present(event);
+// Places event after the intended reference time.
+Relation Future(event);
+// Marks event as having finished within its scope.
+Relation Completed(event);
+// Marks event as continuing at the reference time.
+Relation Ongoing(event);
+// Marks event as being at its initial stage.
+Relation Beginning(event);
+// Marks event as interrupted before its intended continuation.
+Relation Interrupted(event);
+// Marks event as occurring repeatedly.
+Relation Repeated(event);
+// Marks event as a habitual occurrence.
+Relation Habitual(event);
+// Marks event as occurring without the relevant intention.
+Relation Accidental(event);
+// Marks event as intentional.
+Relation Deliberate(event);
+// Marks event as achieving its intended outcome.
+Relation Successful(event);
+// Marks event as failing to achieve its intended outcome.
+Relation Failed(event);
+// In alias, alternative is an alternative typed name for entity; neither argument is an unrestricted string.
+Relation Alias(alias,entity,alternative);
+// Relates content to its structured text representation; arbitrary text payloads are not permitted.
+Relation Text(content,text);
+// Relates quantity to a unit concept; units and counted kinds are represented by relations, not strings.
+Relation Unit(quantity,unit);
+// Relates a work to a structured title node, not an unrestricted string payload.
+Relation Title(work,title);
+// Relates source to a structured identifier; arbitrary identifier strings are not permitted.
+Relation SourceId(source,identifier);
+// Relates content to its language concept; language is a node, not a string payload.
+Relation Language(content,language);
+// In order, earlier occurs before later; this does not add a transitive rule.
+Relation Before(order,earlier,later);
+// In order, first and second occur at the same time.
+Relation Simultaneous(order,first,second);
+// In temporal, event takes place within interval.
+Relation During(temporal,event,interval);
+// In temporal, subject holds or continues up to boundary.
+Relation Until(temporal,subject,boundary);
+// In temporal, subject holds or continues from boundary.
+Relation Since(temporal,subject,boundary);
+// In causation, cause brings about effect.
+Relation Causes(causation,cause,effect);
+// In enabling, condition makes event possible.
+Relation Enables(enabling,condition,event);
+// In prevention, obstacle blocks event.
+Relation Prevents(prevention,obstacle,event);
+// In motivation, reason motivates action.
+Relation Motivates(motivation,reason,action);
+// In conditional, consequent is conditioned on antecedent; no rule is executed.
+Relation ConditionFor(conditional,antecedent,consequent);
+// In contrast, first and second are presented as contrasting.
+Relation Contrasts(contrast,first,second);
+// In explanation, reason explains claim.
+Relation Explains(explanation,reason,claim);
+// In support, evidence is presented as supporting claim without executing an inference.
+Relation SupportsClaim(support,evidence,claim);
+// In attribution, content is attributed to source without independently endorsing it.
+Relation Attributes(attribution,content,source);
+// In topic, content concerns subject.
+Relation About(topic,content,subject);
+// In identity, mention refers to referent without merging their graph nodes.
+Relation Corefers(identity,mention,referent);
+// In identity, first and second represent distinct referents.
+Relation Distinct(identity,first,second);
+// In frame, content describes subject at time.
+Relation StateFrame(frame,subject,time,content);
+// In change, subject changes from the before state to the after state.
+Relation ChangesFromTo(change,subject,before,after);
+// In pursuit, actor seeks goal without implying its achievement.
+Relation PursuesGoal(pursuit,actor,goal);
+// In obstruction, obstacle hinders goal.
+Relation HasObstacle(obstruction,goal,obstacle);
+// In structure, event belongs to episode.
+Relation PartOfEpisode(structure,event,episode);
+// In presentation, first is narrated before second, regardless of event time.
+Relation NarratedBefore(presentation,first,second);
+// In perspective, content is presented from observer's viewpoint.
+Relation PointOfView(perspective,content,observer);
+// In foreshadowing, hint anticipates laterEvent.
+Relation Foreshadows(foreshadowing,hint,laterEvent);
+// In twist, outcome reverses expectation.
+Relation ReversesExpectation(twist,expectation,outcome);
+// In quantifier, body applies to every variable satisfying restriction.
+Relation Every(quantifier,variable,restriction,body);
+// In quantifier, body applies to at least one variable satisfying restriction.
+Relation Some(quantifier,variable,restriction,body);
+// In quantifier, no variable satisfying restriction satisfies body.
+Relation None(quantifier,variable,restriction,body);
+// In counting, exactly quantity instances of variable satisfy restriction and body.
+Relation Exactly(counting,quantity,variable,restriction,body);
+// Marks variable as bound within a quantifier's scope.
+Relation BoundVariable(variable);

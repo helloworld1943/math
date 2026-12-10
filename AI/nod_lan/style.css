@@ -1,5 +1,6 @@
 :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10161c; color: #e2eaf1; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
 header, main { max-width: 1800px; margin: auto; padding: 24px 32px; }
 header { padding-bottom: 4px; }
@@ -34,3 +35,33 @@ details { border: 1px solid #334956; border-radius: 7px; margin: 14px 0; padding
 summary { color: #77d7bc; cursor: pointer; font-size: 14px; }
 details pre { max-height: 450px; overflow: auto; }
 @media (max-width: 1100px) { .editors { grid-template-columns: 1fr; } textarea { height: 320px; } header, main { padding: 20px; } }
+.graph-tabs, .diagram-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.graph-tabs [aria-selected="true"] { border-color: #77d7bc; color: #77d7bc; background: #19372e; }
+.editors.diagram-mode { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.diagram-mode .rel-panel { grid-column: 1 / -1; grid-row: 1; }
+.diagram-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(250px, 1fr); gap: 16px; }
+.diagram-toolbar input { width: 220px; max-width: 100%; padding: 8px; background: #0c1117; color: #e2eaf1; border: 1px solid #465969; border-radius: 6px; }
+#rel-diagram { display: block; width: 100%; height: 520px; background: #0c1117; border: 1px solid #334956; border-radius: 7px; cursor: grab; touch-action: none; }
+#rel-diagram:active { cursor: grabbing; }
+#node-details { margin: 0; height: 480px; overflow: auto; font-size: 12px; }
+.diagram-layout h3 { margin: 0 0 10px; font-size: 13px; }
+#diagram-count, #diagram-status, .diagram-legend { font-size: 12px; line-height: 1.6; color: #adbecb; }
+.legend-context { color: #77d7bc; } .legend-entity { color: #acd891; }
+.legend-ref { color: #b6a2f1; } .legend-relation { color: #8bc7ee; }
+.grammar-context-boundary { fill: #16252b; fill-opacity: .28; stroke: #42636d; stroke-width: 1; stroke-dasharray: 6 4; }
+.grammar-node { cursor: pointer; }
+.grammar-node rect { fill: #203328; stroke: #7d9e78; stroke-width: 1.5; }
+.grammar-node.root rect { fill: #29323b; stroke: #91a1ac; }
+.grammar-node.relation rect { fill: #182f43; stroke: #73b5e0; }
+.grammar-node.context rect { fill: #183a33; stroke: #77d7bc; stroke-width: 2; }
+.grammar-node.reference rect { fill: #302747; stroke: #b6a2f1; stroke-dasharray: 5 3; }
+.grammar-node text { fill: #e2eaf1; font: 11px ui-monospace, monospace; pointer-events: none; }
+.grammar-node[aria-pressed="true"] rect, .grammar-node:focus rect { fill: #1b4c46; stroke: #9af4de; stroke-width: 4; }
+.grammar-node.output-target rect { stroke: #e9b65b; stroke-width: 3; }
+.grammar-node.input-source rect { stroke: #b99aef; stroke-width: 3; }
+.grammar-edge { fill: none; stroke: #526977; stroke-width: 1.3; }
+.grammar-edge.root-link { stroke: #38454e; stroke-dasharray: 4 4; }
+.grammar-edge.selected-output { stroke: #e9b65b; stroke-width: 3; stroke-dasharray: none; }
+.grammar-edge.selected-input { stroke: #b99aef; stroke-width: 3; stroke-dasharray: none; }
+@media (max-width: 1100px) { .editors.diagram-mode { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .diagram-layout { grid-template-columns: 1fr; } #node-details { height: 250px; } }

@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nod → compact Req execution lab</title>
+  <title>Nod → readable Rel u+ → Run</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/graph-viewer.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
   <header>
-    <p class="eyebrow">DIRECT REFERENCES · EXECUTION, NOT SOURCE ROUND TRIPS</p>
-    <h1>Nod <span>→</span> Req <span>→</span> Run</h1>
-    <p>Assignments point to bindings. Class-field paths select the current receiver. Sequences preserve effects.</p>
-    <p class="notice">Req executes directly through the shared Nod semantic kernel.
+    <p class="eyebrow">NAMED ROLES · COMBINED ANNOTATIONS · LOCAL REFERENCES</p>
+    <h1>Nod <span>→</span> Rel u+ <span>→</span> Run</h1>
+    <p>Read the operation, then its roles. Primitive return types stay on the method;
+      nested expressions are their results—not separate helper nodes. Keep explicit refs that clarify identity.</p>
+    <p class="notice">Annotated Rel graphs execute directly through the shared Nod semantic kernel.
       No Nod source is generated or parsed in the execution path. This reuses the
       checker/runtime; it is not an independently reimplemented type system.</p>
   </header>
@@ -20,6 +22,7 @@
     <nav aria-label="Demo actions">
       <label>Example <select id="example">
         <option value="class">Class → context (minimal)</option>
+        <option value="returns">Primitive return type (no helper node)</option>
         <option value="sequence">Ordered effects (compact)</option>
         <option value="counter">Mutable counter</option>
         <option value="family">Named data family</option>
@@ -28,47 +31,91 @@
         <option value="packages">Multiple files</option>
       </select></label>
       <button id="load">Load example</button>
-      <button id="compile" class="primary">Compile Nod → Req</button>
-      <button id="check">Check Req</button>
-      <button id="run">Run Req</button>
+      <button id="compile" class="primary">Compile to u+</button>
+      <button id="check">Check u+</button>
+      <button id="run">Run u+</button>
       <button id="compare">Compare with original Nod</button>
-      <button id="download">Download Req</button>
-      <label class="upload">Open Req <input id="upload" type="file" accept=".text,.txt,.req"></label>
-      <a href="/grammar-rules-nod.text" target="_blank" rel="noopener">Rule specification</a>
+      <button id="download">Download u+</button>
+      <label class="upload">Open u+ <input id="upload" type="file" accept=".rel,.text,.txt"></label>
+      <a href="/grammar-meta.txt" target="_blank" rel="noopener">Meta-grammar</a>
+      <a href="/grammar-meta.md" target="_blank" rel="noopener">Detailed grammar guide</a>
+      <a href="/grammar-rules-nod.text" target="_blank" rel="noopener">Nod profile</a>
     </nav>
-    <p id="status" role="status" aria-live="polite">Ready. Compile Nod, or paste Req and run it directly.</p>
+    <p id="status" role="status" aria-live="polite">Ready. Compile Nod, or paste annotated u+ and run it directly.</p>
     <div class="editors">
       <section>
         <h2><span>01</span> Nod source <label class="file-label">File <select id="source-file" aria-label="Nod source file"></select></label></h2>
         <textarea id="source" aria-label="Nod source" spellcheck="false"></textarea>
         <p>All files are translated. Additional filenames are virtual, not filesystem imports.</p>
       </section>
-      <section>
-        <h2><span>02</span> Semantic Req graph</h2>
-        <textarea id="req" aria-label="Semantic Req graph" spellcheck="false" placeholder="global{ Counter{ node value; Req_IsInt(value); } Req_IsClass(Counter); }"></textarea>
-        <p>Executable graph, not reconstruction data. Edit targets or paste Req; checking/running does not use the Nod editor.</p>
+      <section class="rel-panel">
+        <h2><span>02</span> Annotated u+ program</h2>
+        <div class="graph-tabs" role="tablist" aria-label="u+ program view">
+          <button id="code-tab" role="tab" aria-selected="true" aria-controls="code-panel">u+ code</button>
+          <button id="diagram-tab" role="tab" aria-selected="false" aria-controls="diagram-panel" tabindex="-1">Node diagram</button>
+        </div>
+        <div id="code-panel" role="tabpanel" aria-labelledby="code-tab">
+          <textarea id="rel" aria-label="Annotated u+ program" spellcheck="false" placeholder="import Core; global { Counter @Core_Class { node value @Core_Int; } }"></textarea>
+        </div>
+        <div id="diagram-panel" role="tabpanel" aria-labelledby="diagram-tab" hidden>
+          <div class="diagram-toolbar" aria-label="Diagram controls">
+            <button id="draw-diagram">Draw current u+</button>
+            <button id="diagram-fit">Fit</button>
+            <button id="diagram-in" aria-label="Zoom diagram in">Zoom +</button>
+            <button id="diagram-out" aria-label="Zoom diagram out">Zoom -</button>
+            <button id="diagram-neighborhood">Neighborhood</button>
+            <button id="diagram-all">Show all</button>
+            <label>Find <input id="diagram-search" type="search" placeholder="Name, path, Core_ relation or n ID"></label>
+            <button id="diagram-find">Find node</button>
+          </div>
+          <p id="diagram-count">No source graph</p>
+          <p class="diagram-legend"><span class="legend-context">Contexts</span> · <span class="legend-entity">Entities</span> ·
+            <span class="legend-ref">References</span> · <span class="legend-relation">Relations</span>.
+            Arrows point to owners, ref targets and argument targets—not runtime calls.</p>
+          <p id="diagram-status" role="status" aria-live="polite">Compile, check, or draw the current u+ program.</p>
+          <div class="diagram-layout">
+            <svg id="rel-diagram" role="group" aria-label="Expanded u+ node diagram" tabindex="0"></svg>
+            <aside aria-label="Selected graph node">
+              <h3>Selected node</h3>
+              <pre id="node-details">Click a node to inspect its roles and links.</pre>
+            </aside>
+          </div>
+          <p>Scroll to zoom; drag the background to pan. Select a node to highlight its outgoing targets (gold)
+            and incoming sources (purple). Keyboard: +/- zoom, arrow keys pan, 0 fits the graph.</p>
+        </div>
+        <p><code>import Core;</code> selects the vocabulary. <code>@Core_ReturnType("Int")</code>
+          describes a primitive method result without a helper node. Named and compound results keep explicit
+          <code>@Core_Returns</code> roles. Remove unnecessary wrappers and duplicated facts—not identity-bearing refs.</p>
       </section>
       <section>
-        <h2><span>03</span> Req execution output</h2>
+        <h2><span>03</span> Execution output</h2>
         <pre id="output" aria-live="polite">No run yet.</pre>
         <p>Shared semantic kernel. The original source runs only when you explicitly choose comparison.</p>
       </section>
     </div>
+    <details>
+      <summary>What the annotations mean: expanded u+</summary>
+      <textarea id="expanded" aria-label="Expanded u+ graph" readonly spellcheck="false"></textarea>
+    </details>
+    <details>
+      <summary>Explicit u: the same graph with owners and positional arguments</summary>
+      <textarea id="explicit-u" aria-label="Explicit u graph" readonly spellcheck="false"></textarea>
+    </details>
     <section class="results">
       <h2>Variables, objects & execution details</h2>
       <pre id="state">No execution state yet.</pre>
     </section>
     <details>
       <summary>Semantic compilation trace</summary>
-      <pre id="reductions">Convert Nod to inspect the actual reduction trace.</pre>
+      <pre id="reductions">Compile Nod to inspect the semantic reduction trace.</pre>
     </details>
     <details>
       <summary>Applied &lt;= rules and derived facts</summary>
-      <pre id="inferences">Convert either direction to run the rule catalogue.</pre>
+      <pre id="inferences">Check the graph to run the decoration catalogue.</pre>
     </details>
     <details>
       <summary>Decorated graph (base constraints + derived facts)</summary>
-      <textarea id="decorated" aria-label="Decorated Req graph" readonly spellcheck="false"></textarea>
+      <textarea id="decorated" aria-label="Decorated Rel graph" readonly spellcheck="false"></textarea>
     </details>
   </main>
 </body>

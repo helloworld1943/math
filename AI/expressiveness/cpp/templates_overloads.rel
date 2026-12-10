@@ -1,0 +1,42 @@
+import Cpp;
+
+// Representative contracts for identity<T> and overload selection f(int)/f(double).
+// Template instantiation is not textual copying, nor a runtime function call.
+global {
+    node Int @Cpp_Type; Cpp_TypeName("int"|Int);
+    node Double @Cpp_Type; Cpp_TypeName("double"|Double);
+    identity @Cpp_Template {
+        params @Cpp_Template.params [
+            node T @Cpp_TypeParameter;
+        ]
+        body @Cpp_Template.body@Cpp_PassThrough {
+            param @Cpp_PassThrough.param@Cpp_Parameter {
+                ref(global.identity.params.T) type @Cpp_Parameter.type;
+            }
+        }
+    }
+    overloads @Cpp_OverloadSet {
+        int_case @Cpp_Function {
+            ref(global.Int) param @Cpp_Function.param;
+            node result @Cpp_Function.result; Cpp_Int("1"|result);
+        }
+        double_case @Cpp_Function {
+            ref(global.Double) param @Cpp_Function.param;
+            node result @Cpp_Function.result; Cpp_Int("2"|result);
+        }
+    }
+    int_identity @Cpp_Instantiate {
+        ref(global.identity) definition @Cpp_Instantiate.definition;
+        args @Cpp_Instantiate.args [
+            ref(global.Int) T;
+        ]
+    }
+    choose_int @Cpp_SelectOverload {
+        ref(global.overloads) overloads @Cpp_SelectOverload.overloads;
+        ref(global.Int) argType @Cpp_SelectOverload.argType;
+    }
+    choose_double @Cpp_SelectOverload {
+        ref(global.overloads) overloads @Cpp_SelectOverload.overloads;
+        ref(global.Double) argType @Cpp_SelectOverload.argType;
+    }
+}

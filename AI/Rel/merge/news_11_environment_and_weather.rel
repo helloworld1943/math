@@ -1,0 +1,202 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as an environment.
+Relation IsEnvironment(entity);
+// Classifies entity as climate.
+Relation IsClimate(entity);
+// Classifies entity as weather.
+Relation IsWeather(entity);
+// Classifies entity as climate change.
+Relation IsClimateChange(entity);
+// Classifies entity as global warming.
+Relation IsGlobalWarming(entity);
+// Classifies entity as a greenhouse gas.
+Relation IsGreenhouseGas(entity);
+// Classifies entity as an emission.
+Relation IsEmission(entity);
+// Classifies entity as a carbon dioxide.
+Relation IsCarbonDioxide(entity);
+// Classifies entity as a methane.
+Relation IsMethane(entity);
+// Classifies entity as a carbon footprint.
+Relation IsCarbonFootprint(entity);
+// Classifies entity as a carbon budget.
+Relation IsCarbonBudget(entity);
+// Classifies entity as a net zero.
+Relation IsNetZero(entity);
+// Classifies entity as an adaptation.
+Relation IsAdaptation(entity);
+// Classifies entity as a mitigation.
+Relation IsMitigation(entity);
+// Classifies entity as biodiversity.
+Relation IsBiodiversity(entity);
+// Classifies entity as an ecosystem.
+Relation IsEcosystem(entity);
+// Classifies entity as a habitat.
+Relation IsHabitat(entity);
+// Classifies entity as a species.
+Relation IsSpecies(entity);
+// Classifies entity as an endangered species.
+Relation IsEndangeredSpecies(entity);
+// Classifies entity as an invasive species.
+Relation IsInvasiveSpecies(entity);
+// Classifies entity as wildlife.
+Relation IsWildlife(entity);
+// Classifies entity as a rainforest.
+Relation IsRainforest(entity);
+// Classifies entity as a wetland.
+Relation IsWetland(entity);
+// Classifies entity as a grassland.
+Relation IsGrassland(entity);
+// Classifies entity as a glacier.
+Relation IsGlacier(entity);
+// Classifies entity as an ice sheet.
+Relation IsIceSheet(entity);
+// Classifies entity as a sea level.
+Relation IsSeaLevel(entity);
+// Classifies entity as a coral reef.
+Relation IsCoralReef(entity);
+// Classifies entity as deforestation.
+Relation IsDeforestation(entity);
+// Classifies entity as reforestation.
+Relation IsReforestation(entity);
+// Classifies entity as conservation.
+Relation IsConservation(entity);
+// Classifies entity as a protected area.
+Relation IsProtectedArea(entity);
+// Classifies entity as pollution.
+Relation IsPollution(entity);
+// Classifies entity as air pollution.
+Relation IsAirPollution(entity);
+// Classifies entity as water pollution.
+Relation IsWaterPollution(entity);
+// Classifies entity as plastic waste.
+Relation IsPlasticWaste(entity);
+// Classifies entity as waste.
+Relation IsWaste(entity);
+// Classifies entity as recycling.
+Relation IsRecycling(entity);
+// Classifies entity as a landfill.
+Relation IsLandfill(entity);
+// Classifies entity as a drought.
+Relation IsDrought(entity);
+// Classifies entity as a flood.
+Relation IsFlood(entity);
+// Classifies entity as a flash flood.
+Relation IsFlashFlood(entity);
+// Classifies entity as a hurricane.
+Relation IsHurricane(entity);
+// Classifies entity as a cyclone.
+Relation IsCyclone(entity);
+// Classifies entity as a tornado.
+Relation IsTornado(entity);
+// Classifies entity as a typhoon.
+Relation IsTyphoon(entity);
+// Classifies entity as a heatwave.
+Relation IsHeatwave(entity);
+// Classifies entity as a cold wave.
+Relation IsColdWave(entity);
+// Classifies entity as snowfall.
+Relation IsSnowfall(entity);
+// Classifies entity as a blizzard.
+Relation IsBlizzard(entity);
+// Classifies entity as rainfall.
+Relation IsRainfall(entity);
+// Classifies entity as wind speed.
+Relation IsWindSpeed(entity);
+// Classifies entity as a temperature.
+Relation IsTemperature(entity);
+// Classifies entity as humidity.
+Relation IsHumidity(entity);
+// Classifies entity as pressure.
+Relation IsPressure(entity);
+// Classifies entity as a wildfire.
+Relation IsWildfire(entity);
+// Classifies entity as an earthquake.
+Relation IsEarthquake(entity);
+// Classifies entity as a tsunami.
+Relation IsTsunami(entity);
+// Classifies entity as a landslide.
+Relation IsLandslide(entity);
+// Classifies entity as an avalanche.
+Relation IsAvalanche(entity);
+// Classifies entity as a volcanic eruption.
+Relation IsVolcanicEruption(entity);
+// Classifies entity as erosion.
+Relation IsErosion(entity);
+// Classifies entity as a disaster.
+Relation IsDisaster(entity);
+// Classifies entity as an evacuation order.
+Relation IsEvacuationOrder(entity);
+// Classifies entity as a weather warning.
+Relation IsWeatherWarning(entity);
+// In forecast, agency predicts weather in region without asserting occurrence.
+Relation ForecastsWeather(forecast,agency,weather,region);
+// In observation, station records temperature at time.
+Relation RecordsTemperature(observation,station,temperature,time);
+// In observation, station records rainfall quantity over period.
+Relation RecordsRainfall(observation,station,quantity,period);
+// In warning, agency warns of hazard in region.
+Relation IssuesWeatherWarning(warning,agency,hazard,region);
+// In landfall, storm reaches land at place and time.
+Relation MakesLandfall(landfall,storm,place,time);
+// In flooding, water inundates place.
+Relation Floods(flooding,water,place);
+// In fire, wildfire burns quantity of area.
+Relation BurnsArea(fire,wildfire,area,quantity);
+// In damage, hazard damages asset.
+Relation Damages(damage,hazard,asset);
+// In destruction, hazard destroys asset.
+Relation Destroys(destruction,hazard,asset);
+// In disruption, hazard disrupts activity.
+Relation Disrupts(disruption,hazard,activity);
+// In order, authority orders population to evacuate area without implying compliance.
+Relation OrdersEvacuation(order,authority,population,area);
+// In declaration, authority declares disaster in region.
+Relation DeclaresDisaster(declaration,authority,disaster,region);
+// In emission, source emits quantity of pollutant.
+Relation Emits(emission,source,pollutant,quantity);
+// In reduction, actor reduces pollutant emissions by quantity.
+Relation ReducesEmissions(reduction,actor,pollutant,quantity);
+// In target, actor sets a desired value for metric without implying achievement.
+Relation SetsClimateTarget(target,actor,metric,value);
+// In adaptation, actor uses measure to adapt to hazard.
+Relation AdaptsToClimate(adaptation,actor,measure,hazard);
+// In attribution, study attributes an aspect of event to factor within its method.
+Relation AttributesClimateEffect(attribution,study,event,factor);
+// In trend, region warms by quantity over period.
+Relation Warms(trend,region,quantity,period);
+// In trend, region cools by quantity over period.
+Relation Cools(trend,region,quantity,period);
+// In change, cause raises sea level by quantity over period.
+Relation RaisesSeaLevel(change,cause,quantity,period);
+// In melting, cause melts quantity of ice.
+Relation MeltsIce(melting,cause,ice,quantity);
+// In pollution, source contaminates environment with pollutant.
+Relation Pollutes(pollution,source,environment,pollutant);
+// In measurement, agency records region's air-quality value.
+Relation MeasuresAirQuality(measurement,agency,region,value);
+// In conservation, authority protects habitat through measure.
+Relation ProtectsHabitat(conservation,authority,habitat,measure);
+// In restoration, actor restores ecosystem using measure.
+Relation RestoresEcosystem(restoration,actor,ecosystem,measure);
+// In planting, actor plants quantity trees in area.
+Relation PlantsTrees(planting,actor,area,quantity);
+// In deforestation, actor clears quantity of forest.
+Relation ClearsForest(deforestation,actor,forest,quantity);
+// In threat, cause threatens species without implying extinction.
+Relation ThreatensSpecies(threat,cause,species);
+// In listing, authority assigns species conservation status.
+Relation ListsEndangered(listing,authority,species,status);
+// In monitoring, researcher records species population quantity.
+Relation TracksPopulation(monitoring,researcher,species,quantity);
+// In management, operator handles waste using method.
+Relation ManagesWaste(management,operator,waste,method);
+// In recycling, operator recycles quantity of material.
+Relation Recycles(recycling,operator,material,quantity);
+// In cleanup, actor removes pollutant from place.
+Relation CleansPollution(cleanup,actor,place,pollutant);
+// In restriction, authority limits population's water use through measure.
+Relation RestrictsWater(restriction,authority,population,measure);
+// In allocation, authority assigns amount in disaster aid to recipient.
+Relation AllocatesDisasterAid(allocation,authority,recipient,amount);

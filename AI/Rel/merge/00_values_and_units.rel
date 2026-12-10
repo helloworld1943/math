@@ -1,0 +1,48 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Stores only a numeric representation as string payload val; units and descriptions use relations.
+Relation Number(val|quantity);
+// Stores an ISO calendar date or datetime as string payload val; preserve timezone and precision when known.
+Relation DateTime(val|time);
+// Stores a time-of-day, duration or partial temporal expression as string payload val; not arbitrary prose.
+Relation Time(val|time);
+// Stores only an individual person's name as string payload val, not roles or descriptions.
+Relation PersonName(val|person);
+// Stores only an organization's name as string payload val, not its activities or policies.
+Relation OrganizationName(val|organization);
+// Stores only a country's name as string payload val.
+Relation CountryName(val|country);
+// Stores only a city's name as string payload val.
+Relation CityName(val|city);
+// Stores only a place's name as string payload val, not an event or concept label.
+Relation PlaceName(val|place);
+// Classifies unit as percent, not as a percentage-point change.
+Relation IsPercentUnit(unit);
+// Classifies unit as percentage points, not a relative percent change.
+Relation IsPercentagePointUnit(unit);
+// Classifies unit as the United States dollar currency.
+Relation IsUsDollar(unit);
+// Classifies unit as the metric tonne mass unit.
+Relation IsTonne(unit);
+// Classifies unit as the kilogram mass unit.
+Relation IsKilogram(unit);
+// Classifies unit as the meter length unit.
+Relation IsMeterUnit(unit);
+// Classifies unit as the second duration unit.
+Relation IsSecondUnit(unit);
+// Classifies unit as a dimensionless count.
+Relation IsCountUnit(unit);
+// In counting, quantity counts instances of kind; kind is described structurally rather than by a unit string.
+Relation CountsKind(counting,quantity,kind);
+// Marks quantity as a reduction relative to its specified baseline.
+Relation IsReduction(quantity);
+// Marks quantity as an increase relative to its specified baseline.
+Relation IsIncrease(quantity);
+// Classifies day as Wednesday without storing a weekday name as a string.
+Relation IsWednesday(day);
+// Classifies month as December without storing a month name as a string.
+Relation IsDecember(month);
+// In calendar, day has day-of-month number; number may carry a Number value.
+Relation DayOfMonth(calendar,day,number);
+// In calendar, day belongs to month without inventing a year.
+Relation MonthOf(calendar,day,month);

@@ -1,679 +1,452 @@
 GRAPH LANGUAGE META-GRAMMAR
 ==========================
 
-1. PURPOSE, STATUS, AND COMPATIBILITY
+1. PURPOSE AND STATUS
 
-This document specifies a graph-description language for entities, events,
-claims, mathematical structures, and programming-language descriptions.
+This specifies a graph-description language for entities, contexts and
+nonaddressable relationships. Domain vocabularies supply meaning; the graph
+core does not establish truth, execute programs or infer missing participants.
+grammar-meta.md provides a worked guide.
 
-Sections 1-11 define graph structure and source notation. Decoration rules,
-pattern matching, checks, and computation boundaries are specified separately
-in the companion grammar-computation.txt.
+Two notations describe the same canonical graph:
 
-There are two equivalent surface notations:
+  u   : explicit declarations, owners, anchors and named role bindings.
+  u+  : nested declarations, @ annotations and noncreating view blocks.
 
-  u   : explicit owner contexts, written line by line.
-  u+  : nested contexts, with the current owner implicit.
+This specification defines the view and partial-binding model. It is not a
+claim that existing parsers, vocabulary validators or execution tools already
+implement it. Conflicting complete-tuple/direct-child-only behavior is not a
+compatibility alternative. grammar-computation.txt separately describes
+computation; computation implementations must be aligned with this model
+before consuming its partial bindings.
 
-The canonical relation prefix is Rel_, meaning Relation. Req_ is the former
-spelling, not an additional kind of relation or an implicit compatibility
-alias in this version. Examples and signatures below use Rel_.
-
-A relation has a fixed signature with at least ONE node argument. There
-is no language-level upper bound on the number of node arguments. An
-implementation may impose documented resource limits; exceeding one is
-an explicit error, never silent truncation or a different signature.
-
-If a relation has more than one node argument:
-
-  - its first argument MUST be a context;
-  - every later argument MUST be a direct member of that first context;
-  - argument targets are pairwise distinct physical nodes.
-
-Thus unlimited arity does not mean a variadic signature or arbitrary
-nonlocal tuples. Context-first grouping is mandatory, including for
-relations with exactly two arguments.
-
-This is a specification change, not a claim that existing engines implement
-it. The existing Nod and natural-language profiles and their Req_ runtimes
-need explicit migration. In particular, replacing names without adapting
-signatures, ownership, argument grouping and rule matching is not sufficient.
-
-Layer 0 supplies graph nodes and output slots. Relation signatures,
-ownership roles, context sequences, binding annotations and decoration
-semantics are language-layer contracts, not built-in Layer 0 behavior.
-
-
-2. ENTITIES, CONTEXTS, AND OWNERSHIP
-
-There are five source-level forms:
-
-  node x;                    Ordinary entity, with no literal value.
-  c { ... }                  Unordered context, with no literal value.
-  s [ ... ]                  Ordered context, with no literal value.
-  ref(target) r;             Distinct reference entity, with no literal value.
-  Rel_P(x);                  Anonymous relation application.
-
-Both context kinds and references are addressable entities. Relation
-applications are not addressable entities: no link or ref may target one.
-
-Every node except global has exactly one owner context. Both context kinds
-can own ordinary entities, refs, child contexts and relation applications.
-A context owns only its direct members, not every descendant.
-
-global is the unique outer unordered context and has no owner. It exists
-implicitly in u. A complete u+ source has one outer global { ... } block.
-global is reserved and cannot be reused as a local declaration name.
 
-The logical global context may use Layer 0's foundation root 0. In that
-representation, root 0 is the special ownerless context even though its
-foundation-root kind is not the ordinary Context kind.
+2. WORLDS AND DEFINITIONS
 
-Names of ordinary entities, refs and child contexts share one namespace
-within their owner. Redeclaring any local name is an error. Reusing the
-same spelling in a different context is allowed.
+Registered definitions live under AI/Rel/. Each direct child directory is
+one WORLD; all .rel files recursively inside it form one definition unit.
+Filenames and internal subdirectories do not create relation namespaces.
 
-Example:
+World names start with an ASCII letter, contain only letters/digits, and
+contain no underscore. Names are case-sensitive; case-only collisions are
+rejected. Reserved language words cannot name worlds.
 
-  global {
-      node x;
-      p {
-          node x;
-      }
-      q [
-          node first;
-          node second;
-      ]
-  }
+Local relation names and roles use ASCII identifiers. A relation name is
+unique throughout its world, even if duplicate declarations would have the
+same signature. Distinct decoration clauses are not redeclarations.
 
-  owner(global.x)   = global
-  owner(global.p.x) = global.p
-  owner(global.q)   = global
-  owner(global)     = none
+A world file contains Relation declarations, import statements and/or
+<! ... !> domain rules, never executable import-time code or source graphs.
+The loader collects definitions before resolving dependencies and rules.
+File order must not decide visibility or semantic precedence.
 
-Ownership describes containment. It does not by itself establish truth,
-lexical visibility in another language, execution, quantification, or an
-inheritance relationship.
+Unknown worlds, symlink escapes, import cycles and arbitrary filesystem-path
+imports are rejected.
 
 
-3. FIXED SIGNATURES, NAMED ROLES, AND OPTIONAL PAYLOADS
+3. IMPORTS AND QUALIFIED NAMES
 
-Each Rel_ name has exactly one registered signature. Node parameter names
-must be meaningful, nonempty, and pairwise distinct within that signature.
-Their declaration order fixes the positional argument order in u and u+.
+The only import form is:
 
-For example:
+  import Core;
 
-  Rel_IsNum(number)
-  Rel_IsCat(entity)
-  Rel_IsHuman(entity)
-  Rel_IsAnimal(entity)
-  Rel_Collection(elementsList)
-  Rel_AddManyOneByOne(val|elementsList)
-  Rel_Number(val|number)
-  Rel_Family3(val|family,father,mother,child)
-  Rel_Couple(couple,husband,wife)
-  Rel_Parents(val|family,father,mother)
-  Rel_Ownership(ownership,owner,owned)
-  Rel_InputPair(pair,left,right)
-  Rel_SameInputs(pair)
-  Rel_HasPet(petGroup)
-  Rel_HasPetAndHuman(petGroup)
-  Rel_HasOrderedNumHuman(group)
-  Rel_A(entity)
-  Rel_B(entity)
-  Rel_C(entity)
+Imports precede the graph in both notations. They create no physical nodes
+or ordered member positions. Repeated imports are idempotent.
 
-These are illustrative registered signatures for this document, not a
-built-in world ontology or executable arithmetic library.
+Qualified names use World_LocalName. The first underscore separates the
+world from its local name; local names may themselves contain underscores.
+No world is implicitly imported. Source applications and annotations must
+use qualified names from explicitly imported worlds.
 
-The first parameter's NAME is not required to be ctx. For arity >= 2,
-the context restriction follows from its POSITION. A unary parameter may
-bind an ordinary entity, ref, or either context kind, unless its registered
-validator imposes a narrower contract.
+Imports are not transitive or re-exported. A world may use its own local
+names in its definition rules; dependencies use explicitly imported,
+qualified names. Worlds are vocabulary modules, not truth scopes.
 
-The optional signature prefix val| permits ONE optional quoted literal
-payload. Without val|, literal payloads are forbidden.
 
-  Rel_IsNum(number)                 No literal permitted.
-  Rel_Number(val|number)            Literal absent or present.
-  Rel_Family3(val|family,father,mother,child)
-                                   Four node roles; optional literal.
+4. SIGNATURES, ANCHORS AND PARTIAL BINDINGS
 
-val is a signature marker for the payload, not a node role or graph entity.
-It cannot also be a role name. Owner context and payload never count toward
-the node arity. Zero-node signatures are invalid, even with a payload.
+Example declarations inside an illustrative Demo world:
 
-No separate required-payload syntax is introduced in this version. A
-registered validator may require a payload for its domain operation and
-must then reject its absence explicitly.
+  Relation IsPerson(entity);
+  Relation PersonName(val|person);
+  Relation XYZ(context,X,Y,Z);
+  Relation FMCouple(context,FeMale,Male);
+  Relation Family3(context,mother,father,child);
+  Relation WifeAndHusband(context,wife,husband);
+  Relation AgeOrderList(context,older,younger);
 
-Literal payloads are quoted strings. Their interpretation belongs to the
-registered relation validator. For example, Rel_Number may validate a
-specific numeric format; a string is not a valid number merely because it
-is accepted as a quoted payload.
+These are illustrative definitions, not additions to any registered world.
 
-Signature validation rejects:
+Every signature has a fixed positive number of node roles, no global arity
+ceiling, and distinct, nonempty role names. val is reserved for the payload
+marker. Resource limits must be explicit, not silent truncation.
 
-  Rel_Empty()                        No node argument.
-  Rel_Bad(family,father,father)       Repeated role name.
-  Rel_Bad(family,,child)              Empty role name.
-  Rel_Bad(val|val)                   Payload marker used as a node role.
+For a UNARY relation, its one node role is a required target. It may target
+an ordinary entity or context unless a domain contract is more restrictive.
 
-There is no silent correction of role names. In particular, mother and
-monther are different spellings; an undeclared role is an error.
+For a MULTI-ARGUMENT relation:
 
+  - the first role is a required ANCHOR, which must be a context;
+  - later roles form a named PARTIAL MAP to existing entities;
+  - at least one later role must be bound;
+  - every bound participant must be a proper descendant of the anchor;
+  - at least one bound participant must be a DIRECT CHILD of the anchor;
+  - bound role targets must be pairwise distinct.
 
-4. APPLICATION SPELLING IN u AND u+
+The declared role set is fixed; a partial description is not a variable-arity
+signature. Missing roles are UNSPECIFIED, not false, nonexistent, null,
+wildcards or requests to allocate anonymous entities. There is no physical
+placeholder or output slot for an unbound role.
 
-The owner prefix is separate from semantic arguments and separated by |.
-The optional payload, when present, occurs in that prefix.
+A direct child can itself be an ordinary entity or context. Descendant
+selection may reach grandchildren or deeper contexts without creating nodes.
+The anchor itself is not a participant and cannot fill a later role.
 
-u, with a mandatory explicit owner:
+An application with all later roles missing is invalid. Unary classifiers
+do not have this restriction because they have no later roles.
 
-  Rel_Name(owner|arg1,...,argN);
-  Rel_Name(owner,"payload"|arg1,...,argN);
+The locality rule is STRICTER than lowest-common-ancestor selection:
+participants in different nested subcontexts are not sufficient if neither
+is a direct child of the proposed anchor. No automatic anchor relocation
+occurs; an invalid anchor is an error.
 
-u+, with the current owner implicit:
 
-  Rel_Name(arg1,...,argN);
-  Rel_Name("payload"|arg1,...,argN);
+5. ENTITIES, APPLICATIONS AND OWNERS
 
-The first spelling of each notation means payload ABSENT, not an implicit
-empty string. A present "" is different from an absent payload.
+Source declaration forms in u+:
 
-Examples:
+  node x;
+  c { ... }
+  s [ ... ]
 
-  // u
-  Rel_IsNum(global|global.number);
-  Rel_Number(global,"3.3"|global.number);
-  Rel_Family3(global|global.family,global.family.f,global.family.m,global.family.c);
+They create ordinary entities, unordered contexts and ordered contexts
+respectively. There is no reference-node declaration or alias-node kind.
 
-  // u+ inside global
-  Rel_IsNum(number);
-  Rel_Number("3.3"|number);
-  Rel_Family3(family,global.family.f,global.family.m,global.family.c);
+global is the unique ownerless outer unordered context. Every other entity
+has exactly one owner context. Both context kinds own direct members;
+descendants are not all direct members. One owner's node/context names
+share a namespace; duplicate declarations are errors.
 
-The application owner is NOT necessarily the first node argument.
-In the Family3 example:
+An APPLICATION is an anonymous, nonaddressable relationship node. It cannot
+be named or used as an argument. Its anchor is an existing
+context, NOT a new entity created for the application.
 
-  owner of the application = global
-  first semantic argument  = global.family
-  role members             = global.family.f, .m and .c
+A VIEW is source notation only: it creates no entity, context,
+application-wrapper node or ordered position. It contributes bindings to
+canonical applications on an existing context.
 
-The | spelling is interpreted in the selected notation: u always provides
-an owner before |; u+ supplies only a quoted payload before |. Implementations
-must not guess notation independently for each application.
+For a multi-argument application anchored at c, the application owner is
+parent(c). This is fixed, not chosen independently by each view. A view
+must occur in parent(c); it cannot reach out of a nested quotation or belief
+scope to modify an application in another scope.
 
-Declarations in u retain their explicit owner:
+Unary annotation applications belong to the annotated entity's parent.
+Explicit unary applications name their owner, which must differ from their
+target. The owner is assertion placement, not automatically a semantic role.
 
-  node(owner, local_name);
-  ctx(owner, local_name);
-  ctx_seq(owner, local_name);
-  ref(owner, target, local_name);
+To discuss an event or claim, reference a meaningful existing event/content
+entity. Do not invent a referenceable grouping entity merely because a
+relationship has several roles.
 
-Declarations in u+ use the surrounding context:
 
-  node local_name;
-  local_name { ... }
-  local_name [ ... ]
-  ref(target) local_name;
+6. PATH RESOLUTION AND DIRECT SELECTION
 
-Statements end with semicolons. Context blocks need no trailing semicolon.
-Line comments use // and block comments use /* ... */. Block comments do
-not nest. Pseudocode, grammar schemas and invalid examples in explanatory
-text are not source input.
+A declaration exists from its opening, and all selected targets must
+already exist at the source use. There is no forward reference or implicit
+search of ancestor scopes. A later view may select descendants declared
+earlier in the program, including descendants created in its anchor's body.
 
+Outside a view:
 
-5. ARGUMENT GROUPING AND DIRECT-MEMBER VALIDATION
+  bare/path       resolves from the current owner;
+  global.path     resolves absolutely.
 
-Let a relation have node arity N and targets a1,...,aN.
+Inside a view selecting c:
 
-For N = 1:
-  No context-first restriction is imposed by the meta-language.
+  .mother                    means c.mother;
+  mother                     means c.mother;
+  .sub.child                 means c.sub.child;
+  sub.child                  means c.sub.child;
+  global.c.sub.child         is an absolute spelling of the same target.
 
-For N >= 2:
-  a1 must be an unordered or ordered context, and
+Leading-dot paths are view selectors, not declarations. Intermediate path
+components must be contexts. A path identifies the selected node itself.
+Every view row must select an existing proper descendant of its anchor.
 
-      owner(ai) = a1       for every i from 2 through N.
+Selecting the same path again selects the same identity; it allocates
+nothing. There is no proxy node, reference-target slot or dereferencing step.
+Different path spellings do not create distinct role participants, and a
+selector cannot make a node a child of another context.
 
-Later arguments may be ordinary entities, refs or child contexts. A child
-context itself is a direct member; its internal entities are not.
+External nodes outside the anchor's descendants cannot be participants under
+this locality policy. An absolute path does not bypass that restriction.
+Choose meaningful containment satisfying the anchor rules; if none exists,
+that relationship cannot be expressed with this anchor. Do not duplicate an
+entity or invent a proxy to evade locality. Cross-context participation
+requires a separate language-design decision, not an implicit fallback.
 
-Each position binds exactly one target. No two positions bind the same
-physical node. Different roles may ultimately denote the same referent
-through distinct local refs; physical distinctness is checked BEFORE
-dereferencing.
 
-Consequences:
+7. ANNOTATIONS ON DECLARATIONS
 
-  - An external entity cannot fill a later argument directly.
-  - A descendant of a nested child cannot fill an outer argument directly.
-  - A local ref may fill that role while referring to the external/nested
-    entity, provided its target already exists.
-  - First-argument context membership is not flattened transitively.
-  - Arity counts the grouping context too: Family3 has FOUR node arguments.
+Unary annotations apply directly:
 
-For example:
+  node person @Demo_IsPerson @Demo_PersonName("Alice");
 
-  global {
-      node alice;
-      node book;
-      ownership {
-          ref(global.alice) owner;
-          ref(global.book) owned;
-      }
-      Rel_Ownership(ownership,global.ownership.owner,global.ownership.owned);
-  }
+A multi-argument annotation is permitted only on a context declaration:
 
-Rel_Ownership(alice,book) is not an alternate form: under a two-node
-signature its first target would have to be a context and the second its
-direct member. The explicit ownership context above preserves the ordinary
-entities and satisfies the intended three-role signature.
-
-Every explicit positional application is validated by these same rules;
-annotations do not grant an exception.
-
-
-6. PHYSICAL OUTPUT LINKS AND IDENTITY
-
-Every non-global node reserves output slot 0 for its owner.
-
-  Source kind          Slot 0        Remaining slots
-  Ordinary entity      Owner         None
-  Child context        Owner         None
-  Reference            Owner         Slot 1: referenced target
-  N-argument Rel       Owner         Slots 1..N: a1..aN in signature order
-
-global has no output slots. Literal payloads are immutable application
-payloads, not additional node arguments or output links.
-
-All targets of one source must be physically distinct:
-
-  relation owned by o:  o, a1, ..., aN are pairwise distinct
-  reference owned by o: o != referenced_target
-
-No merging of slots is permitted to bypass these restrictions.
-
-For a multi-argument relation, its application therefore cannot be owned
-by its own first-argument context. The grouping context and the application
-owner are different nodes:
-
-  global {
-      family {
-          node father;
-          node mother;
+  family @Demo_Family3 {
+      node mother @Demo_Family3.mother;
+      node father @Demo_Family3.father;
+      children {
           node child;
-          // Invalid owner/argument overlap if written here:
-          // Rel_Family3(global.family,father,mother,child);
-      }
-      Rel_Family3(family,global.family.father,global.family.mother,global.family.child);
-  }
-
-Every output target must exist earlier than its source in Layer 0 graph
-order. Physical cycles and forward output links are forbidden.
-References may target ordinary entities, either context kind or other refs.
-Nothing may target a relation application.
-
-Ownership direction is member -> owner, not owner -> member. Membership is
-found through incoming links using owner slot 0. Incoming argument or ref
-links do not themselves establish containment.
-
-Two relation applications are identical exactly when they have the same:
-
-  (owner, Rel name, ordered node arguments, payload presence and contents)
-
-An identical application is reused. Changing a role target, owner, payload
-or argument order changes the application. Conflicting applications are
-not reconciled automatically; validators enforce any uniqueness contract.
-
-
-7. SOURCE ORDER, NAMES, AND REFERENCES
-
-Source is processed in order. A declaration's owner and explicit link
-targets must already exist. A context exists when its opening declaration
-is processed, before its body.
-
-A bare name resolves only in the current owner context. There is no
-implicit search of parents, children or sibling contexts. A nonlocal
-reference uses a complete path beginning with global. Every intermediate
-path component must be a context, not an implicitly dereferenced ref.
-
-  global {
-      node x;
-      p {
-          node y;
-          Rel_IsNum(y);
-          Rel_IsNum(global.x);   // Explicit nonlocal unary argument.
-          q {
-              node z;
-          }
-          Rel_IsNum(global.p.q.z);
       }
   }
 
-Explicit nonlocal source facts are allowed if their signature and grouping
-contract permit them. This is separate from decoration's locality rules.
+The header binds Family3's first role to family. Its body can bind later
+roles on DIRECT members through @Demo_Family3.role.
 
-A reference creates a distinct entity, not an alias declaration:
+Direct declaration annotations do not search across nesting. A nested
+context has independent headers and role maps, even for the same relation.
+A role annotation on a grandchild cannot silently complete an outer header;
+use an explicit view of the outer context to select that descendant.
 
-  global {
-      node x;
-      inputs {
-          ref(global.x) first;
-          ref(global.x) second;
-      }
+The example's Family3 is valid with mother/father bound and child unspecified.
+All declared roles need not be supplied. A multi-argument annotation on an
+ordinary node is invalid, regardless of partial binding support.
+
+Repeated headers for the same context/relation contribute to one canonical
+map. Header emptiness is checked after contributions are collected; a header
+may therefore be completed by a later view, but a final empty map is invalid.
+
+A member may fill roles of different relations. Different roles in one
+application must not select the same physical node.
+
+Role annotations carry no payload. @Demo_Family3.mother("Alice") is invalid.
+
+
+8. NONCREATING VIEWS
+
+Canonical view syntax:
+
+  view global.family @Demo_WifeAndHusband @Demo_Family3 {
+      .mother @Demo_WifeAndHusband.wife @Demo_Family3.mother;
+      .father @Demo_WifeAndHusband.husband @Demo_Family3.father;
+      .children.child @Demo_Family3.child;
   }
 
-first and second may denote two occurrences of the same input. A relation
-about a ref does not automatically apply to its final target or vice versa.
-Reference traversal must be explicit in a registered check/computation.
+A view selects an existing context and declares the qualified relations
+whose bindings it contributes. It must appear in that context's parent.
+The selected context supplies the first role of each multi-argument header.
 
+Allowed contents are SELECTOR ROWS only:
 
-8. RELATION AND ROLE ANNOTATIONS IN u+
+  selector @World_Relation.role ... ;
 
-Annotations are compact source bindings, not additional entity kinds or
-extra semantic relation applications. They expand to ordinary declarations
-plus the completed positional application.
+Each row has at least one role annotation. A row can bind roles of multiple
+headers. Every role annotation must name a header of THIS view. Unknown
+headers, unknown roles and explicitly rebinding the first role are errors.
 
-An ordinary entity, ref, or either context kind may carry multiple
-consecutive annotation groups:
+No node declaration, context/sequence declaration,
+nested view, free application or unary classification is permitted in a
+view body. No assignment, execution or inference occurs there. A header may
+be unary, applying its classifier to the selected context; unary headers
+have no selector roles and need no witness row.
 
-  node a (Rel_A)(Rel_B);
-  ref(global.target) r (Rel_A)(Rel_B);
-  group (Rel_Family3)(Rel_Couple) { ... }
+For EACH multi-argument header in EACH view:
 
-These are schematic declaration forms: every relation must be registered,
-ref targets must already exist, and all required roles must be bound.
-Each group is interpreted independently. Combining annotations shares the
-annotated entity/context; it does not merge relation identities, signatures,
-role sets or application owners.
+  - the view must contribute at least one later-role binding;
+  - its contribution must include a direct-child binding of the anchor;
+  - all its other selected participants must be proper descendants.
 
-Annotation order has no semantic meaning. Repeating an identical unary
-annotation produces the same application and is bypassed. Repeating the
-same relation header on one context does not create another binding
-instance: there is at most one role-binding map per (context, relation name).
-Duplicate role bindings are still errors, as defined below.
+An existing direct-child binding from another header/view does not excuse a
+view fragment containing only grandchildren. A row bound only to a different
+header does not supply this header's direct-child witness.
 
-Unary annotation:
+For example:
 
-  node n (Rel_IsNum);
-
-means:
-
-  node n;
-  Rel_IsNum(n);
-
-Multiple unary annotations:
-
-  global {
-      node a (Rel_A)(Rel_B);
+  view global.family @Demo_Family3 {
+      .children.child @Demo_Family3.mother;
+      .children.other @Demo_Family3.child;
   }
 
-expand to:
+is invalid on family even if family already has mother/father bindings.
+Both selected participants belong deeper inside children. Choose
+global.family.children explicitly instead, with roles appropriate to that
+context. No implicit retargeting is performed.
 
-  global {
-      node a;
-      Rel_A(a);
-      Rel_B(a);
-  }
-
-Both applications are owned by global and target the same existing entity.
-Explicit applications remain available: adding Rel_C(a) later does not
-require rewriting the declaration or its annotations.
-
-A ref may carry a unary annotation in the same way. A context may carry a
-unary annotation:
-
-  numbers (Rel_AddManyOneByOne) [
-      node first (Rel_IsNum);
-      node second (Rel_IsNum);
-  ]
-
-Its completed unary application is owned by the PARENT of numbers, not by
-numbers. The application is emitted after the annotated context closes.
-Its signature may require a context through a registered CheckCtx rule.
-
-Multi-argument annotation:
-
-  family (Rel_Family3) {
-      node dad (Rel_Family3.father);
-      node mum (Rel_Family3.mother);
-      node kid (Rel_Family3.child);
-  }
-
-means:
-
-  family {
-      node dad;
-      node mum;
-      node kid;
-  }
-  Rel_Family3(family,global.family.dad,global.family.mum,global.family.kid);
-
-Here the annotated family context automatically binds the first role,
-whose signature name is family. Member annotations bind later roles by
-name, independently of declaration order.
-
-Rules for role binding:
-
-  1. The relation name must have a registered fixed signature.
-  2. A multi-argument relation header must annotate a context, not an ordinary
-     entity or ref. It automatically binds the first role.
-  3. Every remaining role binds exactly once to a unique direct member of
-     that particular annotated context, independently for each relation.
-     Uniqueness is scoped to (annotated context, relation name, role name).
-     One member may fill roles in different relations, but cannot fill
-     two argument positions of the same application.
-  4. A binding annotation belongs to the directly owning annotated context.
-     It never searches an ancestor for a matching relation name.
-     Its relation name must appear among that owner's relation headers.
-  5. A nested context with the same relation header creates an independent
-     binding environment. Its role bindings do not fill outer roles.
-  6. A nested context without the matching relation header does not accept
-     that role annotation on its internal members.
-  7. Missing, duplicate, unknown and misplaced role bindings are errors.
-     The first role cannot also be rebound on a member.
-  8. An unannotated extra member is allowed. Annotated roles are not a claim
-     that the context contains only those members. A member participating
-     in one relation need not participate in every other annotated relation.
-  9. A ref that binds a role is itself the local argument target. Its external
-     referent does not become a direct member of the grouping context.
-
-Role annotations and complete unary annotations may be combined on the
-same member:
-
-  node dad (Rel_Family3.father)(Rel_Couple.husband)(Rel_IsHuman);
-
-The first two groups fill independently named roles in their directly
-owning context's Family3 and Couple bindings. The third adds a unary
-Rel_IsHuman application owned by that context and targeting dad.
-No optional role, repeated role, variadic signature or overloaded role set
-is implied by allowing repeated annotation groups.
-
-Sharing one context among multi-argument relations:
-
-  global {
-      g (Rel_Family3)(Rel_Couple) {
-          node a (Rel_Family3.father)(Rel_Couple.husband);
-          node b (Rel_Family3.mother)(Rel_Couple.wife);
-          node c (Rel_Family3.child);
-      }
-  }
-
-expands to u+:
-
-  global {
-      g {
-          node a;
-          node b;
-          node c;
-      }
-      Rel_Family3(g,global.g.a,global.g.b,global.g.c);
-      Rel_Couple(g,global.g.a,global.g.b);
-  }
-
-The equivalent u is:
-
-  ctx(global, g);
-  node(global.g, a);
-  node(global.g, b);
-  node(global.g, c);
-  Rel_Family3(global|global.g,global.g.a,global.g.b,global.g.c);
-  Rel_Couple(global|global.g,global.g.a,global.g.b);
-
-Each header binds its own first role to g. Family3's father and Couple's
-husband may both bind a; this does not violate physical distinctness because
-the targets are checked within EACH application, not across applications.
-The child c is an allowed extra member with respect to Couple.
-Both applications are owned by global and emitted after g closes, once all
-their targets exist. Unary annotations on members are emitted in their own
-declaration's owner; there is no single combined application or owner.
-
-The original two-member version without c is invalid for this registered
-Family3 signature: a complete Couple binding does not supply the missing
-Family3.child role. Likewise, binding Family3.father on two members is an
-error even if the Couple roles are valid. Repeating the same role annotation
-on the same member is also a duplicate binding, not another application.
-
-This notation explicitly states both relationships. It does not derive
-"father implies husband", "mother implies wife", or a Couple relation
-merely from a Family3 relation. Such implications need separately justified
-registered rules.
-
-These shorthand headers have no payload. If a payload is needed, use the
-explicit application after ordinary declarations instead. The signature's
-val| still permits payload absence for the annotated application. Do not
-silently convert a missing payload into "".
-
-Do not combine a payload-free annotated application with a payload-bearing
-explicit application expecting replacement: they are different applications.
-Use unannotated declarations and one explicit application for that case.
+Both { ... } and [ ... ] are accepted as view delimiters and have identical
+binding semantics. Neither creates ordering or changes the anchor's kind.
+Only context DECLARATION brackets establish an ordered context.
 
 
-9. NESTED FAMILY EXAMPLE: VALID AND INVALID BINDINGS
+9. CANONICAL MERGING AND CONTRADICTIONS
 
-Registered signatures:
+There is exactly ONE multi-argument application per:
 
-  Rel_Family3(val|family,father,mother,child)
-  Rel_IsCat(entity)
-  Rel_IsHuman(entity)
+  (anchor context identity, qualified relation identity)
 
-Valid u+ input:
+Its owner is the anchor's parent. Header annotations, views and explicit
+applications all contribute to this same record; none bypass uniqueness.
 
-  global {
-      a (Rel_Family3) {
-          node a (Rel_Family3.father);
-          node b (Rel_Family3.mother);
-          x (Rel_Family3) {
-              node c (Rel_Family3.father);
-              node g (Rel_Family3.mother);
-              node d (Rel_Family3.child);
-              node p;
-              Rel_IsCat(p);
-              Rel_IsHuman(d);
-          }
-          ref(global.a.x.c) c (Rel_Family3.child);
-      }
-  }
+Merge named role bindings by compatible UNION:
 
-The inner c fills the inner father role. The outer c is a distinct local
-ref which fills the outer child role. It points to an already declared
-inner entity. The inner child's role does not fill the outer child's role.
+  unbound role + role=A     -> role=A
+  role=A + role=A           -> role=A, idempotent
+  role=A + role=B, A != B   -> ERROR
 
-Expanded u:
+Complementary partial maps merge. Do not retain both a partial and complete
+copy, choose the last occurrence, or choose the map with the most roles.
+More complete descriptions extend the existing record; contradictions fail.
 
-  ctx(global, a);
-  node(global.a, a);
-  node(global.a, b);
-  ctx(global.a, x);
-  node(global.a.x, c);
-  node(global.a.x, g);
-  node(global.a.x, d);
-  node(global.a.x, p);
-  Rel_IsCat(global.a.x|global.a.x.p);
-  Rel_IsHuman(global.a.x|global.a.x.d);
-  Rel_Family3(global.a|global.a.x,global.a.x.c,global.a.x.g,global.a.x.d);
-  ref(global.a, global.a.x.c, c);
-  Rel_Family3(global|global.a,global.a.a,global.a.b,global.a.c);
+After merging, different bound roles must still target distinct physical
+nodes. Conflicts may occur across separate contributions and must be checked
+globally for this canonical record. A self-relationship requiring the same
+identity in different roles is not expressible under the current
+distinctness policy; there is no reference-node workaround.
 
-Both applications are emitted after all their argument entities exist.
-The inner application is owned by global.a, and the outer one by global.
+The assertion owner is determined by the anchor. Views cannot move a fact
+between assertion scopes. To express another perspective or occurrence,
+introduce meaningful separate content/occurrence structure, rather than a
+second conflicting application on the same anchor.
 
-Invalid input:
+Each application permits at most one optional payload when declared val|.
+For a multi-argument canonical record, an omitted payload contributes no
+payload information. Equal supplied payloads merge; different supplied
+payloads conflict. Once supplied, a payload is not erased by an omission.
+An explicit empty string is supplied data, not an omission.
 
-  global {
-      a (Rel_Family3) {
-          node a (Rel_Family3.father);
-          node b (Rel_Family3.mother);
-          x {
-              node d (Rel_Family3.child); // Wrong directly owning context.
-          }
-      } // Outer child is also missing.
-  }
+Unary applications retain identity:
 
-This must report an invalid binding, not silently find the outer a header
-or descend into x to complete the application.
+  (owner, qualified relation, target, payload presence/value)
+
+Identical unary applications deduplicate. Distinct permitted unary values
+remain distinct unless the domain contract prohibits them.
+
+Merging is a SOURCE NORMALIZATION, not a series of runtime mutations.
+Collect contributions, validate them, then emit the final graph. Any conflict
+rejects the source; do not publish a successfully normalized partial result.
 
 
-10. UNARY COLLECTION EXAMPLE AND EXACT EXPANSION
+10. EXPLICIT u AND u+ APPLICATIONS
 
-Registered signatures:
+Declarations in u:
 
-  Rel_AddManyOneByOne(val|elementsList)
-  Rel_IsNum(number)
+  node(owner,local_name);
+  ctx(owner,local_name);
+  ctx_seq(owner,local_name);
 
-Valid u+:
+Unary applications:
 
-  global {
-      a (Rel_AddManyOneByOne) [
-          node a (Rel_IsNum);
-          node b (Rel_IsNum);
-          node c (Rel_IsNum);
-      ]
-  }
+  u:   Demo_IsPerson(owner|target);
+       Demo_PersonName(owner,"Alice"|target);
+  u+:  Demo_IsPerson(target);
+       Demo_PersonName("Alice"|target);
 
-Expanded u:
+Multi-argument applications use a positional anchor and NAMED later roles:
 
-  ctx_seq(global, a);
-  node(global.a, a);
-  Rel_IsNum(global.a|global.a.a);
-  node(global.a, b);
-  Rel_IsNum(global.a|global.a.b);
-  node(global.a, c);
-  Rel_IsNum(global.a|global.a.c);
-  Rel_AddManyOneByOne(global|global.a);
+  u:   Demo_Family3(global|global.family,
+                   mother=global.family.mother,
+                   father=global.family.father);
 
-The three IsNum applications are part of the expansion; annotations do not
-disappear without producing their corresponding relations.
+  u+:  Demo_Family3(family,
+                  mother=global.family.mother,
+                  father=global.family.father);
 
-This describes a numeric input collection and an intended operation.
-It does NOT perform addition under the meta-grammar. An executor must
-separately define input traversal, dereferencing, numeric rules, results,
-failure handling and resource bounds.
+An optional permitted payload follows the owner in u or precedes | in u+:
 
+  u:   Demo_WithPayload(global,"value"|global.family,
+                       participant=global.family.mother);
+  u+:  Demo_WithPayload("value"|family,
+                       participant=global.family.mother);
 
-11. UNORDERED AND ORDERED CONTEXTS
+WithPayload is schematic and requires a matching imported declaration.
+Names of later roles are mandatory; positional later arguments are not an
+alternative spelling. Omitted roles have no argument or placeholder.
+Explicit applications obey the same descendant, direct-child witness,
+distinctness, owner and canonical-merging rules as annotations and views.
 
-ctx(owner,c), or c { ... }, is unordered.
-ctx_seq(owner,s), or s [ ... ], is ordered.
-The kinds are distinct and immutable.
-
-An ordered context's member sequence consists only of its direct:
-
-  - ordinary entities;
-  - refs;
-  - child contexts of either kind.
-
-Their order is their declaration order. A child context is one position;
-its contents are not flattened into its parent. Relation applications
-occupy NO member positions. Emitting an annotation application or adding
-decoration therefore does not change or renumber the member sequence.
-
-Layer 0 order covers all graph nodes and enforces backward physical links.
-Context member sequence describes language-level order of selected members.
-Neither establishes event time or execution order without a domain contract.
+Role order in source is irrelevant. Canonical serialization follows
+signature order, including only bound roles and retaining each role name.
+Notation is chosen for the whole input, not guessed per application.
 
 
-For decoration patterns, matching, checks, and computation boundaries,
-continue with grammar-computation.txt.
+11. PHYSICAL LOWERING
+
+Canonicalization precedes physical allocation of application nodes. Allocate
+all declared entities/contexts in valid dependency order, then finalized
+applications. All physical outputs point to existing earlier physical nodes.
+Views and intermediate partial contributions allocate no physical nodes.
+
+Output slots:
+
+  Source kind         Slot 0        Remaining slots
+  Ordinary entity     Owner         None
+  Child context       Owner         None
+  Unary application   Owner         Slot 1: unary target
+  Multi application   Anchor owner  Slot 1: anchor; then bound participants
+
+Bound participants are emitted in signature order, skipping unbound roles.
+Each emitted argument slot retains its DECLARED ROLE identity. Slot number
+alone is insufficient to identify a role in a partial map; role metadata
+must be preserved in storage, serialization, matching and diagrams.
+
+For Family3(context,mother,father,child), if only father is bound:
+
+  slot 0 = parent(anchor)
+  slot 1 = anchor             role: context
+  slot 2 = anchor.father      role: father
+
+The last slot is NOT mother merely because it is the first emitted participant.
+No hidden node or null output is allocated for mother/child.
+
+global has no owner or outputs. Anchors for multi-argument applications must
+be non-root contexts, because their application requires an anchor parent.
+Within one application its owner,
+anchor and bound participants must all be physically distinct.
+
+Relation-application nodes remain nonaddressable. Context anchoring does not
+make the relation node itself referenceable. Physical acyclicity is distinct
+from represented domain cycles; explicit identities and later applications
+can describe cycles without cyclic physical links.
+
+
+12. ORDER, PAYLOADS, DOMAINS AND VALIDATION
+
+An ordered context's direct declarations occupy positions in declaration
+order. Nested contexts occupy one position; their children do not flatten.
+Applications, annotations and views occupy no member positions. Reopening
+a context through a view does not append or reorder its members.
+
+AgeOrderList and similar relations interpret selected participants using
+their NAMED roles. View row order never supplies an implicit argument list
+or ordering relation. A domain can additionally inspect explicit ordered
+context membership under a documented contract.
+
+Payload strings use JSON escapes and valid Unicode scalar values. val|
+permits at most one optional literal, not a node argument, output slot or
+role. Domain validators may restrict formats or require payload presence.
+No payload on a relation without val| is accepted.
+
+Partial descriptions do not establish complete tuples. Matching a required
+role requires that role to be explicitly bound. A rule requiring all roles
+must not fire from an incomplete map. Missing roles are not negation,
+existential witnesses or wildcard matches. Domain validators may require
+completeness for execution/proof checking and must report missing roles.
+
+Views do not bypass quotation, belief, negation, identity, temporal or
+execution contracts. No implicit proxy identity, scope leakage, arithmetic
+or executable effect is defined by this grammar.
+
+Validation order:
+
+  1. Load and validate worlds, signatures and explicit imports.
+  2. Resolve declarations and paths, preserving ownership/member order.
+  3. Resolve headers, selector rows and explicit named-role contributions.
+  4. Validate each view/explicit contribution's locality and direct witness.
+  5. Merge canonical records; reject role, payload and distinctness conflicts.
+  6. Reject final empty multi-argument maps; retain unspecified roles as absent.
+  7. Run applicable domain contracts, including required-completeness checks.
+  8. Lower final applications with exact bound-role metadata.
+
+Any invalid source is an explicit error. There is no silent participant
+invention, anchor correction, discarded conflict or compatibility fallback.

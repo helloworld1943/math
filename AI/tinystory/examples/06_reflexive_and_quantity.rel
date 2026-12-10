@@ -1,0 +1,28 @@
+// Original example: A child hugs themself and has two cookies.
+// Distinct local refs preserve repeated participation without duplicate physical argument targets.
+import merge;
+
+global {
+    node child @merge_IsChild;
+    node cookies @merge_IsGroup;
+    node two @merge_IsQuantity @merge_Number("2");
+    node cookieKind @merge_IsCookie;
+
+    countedKind @merge_CountsKind {
+        ref(global.two) quantity @merge_CountsKind.quantity;
+        ref(global.cookieKind) kind @merge_CountsKind.kind;
+    }
+
+    hug @merge_Hugs {
+        ref(global.child) hugger @merge_Hugs.hugger;
+        ref(global.child) hugged @merge_Hugs.hugged;
+    }
+    ownership @merge_Owns {
+        ref(global.child) owner @merge_Owns.owner;
+        ref(global.cookies) owned @merge_Owns.owned;
+    }
+    quantity @merge_HasQuantity {
+        ref(global.cookies) collection @merge_HasQuantity.subject;
+        ref(global.two) amount @merge_HasQuantity.quantity;
+    }
+}

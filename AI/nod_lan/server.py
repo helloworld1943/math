@@ -1,4 +1,4 @@
-"""Loopback-only execution-first Nod / Req demo."""
+"""Loopback-only Nod -> annotated Rel u+ -> execution demo."""
 
 from __future__ import annotations
 
@@ -12,9 +12,10 @@ from urllib.parse import urlsplit
 from nod.language import LanguageError, run_source
 from nod.server import Handler as NodHandler
 
-from .converter import MAX_REQ, compile_req, inspect_req
-from .kernel import execute_req
+from .converter import compile_rel, inspect_rel
+from .kernel import execute_rel
 from .reductions import normalized_input
+from .semantic_graph import MAX_TEXT, parse_rel
 
 
 ROOT = Path(__file__).parent
@@ -24,13 +25,17 @@ ASSETS = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/graph-viewer.js": ("../../bridges_layers/grammar_graph.js", "text/javascript; charset=utf-8"),
     "/grammar-rules-nod.text": ("grammar-rules-nod.text", "text/plain; charset=utf-8"),
+    "/grammar-meta.txt": ("../grammar-meta.txt", "text/plain; charset=utf-8"),
+    "/grammar-meta.md": ("../grammar-meta.md", "text/plain; charset=utf-8"),
+    "/grammar-computation.txt": ("../grammar-computation.txt", "text/plain; charset=utf-8"),
 }
-ENDPOINTS = {"/api/compile", "/api/check", "/api/execute", "/api/compare"}
+ENDPOINTS = {"/api/compile", "/api/graph", "/api/check", "/api/execute", "/api/compare"}
 
 
 class Handler(NodHandler):
-    server_version = "NodReqDemo/1"
+    server_version = "NodRelDemo/2"
 
     def do_GET(self) -> None:
         if not self.allowed():
@@ -60,7 +65,7 @@ class Handler(NodHandler):
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = -1
-        if not 0 < length <= MAX_REQ * 2:
+        if not 0 < length <= MAX_TEXT * 2:
             self.close_connection = True
             self.json_reply(413, {"ok": False, "error": {"message": "Invalid or oversized request body"}})
             return
@@ -71,25 +76,30 @@ class Handler(NodHandler):
             if self.path == "/api/compile":
                 if set(payload) - {"source", "sources"} or "source" not in payload:
                     raise LanguageError("input", "Provide source and optional filename-keyed sources")
-                result = compile_req(payload["source"], payload.get("sources"))
+                result = compile_rel(payload["source"], payload.get("sources"))
             elif self.path == "/api/compare":
-                if set(payload) - {"source", "sources", "req"} or not {"source", "req"} <= set(payload):
-                    raise LanguageError("input", "Provide source, req and optional filename-keyed sources")
-                actual = execute_req(payload["req"])
+                if set(payload) - {"source", "sources", "rel"} or not {"source", "rel"} <= set(payload):
+                    raise LanguageError("input", "Provide source, rel and optional filename-keyed sources")
+                actual = execute_rel(payload["rel"])
                 expected = run_source(normalized_input(payload["source"]), payload.get("sources"))
                 comparisons = {key: actual[key] == expected[key] for key in ("output", "variables", "objects")}
                 result = {"matches": all(comparisons.values()), "comparisons": comparisons,
-                          "req": actual, "nodOutput": expected["output"]}
+                          "relExecution": actual, "nodOutput": expected["output"]}
             else:
-                if set(payload) != {"req"}:
-                    raise LanguageError("input", "Provide only req text")
-                result = inspect_req(payload["req"]) if self.path == "/api/check" else execute_req(payload["req"])
+                if set(payload) != {"rel"}:
+                    raise LanguageError("input", "Provide only annotated rel text")
+                if self.path == "/api/graph":
+                    graph = parse_rel(payload["rel"])
+                    result = {"diagram": graph.diagram(),
+                              "validation": "Graph composition only; type/proof checking and execution have not run."}
+                else:
+                    result = inspect_rel(payload["rel"]) if self.path == "/api/check" else execute_rel(payload["rel"])
         except (json.JSONDecodeError, UnicodeDecodeError) as error:
             self.json_reply(400, {"ok": False, "error": {"stage": "input", "message": f"Invalid UTF-8 JSON: {error}"}})
         except LanguageError as error:
             self.json_reply(400, {"ok": False, "error": error.as_dict()})
         except Exception:
-            LOG.exception("Unexpected Nod/Req request failure")
+            LOG.exception("Unexpected Nod/Rel request failure")
             self.json_reply(500, {"ok": False, "error": {"message": "Internal error; see server log"}})
         else:
             self.json_reply(200, {"ok": True, **result})
@@ -101,11 +111,11 @@ def main() -> None:
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
-        print(f"Nod / Req demo: http://127.0.0.1:{server.server_address[1]}", flush=True)
+        print(f"Nod / Rel u+ demo: http://127.0.0.1:{server.server_address[1]}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
-            print("\nStopped Nod / Req demo.", flush=True)
+            print("\nStopped Nod / Rel demo.", flush=True)
 
 
 if __name__ == "__main__":

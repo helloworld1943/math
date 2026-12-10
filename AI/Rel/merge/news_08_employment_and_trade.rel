@@ -1,0 +1,176 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as a job.
+Relation IsJob(entity);
+// Classifies entity as a person's occupation or line of work, not military control of territory.
+Relation IsOccupation(entity);
+// Classifies entity as a profession.
+Relation IsProfession(entity);
+// Classifies entity as a vacancy.
+Relation IsVacancy(entity);
+// Classifies entity as a workforce.
+Relation IsWorkforce(entity);
+// Classifies entity as a labor force.
+Relation IsLaborForce(entity);
+// Classifies entity as a wage.
+Relation IsWage(entity);
+// Classifies entity as a salary.
+Relation IsSalary(entity);
+// Classifies entity as a minimum wage.
+Relation IsMinimumWage(entity);
+// Classifies entity as a working hour.
+Relation IsWorkingHour(entity);
+// Classifies entity as work beyond normal working hours, not extra time in sport.
+Relation IsOvertime(entity);
+// Classifies entity as a benefit.
+Relation IsBenefit(entity);
+// Classifies entity as a pension.
+Relation IsPension(entity);
+// Classifies entity as a leave.
+Relation IsLeave(entity);
+// Classifies entity as a sick leave.
+Relation IsSickLeave(entity);
+// Classifies entity as a parental leave.
+Relation IsParentalLeave(entity);
+// Classifies entity as a workplace.
+Relation IsWorkplace(entity);
+// Classifies entity as a remote work.
+Relation IsRemoteWork(entity);
+// Classifies entity as a gig work.
+Relation IsGigWork(entity);
+// Classifies entity as an apprenticeship.
+Relation IsApprenticeship(entity);
+// Classifies entity as an internship.
+Relation IsInternship(entity);
+// Classifies entity as a training.
+Relation IsTraining(entity);
+// Classifies entity as a labor contract.
+Relation IsLaborContract(entity);
+// Classifies entity as a collective agreement.
+Relation IsCollectiveAgreement(entity);
+// Classifies entity as a strike.
+Relation IsStrike(entity);
+// Classifies entity as a lockout.
+Relation IsLockout(entity);
+// Classifies entity as a layoff.
+Relation IsLayoff(entity);
+// Classifies entity as redundancy.
+Relation IsRedundancy(entity);
+// Classifies entity as recruitment.
+Relation IsRecruitment(entity);
+// Classifies entity as a promotion.
+Relation IsPromotion(entity);
+// Classifies entity as a labor dispute.
+Relation IsLaborDispute(entity);
+// Classifies entity as a workplace accident.
+Relation IsWorkplaceAccident(entity);
+// Classifies entity as an occupational hazard.
+Relation IsOccupationalHazard(entity);
+// Classifies entity as a trade.
+Relation IsTrade(entity);
+// Classifies entity as an export.
+Relation IsExport(entity);
+// Classifies entity as an import.
+Relation IsImport(entity);
+// Classifies entity as a customs.
+Relation IsCustoms(entity);
+// Classifies entity as a customs duty on traded goods, not a personal obligation.
+Relation IsCustomsDuty(entity);
+// Classifies entity as a quota.
+Relation IsQuota(entity);
+// Classifies entity as an embargo.
+Relation IsEmbargo(entity);
+// Classifies entity as a free trade agreement.
+Relation IsFreeTradeAgreement(entity);
+// Classifies entity as a trade route.
+Relation IsTradeRoute(entity);
+// Classifies entity as a cargo.
+Relation IsCargo(entity);
+// Classifies entity as a freight.
+Relation IsFreight(entity);
+// Classifies entity as a container.
+Relation IsContainer(entity);
+// Classifies entity as a port.
+Relation IsPort(entity);
+// Classifies entity as logistics.
+Relation IsLogistics(entity);
+// Classifies entity as agriculture.
+Relation IsAgriculture(entity);
+// Classifies entity as a crop.
+Relation IsCrop(entity);
+// Classifies entity as a harvest.
+Relation IsHarvest(entity);
+// Classifies entity as livestock.
+Relation IsLivestock(entity);
+// Classifies entity as a fishery.
+Relation IsFishery(entity);
+// Classifies entity as a food supply.
+Relation IsFoodSupply(entity);
+// Classifies entity as a fertilizer.
+Relation IsFertilizer(entity);
+// Classifies entity as irrigation.
+Relation IsIrrigation(entity);
+// Classifies entity as a food price.
+Relation IsFoodPrice(entity);
+// Classifies entity as food security.
+Relation IsFoodSecurity(entity);
+// In hiring, employer hires worker for position.
+Relation Hires(hiring,employer,worker,position);
+// In layoff, employer lays off quantity workers.
+Relation LaysOff(layoff,employer,workers,quantity);
+// In reduction, employer eliminates quantity positions.
+Relation CutsJobs(reduction,employer,positions,quantity);
+// In creation, employer creates quantity positions.
+Relation CreatesJobs(creation,employer,positions,quantity);
+// In promotion, employer promotes employee to position.
+Relation Promotes(promotion,employer,employee,position);
+// In payment, employer pays amount to worker as wages.
+Relation PaysWage(payment,employer,worker,amount);
+// In increase, employer increases workers' wages by amount.
+Relation RaisesWages(increase,employer,workers,amount);
+// In negotiation, employer and union negotiate terms.
+Relation NegotiatesWages(negotiation,employer,union,terms);
+// In strike, workers stop work against employer over demand.
+Relation Strikes(strike,workers,employer,demand);
+// In lockout, employer prevents workers from working.
+Relation LocksOut(lockout,employer,workers);
+// In resolution, union and employer end a strike under agreement.
+Relation EndsStrike(resolution,union,employer,agreement);
+// In training, provider trains workers in skill.
+Relation TrainsWorkers(training,provider,workers,skill);
+// In offer, employer offers benefit to workers.
+Relation OffersBenefits(offer,employer,workers,benefit);
+// In retirement, worker retires from position.
+Relation Retires(retirement,worker,position);
+// In report, source reports population's unemployment rate.
+Relation ReportsUnemployment(report,source,population,rate);
+// In export, exporter ships goods to destination.
+Relation Exports(export,exporter,goods,destination);
+// In import, importer brings goods from origin.
+Relation Imports(import,importer,goods,origin);
+// In measure, authority imposes tariff rate on goods.
+Relation ImposesTariff(measure,authority,goods,rate);
+// In removal, authority removes a tariff on goods.
+Relation RemovesTariff(removal,authority,goods);
+// In restriction, authority limits goods to quantity.
+Relation SetsQuota(restriction,authority,goods,quantity);
+// In restriction, authority restricts trade in goods with partner.
+Relation RestrictsTrade(restriction,authority,goods,partner);
+// In shipment, sender ships cargo to destination.
+Relation Ships(shipment,sender,cargo,destination);
+// In delay, cause delays shipment.
+Relation DelaysShipment(delay,cause,shipment);
+// In clearance, authority clears shipment through customs.
+Relation ClearsCustoms(clearance,authority,shipment);
+// In planting, farmer plants crop in field.
+Relation PlantsCrop(planting,farmer,crop,field);
+// In harvest, farmer harvests quantity of crop.
+Relation HarvestsQuantity(harvest,farmer,crop,quantity);
+// In farming, farmer raises livestock.
+Relation RaisesLivestock(farming,farmer,livestock);
+// In irrigation, farmer supplies water to field.
+Relation Irrigates(irrigation,farmer,field,water);
+// In report, source reports crop yield quantity.
+Relation ReportsYield(report,source,crop,quantity);
+// In disruption, cause disrupts supply of goods to market.
+Relation DisruptsSupply(disruption,cause,goods,market);

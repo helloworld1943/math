@@ -1,0 +1,308 @@
+U+ CROSS-DOMAIN EXPRESSIVENESS EXPERIMENT
+========================================
+
+Date: 2026-12-09
+
+WHAT WAS TESTED
+---------------
+
+This folder contains 15 HANDWRITTEN u+ descriptions:
+
+  JavaScript: closure, heap_cycle, property_order, async_finally, missing_values
+  C++:        aliasing, raii_exception, templates_overloads, base_subobjects
+  Human:      reflexive, belief_negative, every_some, some_every,
+              temporal_narrative, attachment_ambiguity
+
+Each domain has an explicit signatures.txt with experimental role meanings.
+These are not additions to the standard Nod or natural-language vocabulary.
+The core grammar-meta.txt and grammar-computation.txt have NOT been changed.
+The proposed @Rel spelling, namespace imports and payload annotations have
+NOT been adopted; this experiment uses the current parenthesized annotations.
+
+The goal is to preserve selected semantic distinctions, not reproduce raw
+tokens or preserve every feature of JavaScript/C++ source syntax. Some files
+describe representative contracts or type/subobject facts rather than a
+complete lowering of their accompanying executable source reference.
+
+VALIDATION AND ITS LIMITS
+-------------------------
+
+Run from the repository root:
+
+  .venv/bin/python -m AI.expressiveness.corpus
+  .venv/bin/python -m unittest -v AI.expressiveness.test_expressiveness
+
+The tests:
+
+  1. Parse all examples through the existing graph reader with domain schemas.
+  2. Compare annotated u+, expanded u+, and explicit u graphs.
+  3. Commit every graph through the existing Node foundation, checking actual
+     backward/distinct output slots and direct-member argument grouping.
+  4. Check the represented identities, scopes, participant roles and order.
+  5. Exercise invalid forms and limits of the simple decoration fragment.
+  6. Run five JavaScript source references using Node.js.
+  7. Compile/run four C++17 source references using clang++ or g++ in a
+     temporary directory that is removed afterward.
+  8. Evaluate ONLY the two supplied quantified formulas against small finite
+     countermodels, proving the readings are not conflated.
+
+Observed validation result on the current machine:
+  30 tests passed; all 15 graphs have equivalent annotation/u+/u expansions.
+  Five JavaScript references ran with Node; four C++17 references compiled
+  and ran successfully. No reference-runtime tests were skipped.
+  The corpus contains 272 non-root entities, 181 relations and 97 refs.
+  Python diagnostics for the experiment harness are clear.
+
+IMPORTANT:
+  No JavaScript/C++ u+ executor or source-to-u+ translator was implemented.
+  Executing the SOURCE references establishes the observations that a future
+  interpreter must preserve. It does NOT prove execution equivalence of u+.
+  The finite quantified-formula test is not a general natural-language parser,
+  inference engine, or first-order theorem prover.
+  Successful graph validation is not a domain type/semantic judgment.
+  AI comprehension, generation accuracy and human readability have not been
+  measured with users or models; readability conclusions below are design
+  observations, not benchmark results.
+
+RESULTS BY CASE
+----------------
+
+JS / closure.rel
+  Captures explicitly identify one mutable count cell. Increment accesses
+  that same cell through the capture ref; both calls target the same closure.
+  Reference observation: returned values [1,2], final count 2.
+  Finding: closure environment identity is representable without copying the
+  cell value. Runtime frame allocation/capture policy is a domain contract.
+
+JS / heap_cycle.rel
+  Declares object identities a/b first, then property-definition contexts
+  reference them. Both a->b->a and a.self->a are described without a physical
+  graph cycle.
+  Reference observation: roundTrip=true, self=true, distinct=true.
+  Finding: acyclic physical links do NOT forbid cyclic represented heaps.
+  Direct forward/cyclic ref declarations are rejected as expected. Reified
+  edge/property operations are required instead.
+
+JS / property_order.rel
+  Separates prototype linkage, getter installation, inherited method lookup,
+  receiver selection and the getter expression in the argument list.
+  Reference observation: ["getter","method"]; receiver is obj, argument is 7,
+  method is inherited, not an own property.
+  Finding: declarations, property effects and dynamic receivers are distinct
+  roles. Sharing an enclosing graph context cannot substitute for JS this.
+  This is a representative operation description, not a full method-body IR.
+
+JS / async_finally.rel
+  Represents suspension, a finally block and separately queued microtask.
+  Reference observation: ["before","sync","after","finally","tick"].
+  Finding: ordered source bodies alone are NOT a complete dynamic schedule.
+  Await/Promise/job-queue/unwinding contracts are required; syntax cannot
+  manufacture these semantics.
+
+JS / missing_values.rel
+  Distinguishes absent property, present undefined and present null.
+  Reference observation: missingOwn=false, undefinedOwn=true, equalReads=true,
+  nullIsUndefined=false.
+  Finding: a missing relation is not an explicit undefined/null/negative fact.
+  Under a general open-world reading, missing also need not mean false.
+
+C++ / aliasing.rel
+  Lvalue reference, pointer and const view target the SAME storage descriptor.
+  Writes through alias/pointer do not turn the const view into a frozen copy.
+  Reference observation: observed value 7 and all select the same storage.
+  Finding: value, location, pointer and access qualification need distinct
+  semantic contracts even though all are addressable graph entities.
+
+C++ / raii_exception.rel
+  Body orders construction of a, construction of b, and throw. Automatic
+  object descriptors point to a destructor contract; cleanup is not an
+  invented explicit source statement after throw.
+  Reference observation: construct a, construct b, destroy b, destroy a, caught.
+  Finding: implicit lifetime behavior is representable, but needs an executor
+  contract for completed construction, scope exit and exception unwinding.
+
+C++ / templates_overloads.rel
+  Separates type parameter, parameter type-use, instantiation arguments and
+  overloaded function candidates/type-based selection.
+  Reference observation: identity<int>(7)=7; f(7)=1; f(7.5)=2.
+  Finding: no tokenizer/template-angle-bracket grammar is needed in u+.
+  The compiler still needs C++ substitution/lookup/selection rules. This tiny
+  example does not model every deduction, constraint or specialization rule.
+
+C++ / base_subobjects.rel
+  One D object has TWO B subobject identities, reached through different
+  ordered base paths. Final overriders attach to the appropriate subobject.
+  Reference observation: differentSubobjects=true, dispatch=[2,1].
+  Finding: merging nodes merely because they share type B would be incorrect.
+  This case is valid but verbose: 46 entities, including 25 refs. Context-first
+  locality has a real authoring cost even when it loses no information.
+
+Human / reflexive.rel
+  "Alice sees herself": observer and target are distinct LOCAL ref positions
+  ending at Alice. Repeated referents do not require repeated physical targets
+  on one relation application.
+  Finding: the grammar can represent reflexivity without changing Layer 0.
+
+Human / belief_negative.rel
+  "Alice believes Bob did not give Carol the book": assertion qualifies the
+  belief; negative content remains in its own proposition context.
+  Finding: neither the giving nor its negation is promoted into global truth.
+  Claim-mode semantics and allowed inference/export boundaries are not built
+  into braces or guaranteed by composition alone.
+
+Human / every_some.rel and some_every.rel
+  forall student x, exists book y, Read(x,y)
+  exists book y, forall student x, Read(x,y)
+  Finding: quantifier scope and witness dependency are explicit and distinct.
+  In a finite model where Alice read book1 and Bob read book2, only the first
+  reading holds. If both read book1, both hold. With no students and no books,
+  the universal-first reading is vacuously true and existential-first false.
+  Do not force different witnesses for different students: dependency permits
+  a choice per student but does not require distinct choices.
+
+Human / temporal_narrative.rel
+  "Alice arrived. Earlier, Bob had left": narration is arrival then departure,
+  while the explicit Before relation states departure before arrival.
+  Finding: [] order is not automatically event time or causality.
+
+Human / attachment_ambiguity.rel
+  "I saw the man with a telescope": preserves instrument and noun-attachment
+  alternatives, without asserting both.
+  Finding: unresolved readings are representable. The noun reading uses an
+  underspecified association, not unjustified ownership/carrying. Resolution,
+  confidence calibration and source grounding are further semantic tasks.
+
+EXPRESSIVENESS: WHAT IS AND IS NOT A LIMIT
+-----------------------------------------
+
+1. Finite relational information: no blocking representation gap found.
+
+   For a finite relation over named entity identities, declare identities
+   first, then a relationship context with one local ref per participant.
+   The context is the first argument; the refs fill the named roles.
+   Repeated referents and cyclic DOMAIN relationships are allowed through
+   distinct refs and reified relationship contexts.
+
+   This gives a constructive encoding of finite ground relational data.
+   It does not prove that the decoration language computes everything,
+   decides every logical formula, or implements every programming language.
+   Infinite sets/loops can have finite descriptions without being enumerated.
+
+2. Simple decoration: intentionally not a general reasoning language.
+
+   The following connected join is excluded by the current safety restriction:
+
+     Rel_Edge(group,a,c) <=
+       Rel_Edge(group,a,b) && Rel_Edge(group,b,c)
+
+   No single premise contains all conclusion participants. The experiment
+   verifies rejection. This is a limitation of the <= fragment, NOT of the
+   graph's ability to describe an edge/path.
+
+   Likewise, positive subsequence matching does not establish adjacency,
+   list completeness, cardinality, exhaustiveness or absence. An A,extra,B
+   sequence still matches an A-before-B pattern. Missing facts do not derive
+   negative facts. Arithmetic and dynamic state changes are not decoration.
+
+3. Addressable application identity: contexts are the available workaround.
+
+   A Rel application cannot be a ref target. To discuss evidence, denial or
+   time for one relationship occurrence, name its proposition/event context.
+   If one context shares Family and Couple relations but only Couple is
+   denied, the denial must select a separate Couple claim, not the whole
+   shared context. A test demonstrates this distinction.
+
+4. Physical refs cannot directly describe arbitrary pointer cycles.
+
+   A ref cannot point forward or back to its own owner. This is not a heap
+   model by itself. Use separate location identities and relationship/
+   mutation contexts, as heap_cycle.rel demonstrates.
+
+AWKWARD BUT VALID FORMS
+-----------------------
+
+A. Local role refs are often useful occurrences, but sometimes pure plumbing.
+   Rel_Sees requires two local refs even for the short sentence "Alice sees
+   herself". The C++ subobject case has over half of its entities as refs.
+   Do not assume arity or annotation improvements eliminate this cost.
+
+B. Long global paths make a correct scope tree visually noisy.
+   The quantified examples reach six levels. Moving a logical scope changes
+   all affected paths. The graph identity model and the human-readable path
+   spelling need not be the same external editing interface.
+
+C. Multiple tuples of ONE relation do not fit repeated header annotations.
+   A context can contain a,b,c and have two explicit Rel_Edge tuples
+   (group,a,b), (group,b,c). Repeating (Rel_Edge) does not create two role maps;
+   duplicate role bindings fail. The explicit form remains expressive, but
+   the attractive header syntax is not a complete compact authoring form.
+
+D. Optional literals and domain-required literals are different.
+   val| only permits a payload; a validator may require it. A parsed
+   Rel_Number without its numeric payload is not validated numerical data.
+
+E. Scope meaning is not automatic.
+   Local refs do not inherit Person/Book/etc. from their targets, and a
+   negated/attributed context is not automatically isolated by the meta core.
+   A profile must explicitly define reference interpretation and permitted
+   inference boundaries. The test verifies no automatic classification copy.
+
+PRIORITIZED ENHANCEMENTS TO DISCUSS, NOT IMPLEMENTED HERE
+--------------------------------------------------------
+
+P1. Machine-readable relation contracts beyond arity.
+    Define argument categories, required payload checks, cardinality,
+    reference interpretation, scope mode and evaluation policy. Keep graph
+    composition separate from domain validation/execution.
+
+P1. A small shared scope/claim convention.
+    Distinguish asserted, quoted, hypothetical, negative, unresolved and
+    executable content. Specify what can cross a context/ref boundary.
+    Existing natural-language claim envelopes are useful prior art, not a
+    reason to add belief/negation keywords to the physical graph kernel.
+
+P1. Vocabulary identity/versioning.
+    Experiments deliberately load separate schemas; JS and C++ relation
+    spellings may overlap without meaning identical operations. A real mixed
+    program needs explicit vocabulary selection, imports or namespaces.
+
+P2. Readable local-reference/role authoring sugar, with exact graph expansion.
+    Investigate binding an existing entity to a local role without manually
+    writing every ref declaration. It must still create distinct occurrence
+    nodes where required, preserve order and respect context-first locality.
+    Do not silently relax the physical graph invariants to achieve brevity.
+
+P2. Named relation occurrences or a standard claim-context convention.
+    Resolve how users attach evidence/polarity to ONE relation when the same
+    context participates in several relations. Prefer an explicit convention
+    before making anonymous relation applications targetable.
+
+P2. Explicit advanced query/check layer.
+    If needed, put connected joins, exact-list checks, cardinality, arithmetic
+    and negation policies in a separately specified layer. Do not promise
+    these behaviors from existing positive <= patterns.
+
+P3. @ annotations as surface readability improvement.
+    @Rel, @Rel.role and @Rel("payload") could reduce punctuation and move
+    literal values next to their nodes. They do not solve the semantic issues
+    above, authorize computation or reduce the number of logical relations.
+    If adopted later, preserve annotation/explicit graph equivalence tests.
+
+WHAT TO DO NEXT
+---------------
+
+Do not redesign the entire kernel based only on these small examples.
+Agree first on scope/ref/vocabulary contracts and a few representative
+authoring improvements. Use this corpus as a regression set for future
+grammar versions, and add real source-to-graph translators or interpreters
+only as separately bounded projects.
+
+For AI usability, measure role-binding error rate, referent/scope accuracy,
+token count, repair attempts and semantic distinction preservation using the
+same tasks in each notation. Shorter text is not proof of easier reasoning.
+
+Not covered by these small probes: full JavaScript Proxy/eval/GC/module
+semantics, complete C++ overload/concept/deduction rules, the C++ concurrency
+memory model or undefined behavior, and the full range of natural-language
+presupposition, modality, plurals and discourse inference. These are future
+coverage areas, not features proved impossible or supported by these tests.

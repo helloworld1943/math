@@ -1,0 +1,11 @@
+import Human;
+
+// "Alice sees herself." The observer/target roles have different occurrence
+// nodes but finish at the same referent. The physical slots remain distinct.
+global {
+    node Alice @Human_Person;
+    sees_herself @Human_Sees@Human_Asserted {
+        ref(global.Alice) observer @Human_Sees.observer;
+        ref(global.Alice) target @Human_Sees.target;
+    }
+}

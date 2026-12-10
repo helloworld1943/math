@@ -1,0 +1,196 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as an enterprise.
+Relation IsEnterprise(entity);
+// Classifies entity as a business unit.
+Relation IsBusinessUnit(entity);
+// Classifies entity as a corporate board.
+Relation IsCorporateBoard(entity);
+// Classifies entity as a chief executive.
+Relation IsChiefExecutive(entity);
+// Classifies entity as a chief financial officer.
+Relation IsChiefFinancialOfficer(entity);
+// Classifies entity as a founder.
+Relation IsFounder(entity);
+// Classifies entity as an entrepreneur.
+Relation IsEntrepreneur(entity);
+// Classifies entity as a retailer.
+Relation IsRetailer(entity);
+// Classifies entity as a wholesaler.
+Relation IsWholesaler(entity);
+// Classifies entity as a manufacturer.
+Relation IsManufacturer(entity);
+// Classifies entity as a producer.
+Relation IsProducer(entity);
+// Classifies entity as a service provider.
+Relation IsServiceProvider(entity);
+// Classifies entity as a vendor.
+Relation IsVendor(entity);
+// Classifies entity as a client.
+Relation IsClient(entity);
+// Classifies entity as a brand.
+Relation IsBrand(entity);
+// Classifies entity as a product.
+Relation IsProduct(entity);
+// Classifies entity as a service.
+Relation IsService(entity);
+// Classifies entity as a product line.
+Relation IsProductLine(entity);
+// Classifies entity as a factory.
+Relation IsFactory(entity);
+// Classifies entity as an industrial plant, not a living organism.
+Relation IsPlantFacility(entity);
+// Classifies entity as a warehouse.
+Relation IsWarehouse(entity);
+// Classifies entity as a store.
+Relation IsStore(entity);
+// Classifies entity as a shopping center.
+Relation IsShoppingCenter(entity);
+// Classifies entity as a franchise.
+Relation IsFranchise(entity);
+// Classifies entity as a platform.
+Relation IsPlatform(entity);
+// Classifies entity as a marketplace.
+Relation IsMarketplace(entity);
+// Classifies entity as a supply chain.
+Relation IsSupplyChain(entity);
+// Classifies entity as inventory.
+Relation IsInventory(entity);
+// Classifies entity as an order.
+Relation IsOrder(entity);
+// Classifies entity as an invoice.
+Relation IsInvoice(entity);
+// Classifies entity as a shipment.
+Relation IsShipment(entity);
+// Classifies entity as a delivery.
+Relation IsDelivery(entity);
+// Classifies entity as procurement.
+Relation IsProcurement(entity);
+// Classifies entity as a tender.
+Relation IsTender(entity);
+// Classifies entity as a bid.
+Relation IsBid(entity);
+// Classifies entity as a contract award.
+Relation IsContractAward(entity);
+// Classifies entity as a merger.
+Relation IsMerger(entity);
+// Classifies entity as an acquisition.
+Relation IsAcquisition(entity);
+// Classifies entity as a takeover.
+Relation IsTakeover(entity);
+// Classifies entity as a joint venture.
+Relation IsJointVenture(entity);
+// Classifies entity as a spin off.
+Relation IsSpinOff(entity);
+// Classifies entity as a divestiture.
+Relation IsDivestiture(entity);
+// Classifies entity as a bankruptcy.
+Relation IsBankruptcy(entity);
+// Classifies entity as an insolvency.
+Relation IsInsolvency(entity);
+// Classifies entity as a liquidation.
+Relation IsLiquidation(entity);
+// Classifies entity as a restructuring.
+Relation IsRestructuring(entity);
+// Classifies entity as an expansion.
+Relation IsExpansion(entity);
+// Classifies entity as a closure.
+Relation IsClosure(entity);
+// Classifies entity as a product launch.
+Relation IsProductLaunch(entity);
+// Classifies entity as a product recall.
+Relation IsProductRecall(entity);
+// Classifies entity as a warranty.
+Relation IsWarranty(entity);
+// Classifies entity as a subscription.
+Relation IsSubscription(entity);
+// Classifies entity as revenue.
+Relation IsRevenue(entity);
+// Classifies entity as profit.
+Relation IsProfit(entity);
+// Classifies entity as a loss.
+Relation IsLoss(entity);
+// Classifies entity as an operating cost.
+Relation IsOperatingCost(entity);
+// Classifies entity as a margin.
+Relation IsMargin(entity);
+// Classifies entity as a market share.
+Relation IsMarketShare(entity);
+// Classifies entity as a sales volume.
+Relation IsSalesVolume(entity);
+// Classifies entity as a business plan.
+Relation IsBusinessPlan(entity);
+// Classifies entity as an annual report.
+Relation IsAnnualReport(entity);
+// Classifies entity as an earnings report.
+Relation IsEarningsReport(entity);
+// In production, producer makes product at facility.
+Relation Produces(production,producer,product,facility);
+// In provision, provider supplies service to customer.
+Relation ProvidesService(provision,provider,customer,service);
+// In launch, company introduces product to market.
+Relation LaunchesProduct(launch,company,product,market);
+// In discontinuation, company stops offering product.
+Relation Discontinues(discontinuation,company,product);
+// In recall, company recalls product for reason.
+Relation RecallsProduct(recall,company,product,reason);
+// In manufacturing, manufacturer makes product for client.
+Relation ManufacturesFor(manufacturing,manufacturer,client,product);
+// In supply, supplier provides goods to customer.
+Relation Supplies(supply,supplier,customer,goods);
+// In distribution, distributor distributes product in market.
+Relation Distributes(distribution,distributor,product,market);
+// In sale, seller sells product to buyer.
+Relation Sells(sale,seller,buyer,product);
+// In pricing, seller sets product's price to amount.
+Relation PricesProduct(pricing,seller,product,amount);
+// In order, buyer orders goods from supplier.
+Relation OrdersGoods(order,buyer,supplier,goods);
+// In fulfillment, supplier fulfills order.
+Relation FulfillsOrder(fulfillment,supplier,order);
+// In cancellation, buyer cancels order.
+Relation CancelsOrder(cancellation,buyer,order);
+// In award, buyer awards contract to supplier.
+Relation AwardsContract(award,buyer,supplier,contract);
+// In signing, firstParty and secondParty sign contract.
+Relation SignsContract(signing,firstParty,secondParty,contract);
+// In termination, party ends contract.
+Relation TerminatesContract(termination,party,contract);
+// In acquisition, buyer acquires target for amount within the reported scope.
+Relation Acquires(acquisition,buyer,target,amount);
+// In proposal, buyer proposes acquiring target for amount without implying completion.
+Relation ProposesAcquisition(proposal,buyer,target,amount);
+// In merger, firstCompany and secondCompany combine into resultingCompany.
+Relation Merges(merger,firstCompany,secondCompany,resultingCompany);
+// In formation, firstCompany and secondCompany establish venture.
+Relation FormsJointVenture(formation,firstCompany,secondCompany,venture);
+// In divestiture, seller sells or transfers asset to buyer.
+Relation Divests(divestiture,seller,asset,buyer);
+// In spinoff, parent separates unit into newCompany.
+Relation SpinsOff(spinoff,parent,unit,newCompany);
+// In opening, company opens facility at place.
+Relation OpensFacility(opening,company,facility,place);
+// In closure, company closes facility.
+Relation ClosesFacility(closure,company,facility);
+// In expansion, company expands into market.
+Relation ExpandsBusiness(expansion,company,market);
+// In filing, company files for bankruptcy protection with court.
+Relation FilesBankruptcy(filing,company,court);
+// In restructuring, company reorganizes operations.
+Relation Restructures(restructuring,company,operations);
+// In liquidation, authority winds down company and disposes of assets.
+Relation Liquidates(liquidation,authority,company,assets);
+// In report, company reports revenue amount for period.
+Relation ReportsRevenue(report,company,period,amount);
+// In report, company reports profit amount for period.
+Relation ReportsProfit(report,company,period,amount);
+// In report, company reports loss amount for period.
+Relation ReportsLoss(report,company,period,amount);
+// In revision, company raises guidance for metric to estimate.
+Relation RaisesGuidance(revision,company,metric,estimate);
+// In revision, company lowers guidance for metric to estimate.
+Relation CutsGuidance(revision,company,metric,estimate);
+// In position, company has quantity share of market.
+Relation HasMarketShare(position,company,market,quantity);
+// In shortage, company lacks sufficient resource.
+Relation FacesShortage(shortage,company,resource);

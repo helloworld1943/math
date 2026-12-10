@@ -7,7 +7,18 @@ source notation, and annotations in sections 1-11.
 This document contains the former grammar-meta.txt sections 12-17,
 renumbered 1-6. All relation arity, context-first grouping, ownership,
 literal, and physical-link constraints from grammar-meta.txt still apply.
-This split changes document organization, not language semantics.
+This split changes document organization, not graph semantics.
+
+Rules belong in .rel files under a registered world in Rel/. Local names
+resolve against the combined declarations of that world, independently of
+file order. Other worlds require explicit import World; declarations in the
+world files. Imports only load declarations and rules: they execute no Nod
+or other domain program. Dependency imports do not re-export names to source.
+
+The qualified Example_* illustrations below use Rel/Example/relations.rel.
+A source graph using those names starts with import Example;. Inside that
+world's rule files, IsAnimal and Example_IsAnimal identify the same declared
+relation. Imports and annotations follow grammar-meta.txt sections 2-4 and 8.
 
 
 1. DECORATION PATTERNS AND VARIABLE BINDING
@@ -81,8 +92,8 @@ Within ordered patterns, listed direct-member occurrences match an ORDERED
 SUBSEQUENCE with strictly increasing positions. For example:
 
   s [
-      node a (Rel_IsNum);
-      node b (Rel_IsHuman);
+      node a @Example_IsNum;
+      node b @Example_IsHuman;
   ]
 
 matches a numeric member before a human-classified member, with unrelated
@@ -102,9 +113,9 @@ identity. Its own context-first and direct-membership constraints still apply.
 For the registered family signatures, this is valid:
 
   <!
-      Rel_Parents(family,father,mother)
+      Example_Parents(family,father,mother)
       <=
-      Rel_Family3(family,father,mother,child)
+      Example_Family3(family,father,mother,child)
   !>
 
 This does not generate another family or pick a different pair of parents.
@@ -122,14 +133,14 @@ The author of a registered rule must still justify the implication.
 
 Compact form:
 
-  <! Rel_IsAnimal(entity)<=Rel_IsCat(entity) !>
+  <! Example_IsAnimal(entity)<=Example_IsCat(entity) !>
 
 Both sides have the same implicit existing owner, of either context kind.
 Only the local matched argument is classified; no fresh entity is created.
 
 Consistent conjunction over the same existing entity:
 
-  <! Rel_C(entity)<=Rel_A(entity); Rel_B(entity); !>
+  <! Example_C(entity)<=Example_A(entity); Example_B(entity); !>
 
 The equivalent conjunction spelling uses &&. Alternatives are separate
 rules, never ||. Missing a premise means no match.
@@ -137,21 +148,21 @@ rules, never ||. Missing a premise means no match.
 An ordered structural rule in u:
 
   <!
-      Rel_HasOrderedNumHuman(g|g.c);
+      Example_HasOrderedNumHuman(g|g.c);
       <=
       ctx(g,c);
       ctx_seq(g.c,s);
       node(g.c.s,a);
       node(g.c.s,b);
-      Rel_IsNum(g.c.s|g.c.s.a);
-      Rel_IsHuman(g.c.s|g.c.s.b);
+      Example_IsNum(g.c.s|g.c.s.a);
+      Example_IsHuman(g.c.s|g.c.s.b);
   !>
 
 The equivalent u+ rule:
 
   <!
       g {
-          Rel_HasOrderedNumHuman(c);
+          Example_HasOrderedNumHuman(c);
       }
       <=
       g {
@@ -159,8 +170,8 @@ The equivalent u+ rule:
               s [
                   node a;
                   node b;
-                  Rel_IsNum(a);
-                  Rel_IsHuman(b);
+                  Example_IsNum(a);
+                  Example_IsHuman(b);
               ]
           }
       }
@@ -185,22 +196,22 @@ Checks are compiler obligations, not relation facts:
       only when both end at the identical non-ref entity. Ordinary entities
       and contexts are their own final targets.
 
-Checks may have multiple entity inputs without using the Rel_ grouping
+Checks may have multiple entity inputs without using the relation grouping
 convention: they are not relation applications and create no graph node.
 They must still use right-side-bound values. Checking identity does not
 merge entities, copy facts, or assert numerical/type equality.
 
 For example:
 
-  <! CheckCtx(elementsList)<=Rel_Collection(elementsList) !>
+  <! CheckCtx(elementsList)<=Example_Collection(elementsList) !>
 
 And for two local ref positions in one input pair:
 
   <!
       CheckSameRef(left,right);
-      Rel_SameInputs(pair);
+      Example_SameInputs(pair);
       <=
-      Rel_InputPair(pair,left,right);
+      Example_InputPair(pair,left,right);
   !>
 
 All left-side checks run before any conclusions from that match are
@@ -212,7 +223,7 @@ membership rules also apply to every conclusion before publication.
 Annotation expansion is validated before its containing source graph is
 accepted. Invalid role bindings do not publish partial accepted applications.
 
-An identical application is added once using grammar-meta.txt section 6's identity key.
+An identical application is added once using grammar-meta.txt section 10's identity key.
 Another successful match is not a second application or a new proof node.
 Multiple identical statement meanings need distinct event/statement/member
 identities if their domain execution semantics requires repeated effects.
@@ -227,8 +238,8 @@ is not false, and later additions do not invalidate a successful match.
 
 Rule cycles can add each missing fact once:
 
-  <! Rel_B(entity)<=Rel_A(entity) !>
-  <! Rel_A(entity)<=Rel_B(entity) !>
+  <! Example_B(entity)<=Example_A(entity) !>
+  <! Example_A(entity)<=Example_B(entity) !>
 
 With neither premise present, neither is invented.
 
@@ -250,13 +261,13 @@ complete-input parsing, or make subsequences behave like Lark concatenation.
 Truth, negation, quotation, uncertainty, temporal order, argument evaluation,
 receiver-relative locations and executable effects belong to registered
 domain contracts. A relation name is not an execution capability. In
-particular, writing Rel_AddManyOneByOne does not run arithmetic by itself.
+particular, writing Example_AddManyOneByOne does not run arithmetic by itself.
 
 
 6. INTERNAL PROGRAMS: RESERVED, NOT SPECIFIED HERE
 
 Program_xxx(input_ctx,output_ctx) remains reserved for compiler-owned complex
-computations. Its operands represent contexts. It is not a Rel_ application
+computations. Its operands represent contexts. It is not a relation application
 and is not subject to context-first participant grouping.
 
 Users do not gain computation by asserting a similarly named relation.

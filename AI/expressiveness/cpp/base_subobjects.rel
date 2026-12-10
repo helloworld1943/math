@@ -1,0 +1,68 @@
+import Cpp;
+
+// D has TWO distinct nonvirtual B subobjects via L and R.
+// Dynamic dispatch through the left B selects L::f, through right B selects B::f.
+// This represents the type/subobject facts, not layout byte offsets.
+global {
+    B @Cpp_RecordType {}
+    L @Cpp_RecordType {}
+    R @Cpp_RecordType {}
+    D @Cpp_RecordType {}
+    left_base @Cpp_Base {
+        ref(global.L) derived @Cpp_Base.derived;
+        ref(global.B) base @Cpp_Base.base;
+    }
+    right_base @Cpp_Base {
+        ref(global.R) derived @Cpp_Base.derived;
+        ref(global.B) base @Cpp_Base.base;
+    }
+    diamond_left @Cpp_Base {
+        ref(global.D) derived @Cpp_Base.derived;
+        ref(global.L) base @Cpp_Base.base;
+    }
+    diamond_right @Cpp_Base {
+        ref(global.D) derived @Cpp_Base.derived;
+        ref(global.R) base @Cpp_Base.base;
+    }
+    object @Cpp_Instance {
+        ref(global.D) type @Cpp_Instance.type;
+    }
+    left_B @Cpp_BaseInstance {
+        ref(global.object) mostDerived @Cpp_BaseInstance.mostDerived;
+        ref(global.B) type @Cpp_BaseInstance.type;
+    }
+    right_B @Cpp_BaseInstance {
+        ref(global.object) mostDerived @Cpp_BaseInstance.mostDerived;
+        ref(global.B) type @Cpp_BaseInstance.type;
+    }
+    left_path @Cpp_SubobjectPath {
+        ref(global.object) object @Cpp_SubobjectPath.object;
+        bases @Cpp_SubobjectPath.bases [
+            ref(global.L) first;
+            ref(global.left_B) second;
+        ]
+    }
+    right_path @Cpp_SubobjectPath {
+        ref(global.object) object @Cpp_SubobjectPath.object;
+        bases @Cpp_SubobjectPath.bases [
+            ref(global.R) first;
+            ref(global.right_B) second;
+        ]
+    }
+    B_f @Cpp_VirtualMethod {
+        ref(global.B) owner @Cpp_VirtualMethod.owner;
+        node result @Cpp_VirtualMethod.result; Cpp_Int("1"|result);
+    }
+    L_f @Cpp_VirtualMethod {
+        ref(global.L) owner @Cpp_VirtualMethod.owner;
+        node result @Cpp_VirtualMethod.result; Cpp_Int("2"|result);
+    }
+    left_dispatch @Cpp_FinalOverrider {
+        ref(global.left_B) subobject @Cpp_FinalOverrider.subobject;
+        ref(global.L_f) method @Cpp_FinalOverrider.method;
+    }
+    right_dispatch @Cpp_FinalOverrider {
+        ref(global.right_B) subobject @Cpp_FinalOverrider.subobject;
+        ref(global.B_f) method @Cpp_FinalOverrider.method;
+    }
+}

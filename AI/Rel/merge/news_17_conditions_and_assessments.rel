@@ -1,0 +1,316 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// In assessment, assessor evaluates subject with judgment.
+Relation Assesses(assessment,assessor,subject,judgment);
+// In classification, classifier places subject in category.
+Relation Classifies(classification,classifier,subject,category);
+// In ranking, ranker assigns subject position.
+Relation Ranks(ranking,ranker,subject,position);
+// In proposal, proposer suggests action without implying adoption.
+Relation Proposes(proposal,proposer,action);
+// In approval, authority approves proposal without implying implementation.
+Relation Approves(approval,authority,proposal);
+// In rejection, authority rejects proposal.
+Relation Rejects(rejection,authority,proposal);
+// In requirement, authority requires actor to perform action.
+Relation Requires(requirement,authority,actor,action);
+// In permission, authority allows actor to perform action without implying it occurs.
+Relation Permits(permission,authority,actor,action);
+// In prohibition, authority forbids actor from performing action.
+Relation Prohibits(prohibition,authority,actor,action);
+// In failure, actor fails to perform action within the containing scope.
+Relation FailsTo(failure,actor,action);
+// In success, actor successfully performs action.
+Relation SucceedsAt(success,actor,action);
+// In risk, subject faces hazard without asserting its occurrence.
+Relation FacesRisk(risk,subject,hazard);
+// In impact, cause has effect on subject within the stated assessment.
+Relation HasImpact(impact,cause,subject,effect);
+// Marks entity as active within the current scope.
+Relation IsActive(entity);
+// Marks entity as inactive within the current scope.
+Relation IsInactive(entity);
+// Marks entity as unavailable within the current scope.
+Relation IsUnavailable(entity);
+// Marks entity as accessible within the current scope.
+Relation IsAccessible(entity);
+// Marks entity as inaccessible within the current scope.
+Relation IsInaccessible(entity);
+// Marks entity as operational within the current scope.
+Relation IsOperational(entity);
+// Marks entity as nonoperational within the current scope.
+Relation IsNonoperational(entity);
+// Marks entity as destroyed within the current scope.
+Relation IsDestroyed(entity);
+// Marks entity as unsafe within the current scope.
+Relation IsUnsafe(entity);
+// Marks entity as secure within the current scope.
+Relation IsSecure(entity);
+// Marks entity as insecure within the current scope.
+Relation IsInsecure(entity);
+// Describes entity as stable within the current scope, not as an animal shelter.
+Relation IsStable(entity);
+// Marks entity as unstable within the current scope.
+Relation IsUnstable(entity);
+// Marks entity as resilient within the current scope.
+Relation IsResilient(entity);
+// Marks entity as vulnerable within the current scope.
+Relation IsVulnerable(entity);
+// Marks entity as robust within the current scope.
+Relation IsRobust(entity);
+// Marks entity as sustainable within the current scope.
+Relation IsSustainable(entity);
+// Marks entity as unsustainable within the current scope.
+Relation IsUnsustainable(entity);
+// Marks entity as renewable within the current scope.
+Relation IsRenewable(entity);
+// Marks entity as nonrenewable within the current scope.
+Relation IsNonrenewable(entity);
+// Marks entity as polluted within the current scope.
+Relation IsPolluted(entity);
+// Marks entity as contaminated within the current scope.
+Relation IsContaminated(entity);
+// Marks entity as efficient within the current scope.
+Relation IsEfficient(entity);
+// Marks entity as inefficient within the current scope.
+Relation IsInefficient(entity);
+// Marks entity as effective within the current scope.
+Relation IsEffective(entity);
+// Marks entity as ineffective within the current scope.
+Relation IsIneffective(entity);
+// Marks entity as profitable within the current scope.
+Relation IsProfitable(entity);
+// Marks entity as unprofitable within the current scope.
+Relation IsUnprofitable(entity);
+// Marks entity as solvent within the current scope.
+Relation IsSolvent(entity);
+// Marks entity as insolvent within the current scope.
+Relation IsInsolvent(entity);
+// Marks entity as liquid within the current scope.
+Relation IsLiquid(entity);
+// Marks entity as illiquid within the current scope.
+Relation IsIlliquid(entity);
+// Marks entity as affordable within the current scope.
+Relation IsAffordable(entity);
+// Marks entity as unaffordable within the current scope.
+Relation IsUnaffordable(entity);
+// Marks entity as scarce within the current scope.
+Relation IsScarce(entity);
+// Marks entity as abundant within the current scope.
+Relation IsAbundant(entity);
+// Marks entity as adequate within the current scope.
+Relation IsAdequate(entity);
+// Marks entity as inadequate within the current scope.
+Relation IsInadequate(entity);
+// Marks entity as sufficient within the current scope.
+Relation IsSufficient(entity);
+// Marks entity as insufficient within the current scope.
+Relation IsInsufficient(entity);
+// Marks entity as growing within the current scope.
+Relation IsGrowing(entity);
+// Marks entity as declining within the current scope.
+Relation IsDeclining(entity);
+// Marks entity as rising within the current scope.
+Relation IsRising(entity);
+// Marks entity as falling within the current scope.
+Relation IsFalling(entity);
+// Marks entity as unchanged within the current scope.
+Relation IsUnchanged(entity);
+// Marks entity as volatile within the current scope.
+Relation IsVolatile(entity);
+// Marks entity as record high within the current scope.
+Relation IsRecordHigh(entity);
+// Marks entity as record low within the current scope.
+Relation IsRecordLow(entity);
+// Marks entity as above target within the current scope.
+Relation IsAboveTarget(entity);
+// Marks entity as below target within the current scope.
+Relation IsBelowTarget(entity);
+// Marks entity as on target within the current scope.
+Relation IsOnTarget(entity);
+// Marks entity as over budget within the current scope.
+Relation IsOverBudget(entity);
+// Marks entity as under budget within the current scope.
+Relation IsUnderBudget(entity);
+// Marks entity as on budget within the current scope.
+Relation IsOnBudget(entity);
+// Marks entity as ahead of schedule within the current scope.
+Relation IsAheadOfSchedule(entity);
+// Marks entity as behind schedule within the current scope.
+Relation IsBehindSchedule(entity);
+// Marks entity as on schedule within the current scope.
+Relation IsOnSchedule(entity);
+// Marks entity as delayed within the current scope.
+Relation IsDelayed(entity);
+// Marks entity as urgent within the current scope.
+Relation IsUrgent(entity);
+// Marks entity as critical within the current scope.
+Relation IsCritical(entity);
+// Marks entity as severe within the current scope.
+Relation IsSevere(entity);
+// Marks entity as moderate within the current scope.
+Relation IsModerate(entity);
+// Marks entity as widespread within the current scope.
+Relation IsWidespread(entity);
+// Marks entity as localized within the current scope.
+Relation IsLocalized(entity);
+// Marks entity as temporary within the current scope.
+Relation IsTemporary(entity);
+// Marks entity as permanent within the current scope.
+Relation IsPermanent(entity);
+// Marks entity as short term within the current scope.
+Relation IsShortTerm(entity);
+// Marks entity as long term within the current scope.
+Relation IsLongTerm(entity);
+// Marks entity as existing within the current scope.
+Relation IsExisting(entity);
+// Marks entity as emerging within the current scope.
+Relation IsEmerging(entity);
+// Marks entity as established within the current scope.
+Relation IsEstablished(entity);
+// Marks entity as innovative within the current scope.
+Relation IsInnovative(entity);
+// Marks entity as obsolete within the current scope.
+Relation IsObsolete(entity);
+// Marks entity as digital within the current scope.
+Relation IsDigital(entity);
+// Marks entity as physical within the current scope.
+Relation IsPhysical(entity);
+// Marks entity as public within the current scope.
+Relation IsPublic(entity);
+// Marks entity as private within the current scope.
+Relation IsPrivate(entity);
+// Marks entity as domestic within the current scope.
+Relation IsDomestic(entity);
+// Marks entity as foreign within the current scope.
+Relation IsForeign(entity);
+// Marks entity as bilateral within the current scope.
+Relation IsBilateral(entity);
+// Marks entity as multilateral within the current scope.
+Relation IsMultilateral(entity);
+// Marks entity as international within the current scope.
+Relation IsInternational(entity);
+// Marks entity as national within the current scope.
+Relation IsNational(entity);
+// Marks entity as regional within the current scope.
+Relation IsRegional(entity);
+// Marks entity as local within the current scope.
+Relation IsLocal(entity);
+// Marks entity as urban within the current scope.
+Relation IsUrban(entity);
+// Marks entity as rural within the current scope.
+Relation IsRural(entity);
+// Marks entity as coastal within the current scope.
+Relation IsCoastal(entity);
+// Marks entity as inland within the current scope.
+Relation IsInland(entity);
+// Marks entity as legal within the current scope.
+Relation IsLegal(entity);
+// Marks entity as illegal within the current scope.
+Relation IsIllegal(entity);
+// Marks entity as lawful within the current scope.
+Relation IsLawful(entity);
+// Marks entity as unlawful within the current scope.
+Relation IsUnlawful(entity);
+// Marks entity as compliant within the current scope.
+Relation IsCompliant(entity);
+// Marks entity as noncompliant within the current scope.
+Relation IsNoncompliant(entity);
+// Marks entity as mandatory within the current scope.
+Relation IsMandatory(entity);
+// Marks entity as voluntary within the current scope.
+Relation IsVoluntary(entity);
+// Marks entity as binding within the current scope.
+Relation IsBinding(entity);
+// Marks entity as nonbinding within the current scope.
+Relation IsNonbinding(entity);
+// Describes entity as open and transparent in governance, not optically transparent.
+Relation IsTransparentGovernance(entity);
+// Describes entity as opaque in governance, not optically opaque.
+Relation IsOpaqueGovernance(entity);
+// Marks entity as accountable within the current scope.
+Relation IsAccountable(entity);
+// Marks entity as impartial within the current scope.
+Relation IsImpartial(entity);
+// Marks entity as biased within the current scope.
+Relation IsBiased(entity);
+// Marks entity as equal within the current scope.
+Relation IsEqual(entity);
+// Marks entity as unequal within the current scope.
+Relation IsUnequal(entity);
+// Marks entity as inclusive within the current scope.
+Relation IsInclusive(entity);
+// Marks entity as exclusive within the current scope.
+Relation IsExclusive(entity);
+// Marks entity as unpopular within the current scope.
+Relation IsUnpopular(entity);
+// Marks entity as controversial within the current scope.
+Relation IsControversial(entity);
+// Marks entity as successful within the current scope.
+Relation IsSuccessful(entity);
+// Marks entity as unsuccessful within the current scope.
+Relation IsUnsuccessful(entity);
+// Marks entity as positive in the stated assessment, not automatically a medical test result.
+Relation IsPositive(entity);
+// Marks entity as negative in the stated assessment, not automatically a medical test result.
+Relation IsNegative(entity);
+// Marks entity as neutral within the current scope.
+Relation IsNeutral(entity);
+// Marks entity as favorable within the current scope.
+Relation IsFavorable(entity);
+// Marks entity as unfavorable within the current scope.
+Relation IsUnfavorable(entity);
+// Marks entity as significant in the stated sense; statistical significance needs its own assessment.
+Relation IsSignificant(entity);
+// Marks entity as insignificant within the current scope.
+Relation IsInsignificant(entity);
+// Marks entity as substantial within the current scope.
+Relation IsSubstantial(entity);
+// Marks entity as limited within the current scope.
+Relation IsLimited(entity);
+// Marks entity as preliminary within the current scope.
+Relation IsPreliminary(entity);
+// Marks entity as final rather than preliminary within the current assessment.
+Relation IsFinalAssessment(entity);
+// Marks entity as provisional within the current scope.
+Relation IsProvisional(entity);
+// Marks entity as verified within the current scope.
+Relation IsVerified(entity);
+// Marks entity as accurate within the current scope.
+Relation IsAccurate(entity);
+// Marks entity as inaccurate within the current scope.
+Relation IsInaccurate(entity);
+// Marks entity as complete within the current scope.
+Relation IsComplete(entity);
+// Marks entity as incomplete within the current scope.
+Relation IsIncomplete(entity);
+// Marks entity as unreliable within the current scope.
+Relation IsUnreliable(entity);
+// Marks entity as representative within the current scope.
+Relation IsRepresentative(entity);
+// Marks entity as unrepresentative within the current scope.
+Relation IsUnrepresentative(entity);
+// Marks entity as anonymous within the current scope.
+Relation IsAnonymous(entity);
+// Marks entity as confidential within the current scope.
+Relation IsConfidential(entity);
+// Marks entity as classified within the current scope.
+Relation IsClassified(entity);
+// Marks entity as declassified within the current scope.
+Relation IsDeclassified(entity);
+// Marks entity as redacted within the current scope.
+Relation IsRedacted(entity);
+// Marks entity as unredacted within the current scope.
+Relation IsUnredacted(entity);
+// Marks entity as displaced within the current scope.
+Relation IsDisplaced(entity);
+// Marks entity as homeless within the current scope.
+Relation IsHomeless(entity);
+// Marks entity as employed within the current scope.
+Relation IsEmployed(entity);
+// Marks entity as unemployed within the current scope.
+Relation IsUnemployed(entity);
+// Marks entity as eligible within the current scope.
+Relation IsEligible(entity);
+// Marks entity as ineligible within the current scope.
+Relation IsIneligible(entity);

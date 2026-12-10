@@ -1,0 +1,24 @@
+import Human;
+
+// "Alice arrived at the station. Earlier, Bob had left it."
+// Mention order is arrival then departure; temporal order is the opposite.
+// The pronoun "it" is explicitly resolved to the station.
+global {
+    node Alice @Human_Person;
+    node Bob @Human_Person;
+    node station;
+    narrative @Human_Narrative [
+        arrival @Human_Arrives@Human_Asserted@Human_Past {
+            ref(global.Alice) traveler @Human_Arrives.traveler;
+            ref(global.station) place @Human_Arrives.place;
+        }
+        departure @Human_Leaves@Human_Asserted@Human_Past {
+            ref(global.Bob) traveler @Human_Leaves.traveler;
+            ref(global.station) place @Human_Leaves.place;
+        }
+    ]
+    event_time @Human_Before {
+        ref(global.narrative.departure) earlier @Human_Before.earlier;
+        ref(global.narrative.arrival) later @Human_Before.later;
+    }
+}

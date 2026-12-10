@@ -1,0 +1,204 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as a society.
+Relation IsSociety(entity);
+// Classifies entity as a population.
+Relation IsPopulation(entity);
+// Classifies entity as a demographic group.
+Relation IsDemographicGroup(entity);
+// Classifies entity as a census.
+Relation IsCensus(entity);
+// Classifies entity as a birth rate.
+Relation IsBirthRate(entity);
+// Classifies entity as a fertility rate.
+Relation IsFertilityRate(entity);
+// Classifies entity as aging.
+Relation IsAging(entity);
+// Classifies entity as migration.
+Relation IsMigration(entity);
+// Classifies entity as poverty.
+Relation IsPoverty(entity);
+// Classifies entity as inequality.
+Relation IsInequality(entity);
+// Classifies entity as income.
+Relation IsIncome(entity);
+// Classifies entity as wealth.
+Relation IsWealth(entity);
+// Classifies entity as a living cost.
+Relation IsLivingCost(entity);
+// Classifies entity as social welfare.
+Relation IsSocialWelfare(entity);
+// Classifies entity as a social benefit.
+Relation IsSocialBenefit(entity);
+// Classifies entity as a food bank.
+Relation IsFoodBank(entity);
+// Classifies entity as a community center.
+Relation IsCommunityCenter(entity);
+// Classifies entity as a public service.
+Relation IsPublicService(entity);
+// Classifies entity as a social worker.
+Relation IsSocialWorker(entity);
+// Classifies entity as a housing benefit.
+Relation IsHousingBenefit(entity);
+// Classifies entity as childcare.
+Relation IsChildcare(entity);
+// Classifies entity as elder care.
+Relation IsElderCare(entity);
+// Classifies entity as foster care.
+Relation IsFosterCare(entity);
+// Classifies entity as adoption.
+Relation IsAdoption(entity);
+// Classifies entity as a marriage.
+Relation IsMarriage(entity);
+// Classifies entity as a divorce.
+Relation IsDivorce(entity);
+// Classifies entity as a family policy.
+Relation IsFamilyPolicy(entity);
+// Classifies entity as gender equality.
+Relation IsGenderEquality(entity);
+// Classifies entity as racial equality.
+Relation IsRacialEquality(entity);
+// Classifies entity as accessibility.
+Relation IsAccessibility(entity);
+// Classifies entity as inclusion.
+Relation IsInclusion(entity);
+// Classifies entity as exclusion.
+Relation IsExclusion(entity);
+// Classifies entity as religious freedom.
+Relation IsReligiousFreedom(entity);
+// Classifies entity as freedom of speech.
+Relation IsFreedomOfSpeech(entity);
+// Classifies entity as freedom of assembly.
+Relation IsFreedomOfAssembly(entity);
+// Classifies entity as a protest.
+Relation IsProtest(entity);
+// Classifies entity as a demonstration.
+Relation IsDemonstration(entity);
+// Classifies entity as a rally.
+Relation IsRally(entity);
+// Classifies entity as a petition.
+Relation IsPetition(entity);
+// Classifies entity as a boycott.
+Relation IsBoycott(entity);
+// Classifies entity as civil society.
+Relation IsCivilSociety(entity);
+// Classifies entity as education.
+Relation IsEducation(entity);
+// Classifies entity as a primary school.
+Relation IsPrimarySchool(entity);
+// Classifies entity as a secondary school.
+Relation IsSecondarySchool(entity);
+// Classifies entity as a university.
+Relation IsUniversity(entity);
+// Classifies entity as a college.
+Relation IsCollege(entity);
+// Classifies entity as a campus.
+Relation IsCampus(entity);
+// Classifies entity as a curriculum.
+Relation IsCurriculum(entity);
+// Classifies entity as a course.
+Relation IsCourse(entity);
+// Classifies entity as an examination.
+Relation IsExamination(entity);
+// Classifies entity as a qualification.
+Relation IsQualification(entity);
+// Classifies entity as a diploma.
+Relation IsDiploma(entity);
+// Classifies entity as a degree.
+Relation IsDegree(entity);
+// Classifies entity as a scholarship.
+Relation IsScholarship(entity);
+// Classifies entity as tuition fee.
+Relation IsTuitionFee(entity);
+// Classifies entity as student debt.
+Relation IsStudentDebt(entity);
+// Classifies entity as enrollment.
+Relation IsEnrollment(entity);
+// Classifies entity as graduation.
+Relation IsGraduation(entity);
+// Classifies entity as a school board.
+Relation IsSchoolBoard(entity);
+// Classifies entity as a headteacher.
+Relation IsHeadteacher(entity);
+// Classifies entity as a lecturer.
+Relation IsLecturer(entity);
+// Classifies entity as a professor.
+Relation IsProfessor(entity);
+// Classifies entity as academic freedom.
+Relation IsAcademicFreedom(entity);
+// Classifies entity as literacy.
+Relation IsLiteracy(entity);
+// Classifies entity as numeracy.
+Relation IsNumeracy(entity);
+// Classifies entity as special education.
+Relation IsSpecialEducation(entity);
+// Classifies entity as a school meal.
+Relation IsSchoolMeal(entity);
+// Classifies entity as an archive.
+Relation IsArchive(entity);
+// In enrollment, student enrolls in course at institution.
+Relation Enrolls(enrollment,student,institution,course);
+// In admission, institution admits student to program.
+Relation AdmitsStudent(admission,institution,student,program);
+// In graduation, student earns qualification from institution.
+Relation Graduates(graduation,student,institution,qualification);
+// In study, student studies subject at institution.
+Relation Studies(study,student,subject,institution);
+// In examination, institution examines students in subject.
+Relation ExaminesStudents(examination,institution,students,subject);
+// In award, institution grants student amount as a scholarship.
+Relation AwardsScholarship(award,institution,student,amount);
+// In increase, institution raises program tuition by amount.
+Relation RaisesTuition(increase,institution,program,amount);
+// In reform, authority changes curriculum through change.
+Relation ReformsCurriculum(reform,authority,curriculum,change);
+// In closure, authority closes school for reason.
+Relation ClosesSchool(closure,authority,school,reason);
+// In reopening, authority reopens school.
+Relation ReopensSchool(reopening,authority,school);
+// In report, institution reports enrollment quantity for period.
+Relation ReportsEnrollment(report,institution,period,quantity);
+// In measurement, source measures population's literacy rate.
+Relation MeasuresLiteracy(measurement,source,population,rate);
+// In census, authority counts population during period.
+Relation ConductsCensus(census,authority,population,period);
+// In report, source reports population quantity for region.
+Relation ReportsPopulation(report,source,region,quantity);
+// In report, source reports population's poverty rate.
+Relation ReportsPoverty(report,source,population,rate);
+// In provision, agency provides benefit to recipient.
+Relation ProvidesBenefit(provision,agency,recipient,benefit);
+// In change, authority extends program eligibility to population.
+Relation ExpandsEligibility(change,authority,program,population);
+// In change, authority restricts population's eligibility for program.
+Relation RestrictsEligibility(change,authority,program,population);
+// In distribution, provider distributes food to recipient.
+Relation DistributesFood(distribution,provider,recipient,food);
+// In care, provider gives children childcare service.
+Relation ProvidesChildcare(care,provider,children,service);
+// In care, provider gives recipients elder-care service.
+Relation ProvidesElderCare(care,provider,recipients,service);
+// In protest, participants call on authority over demand.
+Relation Protests(protest,participants,authority,demand);
+// In organization, organizer arranges rally at place.
+Relation OrganizesRally(organization,organizer,rally,place);
+// In signing, signer signs petition.
+Relation SignsPetition(signing,signer,petition);
+// In boycott, participants boycott target for reason.
+Relation Boycotts(boycott,participants,target,reason);
+// In restriction, authority restricts population's exercise of right.
+Relation RestrictsRight(restriction,authority,population,right);
+// In protection, authority protects population's exercise of right.
+Relation ProtectsRight(protection,authority,population,right);
+// In allegation, complainant alleges discrimination by respondent on basis.
+Relation AllegesDiscrimination(allegation,complainant,respondent,basis);
+// In improvement, provider improves population's access to service.
+Relation ImprovesAccess(improvement,provider,service,population);
+// In consultation, authority seeks population's views on proposal.
+Relation ConsultsPublic(consultation,authority,population,proposal);
+// In donation, donor gives amount to recipient.
+Relation Donates(donation,donor,recipient,amount);
+// In volunteering, person volunteers for task with organization.
+Relation Volunteers(volunteering,person,organization,task);
+// In campaign, organizer raises audience's awareness of issue.
+Relation RaisesAwareness(campaign,organizer,audience,issue);

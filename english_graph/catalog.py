@@ -627,7 +627,7 @@ def describe_basic_rules() -> str:
 
     return "\n".join((
         "// Predicate signatures: x/y are node parameters; {v} is an optional literal.",
-        "// Specification follows ../grammar-meta.txt. Literals are Req payloads, never node values.",
+        "// Legacy internal JSON-profile notation, not the current imported-world u+ format.",
         *(signature(row) for row in REQUIREMENTS if row.name not in derived_names),
         "",
         *(signature(BY_NAME[name]) for name in derived_names),
@@ -669,9 +669,16 @@ def describe_rules() -> str:
 
 def describe() -> str:
     from .corpus import build_corpus
+    from AI.worlds import DEFAULT_REGISTRY
 
+    world = DEFAULT_REGISTRY.world("Human")
     return "\n".join((
-        describe_rules(),
+        "// Human world: import Human; exposes Human_* relations.",
+        "// Canonical Relation definitions live in AI/Rel/Human/*.rel, including subfolders.",
+        "// This catalogue is a readable concatenation, not another independently loaded world file.",
+        "// English JSON admission still uses its existing Req_ API; u+ exports use an explicit adapter.",
+        *(f"// World file: {path.name}\n{path.read_text().rstrip()}" for path in world.files),
+        "// Rich legacy scene recognizers remain internal JSON-profile specifications, not migrated executable world rules.",
         EXAMPLES_MARKER,
         "",
         "\n\n".join(clip.render() for clip in build_corpus()),

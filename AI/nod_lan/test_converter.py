@@ -1,291 +1,155 @@
-import json
-import re
 import unittest
-from pathlib import Path
 
-from nod.language import LanguageError, run_source
+from nod.language import LanguageError
 
-from .converter import MAX_REQ, analyze_req, from_req, round_trip, source_set, to_req
-from .reductions import BINARY, UNARY, grammar_coverage, lower
-from .semantic_graph import OPERATORS, catalogue, parse_req
+from .converter import compile_rel, inspect_rel, source_set, to_rel
+from .reductions import grammar_coverage
+from .semantic_graph import parse_rel
 
 
-ROOT = Path(__file__).resolve().parents[2]
-MINIMAL = """global{
-    Counter{
-        node value;
-        Req_IsInt(value);
+MINIMAL = """import Core;
+
+global {
+    Counter @Core_Class {
+        node value @Core_Int;
     }
-    Req_IsClass(Counter);
 }
 """
 COUNTER = """package main {
 class Counter {Int value;}
 constructor func Counter(Int value) Counter {this.value=value;}
 func Counter.add(Int amount) Int {this.value=this.value+amount;return this.value;}
-Counter counter=Counter(3);
-Counter alias=counter;
+Counter counter=Counter(3);Counter alias=counter;
 print(alias.add(2));print(counter.value);print(counter==alias);
 }"""
 
 
 class ConversionTests(unittest.TestCase):
-    def test_exact_user_counter_shape_from_fragment_and_full_source(self):
-        self.assertEqual(to_req("class Counter { Int value; }"), MINIMAL)
-        self.assertEqual(to_req("package main {class Counter {Int value;}}"), MINIMAL)
+    def test_exact_minimal_annotation_output(self):
+        self.assertEqual(to_rel("class Counter {Int value;}"), MINIMAL)
+        self.assertEqual(to_rel("package main{class Counter{value:Int;}}"), MINIMAL)
+        self.assertEqual(to_rel("class Counter{@@Int value;}"), MINIMAL)
 
-    def test_handwritten_req_inverse_needs_no_tokens_or_source(self):
-        files = from_req(MINIMAL)
-        self.assertEqual(files["main.nod"], "package main {\nclass Counter{\nInt value;\n}\n}")
-        self.assertEqual(run_source(files["main.nod"])["output"], [])
+    def test_counter_is_readable_annotated_rel_not_old_scaffolding(self):
+        text = to_rel(COUNTER)
+        for expected in (
+            "Counter @Core_Class", "create_Counter @Core_Constructor",
+            "add @Core_Method", "set_value @Core_Assign", "@Core_Assign.target",
+            "@Core_Assign.value @Core_Add", "print_equal @Core_Equal @Core_Print",
+            "ref(global.program.create_Counter.params.value)",
+        ):
+            self.assertIn(expected, text)
+        for forbidden in ("Req_", "_g1", "TokenSequence", "Core_SetTarget", "Core_SetValue", "SlotIndex", "SourceText"):
+            self.assertNotIn(forbidden, text)
 
-    def test_editing_semantic_constraint_changes_type(self):
-        result = from_req(MINIMAL.replace("Req_IsInt", "Req_IsBool"))
-        self.assertIn("Bool value;", result["main.nod"])
-        self.assertNotIn("Int value;", result["main.nod"])
+    def test_compact_nested_expression_is_its_own_result(self):
+        graph = parse_rel(to_rel("package main{print(1+2);}"))
+        addition = next(rel for rel in graph.relations if rel.name == "Core_Add")
+        self.assertEqual(len(addition.arguments), 3)
+        self.assertEqual(graph.entities[addition.arguments[0]].kind, "context")
+        self.assertTrue(any(rel.name == "Core_Print" and rel.arguments == addition.arguments[:1]
+                            for rel in graph.relations))
+        self.assertEqual(len(graph.entities) - 1, 4)  # main, addition, left, right
 
-    def test_field_membership_and_other_rules_actually_execute(self):
-        result = analyze_req(MINIMAL)
-        self.assertFalse(any(fact["predicate"] == "Req_FieldOf" for fact in result["inferences"]))
-        self.assertTrue(any(fact["predicate"] == "Req_IsScalarBinding" for fact in result["inferences"]))
-        self.assertTrue(any(fact["predicate"] == "Req_IsTypeDeclaration" for fact in result["inferences"]))
-        self.assertEqual(from_req(result["decorated"]), from_req(MINIMAL))
+    def test_all_generated_multiargument_roles_are_direct_unique_members(self):
+        graph = parse_rel(to_rel(COUNTER))
+        for relation in graph.relations:
+            self.assertEqual(len(set((relation.owner, *relation.arguments))), len(relation.arguments) + 1)
+            if len(relation.arguments) > 1:
+                context = relation.arguments[0]
+                self.assertTrue(graph.entities[context].context)
+                self.assertTrue(all(graph.entities[member].parent == context for member in relation.arguments[1:]))
+        graph.snapshot()
 
-    def test_decorating_cannot_invent_class_or_literal_type(self):
-        graph = parse_req('global{node x;Req_IntValue(x,"3");}')
-        graph.decorate()
-        names = {fact.predicate for fact in graph.facts}
-        self.assertIn("Req_IsExpression", names)
-        self.assertNotIn("Req_IsInt", names)
-        self.assertNotIn("Req_IsClass", names)
+    def test_owner_and_identical_result_share_one_ref_across_distinct_relations(self):
+        graph = parse_rel(to_rel(COUNTER))
+        constructor = next(rel for rel in graph.relations if rel.name == "Core_Constructor")
+        returns = next(rel for rel in graph.relations
+                       if rel.name == "Core_Returns" and rel.arguments[0] == constructor.arguments[0])
+        self.assertEqual(constructor.arguments[1], returns.arguments[1])
+        text = graph.render()
+        self.assertIn("@Core_Constructor.owner @Core_Returns.type", text)
+        self.assertEqual(len(parse_rel(text).entities), len(graph.entities))
 
-    def test_guards_need_both_class_and_scalar_fact(self):
-        for text in (MINIMAL.replace("Req_IsClass(Counter);", ""),
-                     MINIMAL.replace("Req_IsInt(value);", "")):
-            graph = parse_req(text)
-            graph.decorate()
-            self.assertFalse(any(fact.predicate == "Req_FieldOf" for fact in graph.facts))
+    def test_primitive_returns_need_no_separate_type_carrier(self):
+        source = "package main{class A{Int x;}func A.f() Int{return this.x;}}"
+        text = to_rel(source)
+        graph = parse_rel(text)
+        self.assertIn('@Core_ReturnType("Int")', text)
+        self.assertNotIn("Core_Returns", text)
+        self.assertNotIn("node result", text)
+        self.assertEqual(len(graph.entities) - 1, 8)
+        self.assertEqual(len(graph.relations), 6)
+        self.assertLess(len(text), 439)
+        for name in ("Int", "Bool", "Float", "String", "Type", "Prop"):
+            with self.subTest(name=name):
+                text = to_rel(f"package main{{class F{{}}func F.get({name} x) {name}{{return x;}}}}")
+                self.assertIn(f'@Core_ReturnType("{name}")', text)
+                self.assertNotIn("node result", text)
 
-    def test_counter_execution_and_semantic_normal_form(self):
-        result = round_trip(COUNTER)
-        self.assertIn("Req_Params", result["req"])
-        self.assertIn("Req_IsConstructor", result["req"])
-        self.assertIn("Req_Assign", result["req"])
-        self.assertEqual(run_source(result["source"])["output"], ["5", "5", "true"])
-        self.assertEqual(lower(COUNTER)[0], lower(result["source"])[0])
+    def test_expanded_uplus_and_u_represent_the_identical_graph(self):
+        graph = parse_rel(to_rel(COUNTER))
+        for other in (parse_rel(graph.render(annotated=False)), parse_rel(graph.explicit_u(), notation="u")):
+            self.assertEqual(graph.entities, other.entities)
+            self.assertEqual(graph.members, other.members)
+            self.assertEqual(set(graph.relations), set(other.relations))
 
-    def test_no_parser_representation_or_source_escape_hatch(self):
-        req = to_req(COUNTER)
-        for forbidden in ("Req_Nod", "TokenSequence", "Req_Syntax", "SlotIndex", "SourceText", "INTEGER", "LBRACE"):
-            self.assertNotIn(forbidden, req)
+    def test_compile_reports_annotation_expansion_without_source_reconstruction(self):
+        result = compile_rel(COUNTER)
+        self.assertNotIn("source", result)
+        self.assertNotIn("sources", result)
+        self.assertIn("Core_Assign(", result["expanded"])
+        self.assertIn("Core_Assign(global.program.add.body|", result["explicitU"])
+        self.assertTrue(any(row["production"] == "class_decl" and row["meaning"] == "class"
+                            for row in result["reductions"]))
+        self.assertFalse(any(row["production"] in {"name", "path", "postfix", "atom"} for row in result["reductions"]))
+        self.assertTrue(result["inferences"])
 
-    def test_all_shipped_single_file_examples_match_output_variables_objects(self):
-        for path in sorted((ROOT / "nod").glob("*example.nod")):
-            with self.subTest(path=path.name):
-                source = path.read_text()
-                result = round_trip(source)
-                original, rebuilt = run_source(source), run_source(result["source"])
-                for key in ("output", "variables", "objects"):
-                    self.assertEqual(rebuilt[key], original[key], key)
-                self.assertEqual(from_req(result["decorated"])["main.nod"], result["source"])
+    def test_inspection_accepts_handwritten_annotations(self):
+        result = inspect_rel("import Core; global{Counter@Core_Class{node value@Core_Int;}}")
+        self.assertGreater(result["stats"]["relations"], result["baseStats"]["relations"])
+        self.assertIn("Core_ViewDescription", result["decorated"])
+        self.assertNotIn("source", result)
 
-    def test_shipped_multifile_examples_preserve_initialization(self):
-        for path in sorted((ROOT / "nod").glob("*example.json")):
-            with self.subTest(path=path.name):
-                payload = json.loads(path.read_text())
-                result = round_trip(payload["source"], payload["sources"])
-                original = run_source(payload["source"], payload["sources"])
-                rebuilt = run_source(result["source"], result["sources"])
-                for key in ("output", "variables", "objects"):
-                    self.assertEqual(rebuilt[key], original[key])
-                self.assertEqual(set(result["sources"]), set(payload["sources"]))
-                self.assertEqual(
-                    [(row["file"], row["package"], row["name"]) for row in original["initializationOrder"]],
-                    [(row["file"], row["package"], row["name"]) for row in rebuilt["initializationOrder"]],
-                )
+    def test_equivalent_parentheses_and_string_escapes_do_not_change_graph(self):
+        self.assertEqual(to_rel("package main{print(1);}"), to_rel("package main{print(((1)));}"))
+        self.assertEqual(to_rel(r'package main{print("\u0061");}'), to_rel('package main{print("a");}'))
 
-    def test_all_binary_and_unary_reductions_and_precedence(self):
-        expressions = ["1+2*3", "-7/3", "-7%3", "1==2", "1!=2", "1<2", "1<=2",
-                       "2>1", "2>=1", "1-2", "3*4", "true&&false", "true||false",
-                       "true&false", "true|false", "!false", "+3", "-3"]
-        source = "package main {" + "".join(f"print({value});" for value in expressions) + "}"
-        result = round_trip(source)
-        self.assertEqual(run_source(result["source"])["output"], run_source(source)["output"])
-        for kind in set(BINARY.values()) | set(UNARY.values()):
-            self.assertIn(OPERATORS[kind] + "(", result["req"])
+    def test_graph_reserved_and_relation_prefixed_source_names_are_preserved(self):
+        result = compile_rel("package main{class global{Int node;}class Core_Custom{Bool ref;}global g;print(g.node);}")
+        self.assertIn('@Core_Label("global")', result["rel"])
+        self.assertIn("Core_Custom", result["rel"])
 
-    def test_type_first_colon_parentheses_have_same_semantics(self):
-        a = "class C{Int value;}"
-        b = "class C{value:Int;}"
-        self.assertEqual(to_req(a), to_req(b))
-        self.assertEqual(to_req(a), to_req("class C{@@Int value;}"))
-        self.assertEqual(to_req("package main {print(1);}"), to_req("package main {print(((1)));}"))
+    def test_no_inverse_api_survives_the_replacement(self):
+        import AI.nod_lan.converter as converter
+        import AI.nod_lan.reductions as reductions
+        for name in ("from_req", "round_trip", "generate", "to_req"):
+            self.assertFalse(hasattr(converter, name), name)
+        self.assertFalse(hasattr(reductions, "emit"))
 
-    def test_graph_reserved_and_req_prefixed_source_names_round_trip(self):
-        source = "package main {class global{Int node;Bool ref;}class Req_Custom{Int value;}global g;print(g.node);}"
-        result = round_trip(source)
-        self.assertIn('Req_SourceName', result["req"])
-        self.assertEqual(run_source(result["source"])["output"], ["0"])
-
-    def test_handwritten_method_owner_is_a_semantic_relation(self):
-        req = """global{
-C{}
-show{
-    parameters{}
-    body{}
-    Req_IsParameterList(parameters);
-    Req_IsBlock(body);
-}
-Req_IsClass(C);
-Req_IsFunction(show);
-Req_IsProcedure(show);
-Req_Parameters(show,global.show.parameters);
-Req_Body(show,global.show.body);
-Req_StaticOwner(show,C);
-}"""
-        source = from_req(req)["main.nod"]
-        self.assertIn("static func C.show()", source)
-        self.assertEqual(run_source(source)["output"], [])
-
-    def test_strings_are_decoded_values_not_original_token_spellings(self):
-        source = r'package main {String text="\u0061";print(text+"b");}'
-        equivalent = 'package main {String text="a";print(text+"b");}'
-        self.assertEqual(to_req(source), to_req(equivalent))
-        self.assertEqual(run_source(round_trip(source)["source"])["output"], ["ab"])
-
-    def test_named_scopes_forward_reference_and_recursive_records(self):
-        source = """package main {
-class A{B b;} class B{A a;} class Functions{}
-static func Functions.f(Int n) Int {
-if(n<1){return 1;}else{return n*Functions.f(n-1);}
-}
-print(Functions.f(5));A a;print(a.b.a==nil);
-}"""
-        result = round_trip(source)
-        self.assertEqual(run_source(result["source"])["output"], run_source(source)["output"])
-
-    def test_shadowing_and_control_flow(self):
-        source = """package main {Int x=1;
-if(true){Int x=2;print(x);}else{print(0);}
-while(x<3){x=x+1;} require(x==3); print(x);}"""
-        self.assertEqual(run_source(round_trip(source)["source"])["output"], ["2", "3"])
-
-    def test_public_const_alias_and_procedure_reductions(self):
-        source = """package main {
-public class C {public TypeAlias T=Int; public const Int x;}
-static func C.show(const Int x){print(x);}
-C.show(3);
-}"""
-        result = round_trip(source)
-        self.assertIn("Req_IsProcedure", result["req"])
-        self.assertIn("Req_AliasDefinition", result["req"])
-        self.assertNotIn("Req_IsAlias", result["req"])
-        self.assertEqual(run_source(result["source"])["output"], ["3"])
-
-    def test_explicit_and_implicit_packages_empty_inputs(self):
-        for source in ("", "package main {}", "package library {class X{}}"):
-            with self.subTest(source=source):
-                result = round_trip(source)
-                self.assertEqual(lower(source)[0], lower(result["source"])[0])
-        self.assertIn("package main", from_req("global{}")["main.nod"])
-
-    def test_semantically_invalid_program_does_not_gain_checked_authority(self):
-        result = round_trip("package main {Int x=true;}")
+    def test_compiling_checks_types_not_just_structure(self):
         with self.assertRaises(LanguageError):
-            run_source(result["source"])
+            compile_rel("package main{Int x=true;}")
+        graph = to_rel("package main{Int x=true;}")
+        self.assertIn("Core_Init", graph)  # raw lowering is distinct from checking
 
-    def test_formal_mode_has_no_runtime_effects(self):
-        result = round_trip('package main {class C{}check C:Type;print("never");}')
-        run = run_source(result["source"])
-        self.assertNotIn("never", run["output"])
-        self.assertEqual(len(run["theory"]["reports"]), 1)
+    def test_complete_source_grammar_dispatch_remains_explicit(self):
+        self.assertEqual(grammar_coverage()["missing"], [])
+        self.assertEqual(grammar_coverage()["productions"], 55)
 
-    def test_duplicate_facts_bypass(self):
-        duplicate = MINIMAL.replace("Req_IsInt(value);", "Req_IsInt(value);Req_IsInt(value);")
-        self.assertEqual(from_req(duplicate), from_req(MINIMAL))
-
-    def test_identity_renaming_retains_source_name(self):
-        graph = MINIMAL.replace("Counter", "Other")
-        self.assertIn("class Other", from_req(graph)["main.nod"])
-        graph = MINIMAL.replace("value", "_field").replace("Req_IsInt(_field);", 'Req_IsInt(_field);Req_SourceName(_field,"value");')
-        self.assertIn("Int value;", from_req(graph)["main.nod"])
-
-    def test_explicit_ref_operand_positions(self):
-        graph = """global{
-node one;Req_IntValue(one,"1");
-operands{ref(global.one) a;ref(global.one) b;Req_After(b,a);}
-node result;Req_Add(operands,result);
-print{ref(global.result) argument;}
-Req_IsPrint(print);Req_PrintedValue(print,global.print.argument);
-}"""
-        # Literal helper one is not itself a top-level statement.
-        with self.assertRaises(LanguageError):
-            from_req(graph)
-        graph = """global{
-statement{
-node one;Req_IntValue(one,"1");
-operands{ref(global.statement.one) a;ref(global.statement.one) b;Req_After(b,a);}
-node result;Req_Add(operands,result);
-}
-Req_IsPrint(statement);Req_PrintedValue(statement,global.statement.result);
-}"""
-        self.assertEqual(run_source(from_req(graph)["main.nod"])["output"], ["2"])
-
-    def test_bad_graphs_report_explicit_errors(self):
-        graphs = [
-            MINIMAL.replace("Req_IsClass", "Req_NodVerified"),
-            MINIMAL.replace("Req_IsInt", "Req_Unknown"),
-            MINIMAL.replace("Req_IsInt(value);", "Req_IsInt(value);Req_IsBool(value);"),
-            MINIMAL.replace("Req_IsClass(Counter);", "Req_IsClass(missing);"),
-            MINIMAL.replace("node value;", "node value;node value;"),
-            MINIMAL.replace("node value;", "node value;node unused;"),
-            MINIMAL.replace("Req_IsClass(Counter);", "Req_IsClass(global);"),
-            'global{node c;Req_IsClass(c);}',
-            'global{c{Req_IsClass(c);}}',
-            'global{node x;Req_HasType(x,x);}',
-            'global{Req_IsClass(c);c{}}',
-            'global{node x;Req_NameReference(x,"x);print(4);");}',
-            'global{c{node x;Req_IsInt(x);}Req_IsClass(c);Req_IsProcedure(c);}',
-            MINIMAL + "node outside;",
-            'global{node x;Req_IntValue(x,"-4");}',
-        ]
-        for graph in graphs:
-            with self.subTest(graph=graph[:80]), self.assertRaises(LanguageError):
-                from_req(graph)
-
-    def test_order_cycles_and_conflicting_roles_fail(self):
-        bad = """global{program[
-node first;Req_IntValue(first,"1");Req_PrintExpr(first);
-node second;Req_IntValue(second,"2");Req_PrintExpr(second);
-Req_After(first,second);
-]Req_IsMain(program);}"""
-        with self.assertRaises(LanguageError):
-            from_req(bad)
-        bad = MINIMAL.replace("Req_IsInt(value);", 'Req_IsInt(value);Req_SourceName(value,"first");Req_SourceName(value,"second");')
-        with self.assertRaises(LanguageError):
-            from_req(bad)
-
-    def test_invalid_filenames_input_types_and_limits(self):
-        for filename in ("main.nod", "../x", "/x", "a//b", "a\\b", "a:b", "a/./b", "a\x00b"):
+    def test_source_set_input_and_filename_budgets(self):
+        for filename in ("main.nod", "../x", "/x", "a//b", "a\\b", "a:b", "a/./b", "a\x00b", " x.nod"):
             with self.subTest(filename=filename), self.assertRaises(LanguageError):
-                to_req("", {filename: ""})
+                source_set("", {filename: ""})
         for source, sources in ((None, {}), ("", []), ("", {1: ""}), ("", {"x": 1})):
             with self.subTest(source=source, sources=sources), self.assertRaises(LanguageError):
                 source_set(source, sources)
         with self.assertRaises(LanguageError):
-            from_req(" " * (MAX_REQ + 1))
+            to_rel(" " * 32001)
         with self.assertRaises(LanguageError):
-            to_req(" " * 32001)
+            to_rel("", {f"{index}.nod": "" for index in range(33)})
         with self.assertRaises(LanguageError):
-            to_req("", {f"{index}.nod": "" for index in range(33)})
-
-    def test_catalogue_and_actual_lark_dispatch_coverage(self):
-        self.assertEqual(grammar_coverage()["missing"], [])
-        signatures, rules = catalogue()
-        self.assertGreaterEqual(len(rules), 202)
-        self.assertGreater(sum(not rule.compact for rule in rules), 0)
-        self.assertTrue(all(rule.text.startswith("<!") and rule.text.endswith("!>") for rule in rules))
-        self.assertIn("Req_PrintExpr", signatures)
+            to_rel("package main{}", {"part.nod": "class MissingPackage{}"})
 
 
 if __name__ == "__main__":

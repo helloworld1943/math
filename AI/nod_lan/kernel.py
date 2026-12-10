@@ -1,4 +1,4 @@
-"""Compile semantic Req meanings directly to the shared Nod semantic kernel.
+"""Compile annotated Rel meanings directly to the shared Nod semantic kernel.
 
 No Nod source emitter or parser participates in this execution boundary.
 Internal descriptions adapt the shared kernel's input ABI, not the user graph.
@@ -17,11 +17,16 @@ from nod.runtime import World
 from nod import standard
 
 from .reductions import BINARY, UNARY, Meaning, term
-from .semantic_graph import SemanticGraph, parse_req
-from .direct import DirectDecoder
+from .semantic_graph import RelGraph, parse_rel, signatures
+from .codec import Reader
 
 
 LIBRARY = Path(__file__).with_name("lib")
+
+
+def signature_digest() -> str:
+    definitions = [(name, signature.roles, signature.payload) for name, signature in sorted(signatures().items())]
+    return hashlib.sha256(json.dumps(definitions, ensure_ascii=True).encode()).hexdigest()
 
 
 class KernelBuilder:
@@ -217,68 +222,70 @@ class KernelBuilder:
 def project_units(project: Meaning) -> dict[str, tuple[Meaning, ...]]:
     if any(member.kind == "main" for member in project.members):
         if len(project.members) != 1:
-            raise LanguageError("req", "An ordered main program cannot mix with other root declarations")
+            raise LanguageError("rel", "An ordered main program cannot mix with other root declarations")
         project = term("project", members=project.members[0].members)
     if any(member.kind == "unit" for member in project.members):
         if not all(member.kind == "unit" for member in project.members):
-            raise LanguageError("req", "Source units cannot mix with implicit-main declarations")
+            raise LanguageError("rel", "Source units cannot mix with implicit-main declarations")
         units = {}
         for unit in project.members:
             if unit.value in units or any(member.kind != "package" for member in unit.members):
-                raise LanguageError("req", "Source units need unique filenames and package members")
+                raise LanguageError("rel", "Source units need unique filenames and package members")
             units[unit.value] = unit.members
         if "main.nod" not in units:
-            raise LanguageError("req", "A project needs main.nod")
+            raise LanguageError("rel", "A project needs main.nod")
         return units
     if any(member.kind == "package" for member in project.members):
         if not all(member.kind == "package" for member in project.members):
-            raise LanguageError("req", "Explicit and implicit package scopes cannot mix")
+            raise LanguageError("rel", "Explicit and implicit package scopes cannot mix")
         return {"main.nod": project.members}
     return {"main.nod": (term("package", "main", members=project.members),)}
 
 
-def programs_from_graph(graph: SemanticGraph) -> dict[str, Program]:
-    project = DirectDecoder(graph).root()
+def programs_from_graph(graph: RelGraph) -> dict[str, Program]:
+    project = Reader(graph).root()
     return {filename: KernelBuilder().program(packages) for filename, packages in project_units(project).items()}
 
 
 def standard_program(package: str) -> Program | None:
     if package not in standard.SOURCES:
         return None
-    filename = package.replace(".", "_") + ".req"
+    filename = package.replace(".", "_") + ".rel"
     path = LIBRARY / filename
     if not path.is_file():
-        raise LanguageError("kernel", "Compiled standard Req library is missing; run python -m AI.nod_lan.kernel --build-stdlib")
+        raise LanguageError("kernel", "Compiled standard Rel library is missing; run python -m AI.nod_lan.kernel --build-stdlib")
     text = path.read_text()
     source = standard.source(package)
     digest = hashlib.sha256(source.encode()).hexdigest() if source is not None else ""
-    if not text.startswith("// source-sha256:" + digest + "\n"):
-        raise LanguageError("kernel", f"Compiled standard Req module {package} is stale; rebuild it")
+    header = "// source-sha256:" + digest + "\n// rel-signatures-sha256:" + signature_digest() + "\n"
+    if not text.startswith(header):
+        raise LanguageError("kernel", f"Compiled standard Rel module {package} is stale; rebuild it")
     return compiled_standard_program(package, text)
 
 
 @lru_cache(maxsize=2)
 def compiled_standard_program(package: str, text: str) -> Program:
-    graph = parse_req(text)
+    graph = parse_rel(text)
     graph.snapshot()
-    units = project_units(DirectDecoder(graph).root())
+    units = project_units(Reader(graph).root())
     packages = units["main.nod"]
     if len(packages) != 1 or packages[0].value != package:
-        raise LanguageError("kernel", f"Standard Req must declare exact package {package}")
+        raise LanguageError("kernel", f"Standard Rel must declare exact package {package}")
     graph.decorate()
     return KernelBuilder().program(packages)
 
 
-def execute_req(text: str, *, check_only: bool = False) -> dict[str, object]:
+def execute_rel(text: str, *, check_only: bool = False) -> dict[str, object]:
     try:
-        return _execute_req(text, check_only=check_only)
+        return _execute_rel(text, check_only=check_only)
     except RecursionError as error:
-        raise LanguageError("limit", "Req execution descriptions are too deeply nested") from error
+        raise LanguageError("limit", "Rel execution descriptions are too deeply nested") from error
 
 
-def _execute_req(text: str, *, check_only: bool = False) -> dict[str, object]:
-    graph = parse_req(text)
+def _execute_rel(text: str, *, check_only: bool = False) -> dict[str, object]:
+    graph = parse_rel(text)
     stats = graph.snapshot()
+    diagram = graph.diagram()
     programs = programs_from_graph(graph)
     graph.decorate()
     world = World.from_programs(programs, standard_provider=standard_program)
@@ -291,22 +298,23 @@ def _execute_req(text: str, *, check_only: bool = False) -> dict[str, object]:
             "output", "variables", "objects", "variableViews", "semanticTypes", "classes", "functions",
             "initializationOrder", "executionOrder", "theory",
         ) if key in result},
-        "execution": result.get("execution", "Direct Req execution through shared Nod semantic kernel"),
+        "execution": result.get("execution", "Direct Rel execution through shared Nod semantic kernel"),
         "engine": "Shared Nod semantic kernel; no Nod source generation or parsing",
         "inputGraph": stats,
+        "diagram": diagram,
     }
 
 
 def build_stdlib() -> None:
-    from .converter import to_req
+    from .converter import to_rel
     LIBRARY.mkdir(exist_ok=True)
     for package in standard.SOURCES:
         source = standard.source(package)
         if source is None:
             raise LanguageError("kernel", f"Missing standard source {package}")
         digest = hashlib.sha256(source.encode()).hexdigest()
-        path = LIBRARY / (package.replace(".", "_") + ".req")
-        path.write_text("// source-sha256:" + digest + "\n" + to_req(source))
+        path = LIBRARY / (package.replace(".", "_") + ".rel")
+        path.write_text("// source-sha256:" + digest + "\n// rel-signatures-sha256:" + signature_digest() + "\n" + to_rel(source))
         print(f"Compiled {package} -> {path.name}")
 
 

@@ -55,6 +55,8 @@ class CorpusTests(unittest.TestCase):
                         ))
 
     def test_serialized_clips_preserve_scope_values_modes_and_text(self):
+        from AI.nod_lan.semantic_graph import parse_rel
+        from .world_format import export_graph
         for clip in self.clips:
             with self.subTest(tag=clip.tag):
                 text = clip.render()
@@ -62,36 +64,39 @@ class CorpusTests(unittest.TestCase):
                 self.assertNotIn("<=", text)
                 self.assertNotRegex(text, r"node \w+\s*=")
                 self.assertNotRegex(text, r"@(negative|attributed|uncertain|conditional)")
-                root = parse_example(text)
-                self.assertEqual(root, clip.meta_context())
-                definitions, records = validate_example(root)
-                self.assertEqual(
-                    [path.rsplit(".", 1)[1] for path, item in definitions.items()
-                     if isinstance(item, Ordinary)],
-                    [entity.symbol for entity in clip.entities],
-                )
+                self.assertIn("import Human;", text)
+                self.assertNotIn("Req_", text)
+                graph = parse_rel(text)
+                expected_graph = export_graph(clip.meta_context())
+                self.assertEqual(graph.entities, expected_graph.entities)
+                self.assertEqual(set(graph.relations), set(expected_graph.relations))
+                graph.snapshot()
                 decoded, values = [], {}
-                for record in records:
-                    if record.predicate not in BY_NAME:
+                for record in graph.relations:
+                    predicate = "Req_" + record.name.removeprefix("Human_")
+                    if predicate not in BY_NAME:
                         continue
                     polarity, mode = "positive", "asserted"
                     if record.owner != "global.scene":
-                        markers = {item.predicate for item in records if item.arguments == (record.owner,)}
-                        polarity = "negative" if "Req_IsNegativeClaim" in markers else "positive"
+                        markers = {item.name for item in graph.relations if item.arguments == (record.owner,)}
+                        polarity = "negative" if "Human_IsNegativeClaim" in markers else "positive"
                         for label in ("attributed", "uncertain", "conditional"):
-                            if f"Req_Is{label.capitalize()}Claim" in markers:
+                            if f"Human_Is{label.capitalize()}Claim" in markers:
                                 mode = label
-                        for path in record.arguments:
-                            ref = definitions[path]
-                            self.assertIsInstance(ref, Reference)
-                            self.assertEqual(ref.target, "global.scene." + path.rsplit(".", 1)[1])
-                    args = tuple(path.rsplit(".", 1)[1] for path in record.arguments)
-                    decoded.append((record.predicate, args, polarity, mode))
-                    if record.literal is not None:
-                        values[args[0]] = (json.loads(record.literal) if record.predicate == "Req_IsNumber"
-                                           else record.literal)
-                self.assertEqual(decoded, [(fact.predicate, fact.arguments, fact.polarity, fact.mode)
-                                           for fact in clip.facts])
+                    targets = record.arguments
+                    if len(targets) > 1:
+                        targets = targets[1:]
+                    resolved = []
+                    for target in targets:
+                        while graph.entities[target].target is not None:
+                            target = graph.entities[target].target
+                        resolved.append(target.rsplit(".", 1)[-1])
+                    args = tuple(resolved)
+                    decoded.append((predicate, args, polarity, mode))
+                    if record.payload is not None:
+                        values[args[0]] = json.loads(record.payload) if predicate == "Req_IsNumber" else record.payload
+                self.assertCountEqual(decoded, [(fact.predicate, fact.arguments, fact.polarity, fact.mode)
+                                                for fact in clip.facts])
                 self.assertEqual(values, {entity.symbol: entity.value for entity in clip.entities
                                           if entity.value is not None})
                 self.assertIn(f"// text: {clip.english}\n", text)
@@ -121,10 +126,10 @@ class CorpusTests(unittest.TestCase):
 
     def test_travel_example_contains_input_facts_not_compiler_decorations(self):
         clip = next(clip for clip in self.clips if clip.tag == "traveling-to-school")
-        self.assertIn("Req_IsTraveling(x1);", clip.render())
+        self.assertIn("@Human_IsTraveling", clip.render())
         self.assertTrue(any("Req_IsMoving(x1)" in rule for rule in clip.rules))
-        self.assertNotIn("Req_IsMoving(", clip.render())
-        self.assertNotIn("Req_IsEvent(", clip.render())
+        self.assertNotIn("@Human_IsMoving", clip.render())
+        self.assertNotIn("@Human_IsEvent", clip.render())
 
     def test_uncertain_negative_and_reported_links_are_not_promoted(self):
         for polarity, mode in (("negative", "asserted"), ("positive", "uncertain"),

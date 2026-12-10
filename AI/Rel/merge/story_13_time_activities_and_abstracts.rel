@@ -1,0 +1,260 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Identifies entity as a time.
+Relation IsTime(entity);
+// Identifies entity as a moment.
+Relation IsMoment(entity);
+// Identifies entity as a day.
+Relation IsDay(entity);
+// Identifies entity as a night.
+Relation IsNight(entity);
+// Identifies entity as a morning.
+Relation IsMorning(entity);
+// Identifies entity as a noon.
+Relation IsNoon(entity);
+// Identifies entity as an afternoon.
+Relation IsAfternoon(entity);
+// Identifies entity as an evening.
+Relation IsEvening(entity);
+// Identifies entity as a midnight.
+Relation IsMidnight(entity);
+// Identifies entity as a dawn.
+Relation IsDawn(entity);
+// Identifies entity as a sunset.
+Relation IsSunset(entity);
+// Identifies entity as a week.
+Relation IsWeek(entity);
+// Identifies entity as a weekend.
+Relation IsWeekend(entity);
+// Identifies entity as a month.
+Relation IsMonth(entity);
+// Identifies entity as a year.
+Relation IsYear(entity);
+// Classifies entity as a season of the year, not a sporting season.
+Relation IsSeason(entity);
+// Identifies entity as the spring season, not a coil or jumping action.
+Relation IsSpringSeason(entity);
+// Identifies entity as a summer.
+Relation IsSummer(entity);
+// Identifies entity as an autumn.
+Relation IsAutumn(entity);
+// Identifies entity as a winter.
+Relation IsWinter(entity);
+// Identifies entity as the day containing the intended reference time.
+Relation IsToday(entity);
+// Identifies entity as the day before the intended reference day.
+Relation IsYesterday(entity);
+// Identifies entity as the day after the intended reference day.
+Relation IsTomorrow(entity);
+// Identifies entity as a birthday.
+Relation IsBirthday(entity);
+// Identifies entity as a holiday.
+Relation IsHoliday(entity);
+// Identifies entity as a Christmas holiday occasion.
+Relation IsChristmas(entity);
+// Identifies entity as a Halloween holiday occasion.
+Relation IsHalloween(entity);
+// Identifies entity as an Easter holiday occasion.
+Relation IsEaster(entity);
+// Identifies entity as a vacation.
+Relation IsVacation(entity);
+// Identifies entity as a bedtime.
+Relation IsBedtime(entity);
+// Identifies entity as a naptime.
+Relation IsNaptime(entity);
+// Identifies entity as a mealtime.
+Relation IsMealtime(entity);
+// Identifies entity as a playtime.
+Relation IsPlaytime(entity);
+// Identifies entity as a party.
+Relation IsParty(entity);
+// Identifies entity as a wedding.
+Relation IsWedding(entity);
+// Identifies entity as a festival.
+Relation IsFestival(entity);
+// Identifies entity as a parade.
+Relation IsParade(entity);
+// Identifies entity as a concert.
+Relation IsConcert(entity);
+// Identifies entity as a show.
+Relation IsShow(entity);
+// Identifies entity as a performance.
+Relation IsPerformance(entity);
+// Identifies entity as a contest.
+Relation IsContest(entity);
+// Identifies entity as a race.
+Relation IsRace(entity);
+// Identifies entity as a journey.
+Relation IsJourney(entity);
+// Identifies entity as an adventure.
+Relation IsAdventure(entity);
+// Identifies entity as a trip.
+Relation IsTrip(entity);
+// Identifies entity as a teaching session or learning activity, not a narrative moral.
+Relation IsLesson(entity);
+// Identifies entity as homework.
+Relation IsHomework(entity);
+// Identifies entity as a chore.
+Relation IsChore(entity);
+// Identifies entity as work.
+Relation IsWork(entity);
+// Identifies entity as a sport.
+Relation IsSport(entity);
+// Identifies entity as the sport football, not a ball object.
+Relation IsFootball(entity);
+// Identifies entity as the sport basketball, not a ball object.
+Relation IsBasketball(entity);
+// Identifies entity as the sport baseball, not a ball object.
+Relation IsBaseball(entity);
+// Identifies entity as the sport tennis.
+Relation IsTennis(entity);
+// Identifies entity as a game of hide-and-seek.
+Relation IsHideAndSeek(entity);
+// Identifies entity as the chasing game tag, not a label.
+Relation IsTagGame(entity);
+// Identifies entity as a game of hopscotch.
+Relation IsHopscotch(entity);
+// Identifies entity as a sandcastle.
+Relation IsSandcastle(entity);
+// Identifies entity as a snowman.
+Relation IsSnowman(entity);
+// Identifies entity as a swing.
+Relation IsSwing(entity);
+// Identifies entity as a slide.
+Relation IsSlide(entity);
+// Identifies entity as a seesaw.
+Relation IsSeesaw(entity);
+// Identifies entity as a trampoline.
+Relation IsTrampoline(entity);
+// Identifies entity as a sound.
+Relation IsSound(entity);
+// Identifies entity as noise.
+Relation IsNoise(entity);
+// Identifies entity as a voice.
+Relation IsVoice(entity);
+// Identifies entity as a song.
+Relation IsSong(entity);
+// Identifies entity as a tune.
+Relation IsTune(entity);
+// Identifies entity as music.
+Relation IsMusic(entity);
+// Identifies entity as a word.
+Relation IsWord(entity);
+// Classifies entity as a linguistic sentence, not a legal punishment.
+Relation IsSentence(entity);
+// Identifies entity as an alphabet.
+Relation IsAlphabet(entity);
+// Identifies entity as a numeral.
+Relation IsNumeral(entity);
+// Identifies entity as a color.
+Relation IsColor(entity);
+// Identifies entity as a shape.
+Relation IsShape(entity);
+// Identifies entity as a quantity.
+Relation IsQuantity(entity);
+// Identifies entity as a group.
+Relation IsGroup(entity);
+// Identifies entity as a team.
+Relation IsTeam(entity);
+// Identifies entity as a pair.
+Relation IsPair(entity);
+// Identifies entity as a pile.
+Relation IsPile(entity);
+// Identifies entity as a line-shaped formation.
+Relation IsLineFormation(entity);
+// Identifies entity as a circular formation.
+Relation IsCircleFormation(entity);
+// Identifies entity as a row.
+Relation IsRow(entity);
+// Identifies entity as a nest.
+Relation IsNest(entity);
+// Identifies entity as a den.
+Relation IsDen(entity);
+// Identifies entity as a burrow.
+Relation IsBurrow(entity);
+// Identifies entity as a web.
+Relation IsWeb(entity);
+// Identifies entity as a hive.
+Relation IsHive(entity);
+// Identifies entity as a kennel.
+Relation IsKennel(entity);
+// Identifies entity as a cage.
+Relation IsCage(entity);
+// Identifies entity as a leash.
+Relation IsLeash(entity);
+// Identifies entity as a collar.
+Relation IsCollar(entity);
+// Identifies entity as a bone used as food or a chew item, not an anatomical part.
+Relation IsBoneFood(entity);
+// Identifies entity as a treat.
+Relation IsTreat(entity);
+// Identifies entity as a footprint.
+Relation IsFootprint(entity);
+// Identifies entity as a trail mark.
+Relation IsTrailMark(entity);
+// Identifies entity as a hole.
+Relation IsHole(entity);
+// Identifies entity as a crack.
+Relation IsCrack(entity);
+// Identifies entity as a dent.
+Relation IsDent(entity);
+// Identifies entity as a mark.
+Relation IsMark(entity);
+// Identifies entity as a stain.
+Relation IsStain(entity);
+// Identifies entity as a knot.
+Relation IsKnot(entity);
+// Identifies entity as a gift giving occasion.
+Relation IsGiftGivingOccasion(entity);
+// Identifies entity as a rule.
+Relation IsRule(entity);
+// Identifies entity as a habit.
+Relation IsHabit(entity);
+// Identifies entity as a skill.
+Relation IsSkill(entity);
+// Identifies entity as an idea.
+Relation IsIdea(entity);
+// Identifies entity as a choice.
+Relation IsChoice(entity);
+// Identifies entity as a chance.
+Relation IsChance(entity);
+// Identifies entity as a secret.
+Relation IsSecret(entity);
+// Identifies entity as a joke.
+Relation IsJoke(entity);
+// Identifies entity as a riddle.
+Relation IsRiddle(entity);
+// Identifies entity as a wish.
+Relation IsWish(entity);
+// Identifies entity as the content of a dream, not an asserted occurrence.
+Relation IsDreamContent(entity);
+// Identifies entity as remembered content within its intended scope.
+Relation IsMemoryContent(entity);
+// Identifies entity as a mistake.
+Relation IsMistake(entity);
+// Identifies entity as an achievement.
+Relation IsAchievement(entity);
+// Identifies entity as a reward.
+Relation IsReward(entity);
+// Identifies entity as a prize.
+Relation IsPrize(entity);
+// Identifies entity as a medal.
+Relation IsMedal(entity);
+// Identifies entity as a trophy.
+Relation IsTrophy(entity);
+// Identifies entity as permission.
+Relation IsPermission(entity);
+// Classifies entity as an obligation or responsibility, not a customs charge.
+Relation IsDuty(entity);
+// Identifies entity as danger.
+Relation IsDanger(entity);
+// Identifies entity as an emergency.
+Relation IsEmergency(entity);
+// Identifies entity as help.
+Relation IsHelp(entity);
+// Identifies entity as peace.
+Relation IsPeace(entity);
+// Identifies entity as friendship.
+Relation IsFriendship(entity);
+// Identifies entity as teamwork.
+Relation IsTeamwork(entity);

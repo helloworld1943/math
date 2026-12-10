@@ -1,0 +1,197 @@
+import merge;
+
+global {
+    node x1 @merge_IsMan @merge_IsRich;
+    node x2 @merge_IsGarden;
+    node x3 @merge_IsHole;
+    node x4 @merge_IsMoney @merge_IsMetal @merge_IsGolden @merge_IsGroup;
+    node x5 @merge_IsPerson;
+    node x6 @merge_IsPerson @merge_IsNeighbor;
+    node x7 @merge_IsNight;
+    node x8 @merge_IsMorning;
+
+    x9 @merge_Owns {
+        ref(global.x1) x10 @merge_Owns.owner;
+        ref(global.x2) x11 @merge_Owns.owned;
+    }
+    x12 @merge_Owns {
+        ref(global.x1) x13 @merge_Owns.owner;
+        ref(global.x4) x14 @merge_Owns.owned;
+    }
+    x15 @merge_NeighborOf {
+        ref(global.x1) x16 @merge_NeighborOf.first;
+        ref(global.x6) x17 @merge_NeighborOf.second;
+    }
+    x18 @merge_LocatedIn {
+        ref(global.x3) x19 @merge_LocatedIn.entity;
+        ref(global.x2) x20 @merge_LocatedIn.container;
+    }
+
+    x21 @merge_IsStory [
+        x22 @merge_Digs @merge_HasResult {
+            ref(global.x1) x23 @merge_Digs.digger;
+            ref(global.x2) x24 @merge_Digs.ground;
+            ref(global.x3) x25 @merge_HasResult.result;
+        }
+        x26 @merge_Buries @merge_Completely {
+            ref(global.x1) x27 @merge_Buries.actor;
+            ref(global.x4) x28 @merge_Buries.item;
+            ref(global.x3) x29 @merge_Buries.ground;
+        }
+
+        x30 @merge_IsEpisode @merge_Habitual @merge_Repeated [
+            x32 @merge_Every {
+                node x33 @merge_Every.variable @merge_BoundVariable;
+                x34 @merge_Every.restriction {
+                    ref(global.x21.x30.x32.x33) x35 @merge_IsEvening;
+                }
+                x36 @merge_Every.body @merge_IsEpisode @merge_OccursWhen [
+                    ref(global.x21.x30.x32.x33) x37 @merge_OccursWhen.time;
+                    x38 @merge_Digs @merge_Removes {
+                        ref(global.x1) x39 @merge_Digs.digger @merge_Removes.actor;
+                        ref(global.x3) x40 @merge_Digs.ground @merge_Removes.source;
+                        ref(global.x4) x41 @merge_Removes.item;
+                    }
+                    x42 @merge_Stares {
+                        ref(global.x1) x43 @merge_Stares.observer;
+                        ref(global.x4) x44 @merge_Stares.target;
+                    }
+                    x45 @merge_Counts {
+                        ref(global.x1) x46 @merge_Counts.counter;
+                        ref(global.x4) x47 @merge_Counts.items;
+                        node x48 @merge_Counts.quantity @merge_IsQuantity;
+                    }
+                    x49 @merge_Buries @merge_Again @merge_Completely {
+                        ref(global.x1) x50 @merge_Buries.actor;
+                        ref(global.x4) x51 @merge_Buries.item;
+                        ref(global.x3) x52 @merge_Buries.ground;
+                    }
+                ]
+            }
+        ]
+
+        x53 @merge_IsProposition @merge_Negated @merge_Past {
+            x54 @merge_Buys {
+                ref(global.x1) x55 @merge_Buys.buyer;
+                node x56 @merge_Buys.item @merge_IsObject;
+                node x57 @merge_Buys.seller @merge_IsParticipant;
+            }
+        }
+        x58 @merge_IsProposition @merge_Negated @merge_Past {
+            x59 @merge_Helps {
+                ref(global.x1) x60 @merge_Helps.helper;
+                node x61 @merge_Helps.beneficiary @merge_IsPerson;
+                x62 @merge_Helps.task @merge_IsAction {}
+            }
+        }
+        x63 @merge_Protects @merge_Habitual {
+            ref(global.x1) x64 @merge_Protects.protector;
+            ref(global.x4) x65 @merge_Protects.protected;
+            x140 @merge_Protects.threat @merge_Hypothetical @merge_IsDanger {}
+        }
+
+        x66 @merge_IsEpisode @merge_OccursWhen [
+            ref(global.x7) x67 @merge_OccursWhen.time;
+            x68 @merge_Finds {
+                ref(global.x5) x69 @merge_Finds.finder;
+                ref(global.x3) x70 @merge_Finds.found;
+            }
+            x71 @merge_Steals @merge_Takes @merge_Completely @merge_Completed {
+                ref(global.x5) x72 @merge_Steals.taker @merge_Takes.taker;
+                ref(global.x4) x73 @merge_Steals.item @merge_Takes.item;
+                ref(global.x1) x74 @merge_Steals.owner;
+                ref(global.x3) x75 @merge_Takes.source;
+            }
+        ]
+
+        x76 @merge_IsScene @merge_OccursWhen [
+            ref(global.x8) x77 @merge_OccursWhen.time;
+            x78 @merge_Cries @merge_Loudly {
+                ref(global.x1) x79 @merge_Cries.actor;
+            }
+            x80 @merge_Comes {
+                ref(global.x6) x81 @merge_Comes.traveler;
+            }
+            x82 @merge_Asks {
+                ref(global.x6) x83 @merge_Asks.speaker;
+                ref(global.x1) x84 @merge_Asks.listener;
+                x85 @merge_Asks.question @merge_IsQuestion @merge_About {
+                    x86 @merge_About.content @merge_Unresolved {}
+                    ref(global.x21.x66) x87 @merge_About.subject;
+                }
+            }
+            x88 @merge_ExplainsTo {
+                ref(global.x1) x89 @merge_ExplainsTo.speaker;
+                ref(global.x6) x90 @merge_ExplainsTo.listener;
+                ref(global.x21.x66) x91 @merge_ExplainsTo.content;
+            }
+
+            x92 @merge_Tells {
+                ref(global.x6) x93 @merge_Tells.speaker;
+                ref(global.x1) x94 @merge_Tells.listener;
+                x95 @merge_Tells.content @merge_Quoted @merge_IsProposition [
+                    x96 @merge_IsProposition @merge_Negated @merge_Past {
+                        x101 @merge_Uses {
+                            ref(global.x1) x102 @merge_Uses.user;
+                            ref(global.x4) x103 @merge_Uses.tool;
+                            x97 @merge_Uses.purpose @merge_Pays @merge_Hypothetical {
+                                ref(global.x1) x98 @merge_Pays.payer;
+                                node x99 @merge_Pays.payee @merge_IsParticipant;
+                                node x100 @merge_Pays.amount @merge_IsQuantity;
+                            }
+                        }
+                    }
+                    x105 @merge_IsProposition @merge_Negated @merge_Past {
+                        x106 @merge_Uses {
+                            ref(global.x1) x107 @merge_Uses.user;
+                            ref(global.x4) x108 @merge_Uses.tool;
+                            x109 @merge_Uses.purpose @merge_IsAction {}
+                        }
+                    }
+                    x110 @merge_IsProposition @merge_Negated @merge_Past {
+                        x111 @merge_Gives {
+                            ref(global.x1) x112 @merge_Gives.giver;
+                            node x113 @merge_Gives.recipient @merge_IsParticipant;
+                            node x114 @merge_Gives.theme @merge_IsObject;
+                        }
+                        x115 @merge_PartOf {
+                            ref(global.x21.x76.x92.x95.x110.x111.x114) x116 @merge_PartOf.part;
+                            ref(global.x4) x117 @merge_PartOf.whole;
+                        }
+                    }
+
+                    x118 @merge_IsCommand @merge_Hypothetical [
+                        node x119 @merge_IsStone;
+                        x120 @merge_Goes @merge_HasDestination {
+                            ref(global.x1) x121 @merge_Goes.traveler;
+                            ref(global.x2) x122 @merge_HasDestination.destination;
+                        }
+                        x123 @merge_Buries {
+                            ref(global.x1) x124 @merge_Buries.actor;
+                            ref(global.x21.x76.x92.x95.x118.x119) x125 @merge_Buries.item;
+                            ref(global.x3) x126 @merge_Buries.ground;
+                        }
+                        node x127;
+                        x128 @merge_ServesPurpose {
+                            ref(global.x4) x129 @merge_ServesPurpose.item;
+                            ref(global.x21.x76.x92.x95.x118.x127) x130 @merge_ServesPurpose.function;
+                        }
+                        x131 @merge_ServesPurpose {
+                            ref(global.x21.x76.x92.x95.x118.x119) x132 @merge_ServesPurpose.item;
+                            ref(global.x21.x76.x92.x95.x118.x127) x133 @merge_ServesPurpose.function;
+                        }
+                    ]
+                ]
+            }
+        ]
+    ]
+
+    x134 @merge_Before {
+        ref(global.x7) x135 @merge_Before.earlier;
+        ref(global.x8) x136 @merge_Before.later;
+    }
+    x137 @merge_Causes {
+        ref(global.x21.x66.x71) x138 @merge_Causes.cause;
+        ref(global.x21.x76.x78) x139 @merge_Causes.effect;
+    }
+}

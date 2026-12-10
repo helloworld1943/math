@@ -1,0 +1,200 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as an armed force.
+Relation IsArmedForce(entity);
+// Classifies entity as an army.
+Relation IsArmy(entity);
+// Classifies entity as a navy.
+Relation IsNavy(entity);
+// Classifies entity as an air force.
+Relation IsAirForce(entity);
+// Classifies entity as a military unit.
+Relation IsMilitaryUnit(entity);
+// Classifies entity as a militia.
+Relation IsMilitia(entity);
+// Classifies entity as an armed group.
+Relation IsArmedGroup(entity);
+// Classifies entity as a peacekeeper.
+Relation IsPeacekeeper(entity);
+// Classifies entity as a civilian.
+Relation IsCivilian(entity);
+// Classifies entity as a combatant.
+Relation IsCombatant(entity);
+// Classifies entity as a hostage.
+Relation IsHostage(entity);
+// Classifies entity as a prisoner of war.
+Relation IsPrisonerOfWar(entity);
+// Classifies entity as a veteran.
+Relation IsVeteran(entity);
+// Classifies entity as a commander.
+Relation IsCommander(entity);
+// Classifies entity as a battlefield.
+Relation IsBattlefield(entity);
+// Classifies entity as a frontline.
+Relation IsFrontline(entity);
+// Classifies entity as a conflict.
+Relation IsConflict(entity);
+// Classifies entity as a war.
+Relation IsWar(entity);
+// Classifies entity as a ceasefire.
+Relation IsCeasefire(entity);
+// Classifies entity as a truce.
+Relation IsTruce(entity);
+// Classifies entity as an offensive.
+Relation IsOffensive(entity);
+// Classifies entity as a raid.
+Relation IsRaid(entity);
+// Classifies entity as an airstrike.
+Relation IsAirstrike(entity);
+// Classifies entity as a shelling.
+Relation IsShelling(entity);
+// Classifies entity as an explosion.
+Relation IsExplosion(entity);
+// Classifies entity as a bomb.
+Relation IsBomb(entity);
+// Classifies entity as a missile.
+Relation IsMissile(entity);
+// Classifies entity as a drone.
+Relation IsDrone(entity);
+// Classifies entity as a weapon.
+Relation IsWeapon(entity);
+// Classifies entity as a firearm.
+Relation IsFirearm(entity);
+// Classifies entity as ammunition.
+Relation IsAmmunition(entity);
+// Classifies entity as artillery.
+Relation IsArtillery(entity);
+// Classifies entity as a tank.
+Relation IsTank(entity);
+// Classifies entity as a warship.
+Relation IsWarship(entity);
+// Classifies entity as a military base.
+Relation IsMilitaryBase(entity);
+// Classifies entity as a checkpoint.
+Relation IsCheckpoint(entity);
+// Classifies entity as a blockade.
+Relation IsBlockade(entity);
+// Classifies entity as a siege.
+Relation IsSiege(entity);
+// Classifies entity as military occupation of territory, not a person's employment.
+Relation IsMilitaryOccupation(entity);
+// Classifies entity as an insurgency.
+Relation IsInsurgency(entity);
+// Classifies entity as terrorism within a stated legal or attributed assessment.
+Relation IsTerrorism(entity);
+// Classifies entity as extremism within a stated legal or attributed assessment.
+Relation IsExtremism(entity);
+// Classifies entity as an intelligence agency.
+Relation IsIntelligenceAgency(entity);
+// Classifies entity as a security service.
+Relation IsSecurityService(entity);
+// Classifies entity as a border guard.
+Relation IsBorderGuard(entity);
+// Classifies entity as a patrol.
+Relation IsPatrol(entity);
+// Classifies entity as an evacuation.
+Relation IsEvacuation(entity);
+// Classifies entity as a shelter.
+Relation IsShelter(entity);
+// Classifies entity as a humanitarian corridor.
+Relation IsHumanitarianCorridor(entity);
+// Classifies entity as humanitarian aid.
+Relation IsHumanitarianAid(entity);
+// Classifies entity as an aid worker.
+Relation IsAidWorker(entity);
+// Classifies entity as a relief agency.
+Relation IsReliefAgency(entity);
+// Classifies entity as an emergency service.
+Relation IsEmergencyService(entity);
+// Classifies entity as a rescue team.
+Relation IsRescueTeam(entity);
+// Classifies entity as a missing person.
+Relation IsMissingPerson(entity);
+// Classifies entity as a casualty.
+Relation IsCasualty(entity);
+// Classifies entity as a fatality.
+Relation IsFatality(entity);
+// Classifies entity as an injury.
+Relation IsInjury(entity);
+// Classifies entity as a threat.
+Relation IsThreat(entity);
+// Classifies entity as a security alert.
+Relation IsSecurityAlert(entity);
+// Classifies entity as a defense system.
+Relation IsDefenseSystem(entity);
+// Classifies entity as an arms shipment.
+Relation IsArmsShipment(entity);
+// Classifies entity as disarmament.
+Relation IsDisarmament(entity);
+// Classifies entity as demobilization.
+Relation IsDemobilization(entity);
+// In attack, attacker attacks target using means; responsibility is scoped to the report.
+Relation Attacks(attack,attacker,target,means);
+// In defense, defender protects target against threat.
+Relation Defends(defense,defender,target,threat);
+// In firing, actor fires weapon at target.
+Relation FiresWeapon(firing,actor,weapon,target);
+// In bombardment, force bombards target.
+Relation Bombards(bombardment,force,target);
+// In interception, defender intercepts projectile.
+Relation Intercepts(interception,defender,projectile);
+// In deployment, authority deploys force to destination.
+Relation Deploys(deployment,authority,force,destination);
+// In withdrawal, authority removes force from origin.
+Relation WithdrawsForces(withdrawal,authority,force,origin);
+// In advance, force moves toward destination.
+Relation Advances(advance,force,destination);
+// In retreat, force withdraws from origin.
+Relation Retreats(retreat,force,origin);
+// In capture, force takes control of territory.
+Relation CapturesTerritory(capture,force,territory);
+// In occupation, force occupies territory.
+Relation Occupies(occupation,force,territory);
+// In siege, force surrounds or cuts off place.
+Relation Besieges(siege,force,place);
+// In blockade, force blocks route.
+Relation Blockades(blockade,force,route);
+// In agreement, firstParty and secondParty agree to ceasefire terms without guaranteeing compliance.
+Relation AgreesCeasefire(agreement,firstParty,secondParty,terms);
+// In violation, party breaches agreement within the reported attribution.
+Relation ViolatesCeasefire(violation,party,agreement);
+// In resumption, firstParty and secondParty resume fighting.
+Relation ResumesFighting(resumption,firstParty,secondParty);
+// In disarmament, authority disarms group.
+Relation Disarms(disarmament,authority,group);
+// In supply, supplier provides weapons to recipient.
+Relation SuppliesWeapons(supply,supplier,recipient,weapons);
+// In training, trainer trains force in skill.
+Relation TrainsForces(training,trainer,force,skill);
+// In captivity, captor holds hostage.
+Relation HoldsHostage(captivity,captor,hostage);
+// In release, captor frees hostage.
+Relation ReleasesHostage(release,captor,hostage);
+// In exchange, firstParty and secondParty exchange prisoners.
+Relation ExchangesPrisoners(exchange,firstParty,secondParty,prisoners);
+// In evacuation, authority moves population to destination.
+Relation Evacuates(evacuation,authority,population,destination);
+// In sheltering, provider shelters population at place.
+Relation Shelters(sheltering,provider,population,place);
+// In delivery, provider delivers supplies to recipient.
+Relation DeliversAid(delivery,provider,recipient,supplies);
+// In obstruction, actor prevents supplies from reaching destination.
+Relation BlocksAid(obstruction,actor,supplies,destination);
+// In rescue, rescuer rescues endangered at place.
+Relation RescuesAt(rescue,rescuer,endangered,place);
+// In search, searcher looks for person in area without implying discovery.
+Relation SearchesForMissing(search,searcher,person,area);
+// In report, source reports quantity casualties for incident.
+Relation ReportsCasualties(report,source,incident,quantity);
+// In report, source reports quantity deaths for incident.
+Relation ReportsFatalities(report,source,incident,quantity);
+// In report, source reports quantity injuries for incident.
+Relation ReportsInjuries(report,source,incident,quantity);
+// In claim, actor claims responsibility for incident without independent verification.
+Relation ClaimsResponsibility(claim,actor,incident);
+// In alert, authority warns area about threat.
+Relation IssuesSecurityAlert(alert,authority,threat,area);
+// In closure, authority closes border.
+Relation ClosesBorder(closure,authority,border);
+// In reopening, authority reopens border.
+Relation ReopensBorder(reopening,authority,border);

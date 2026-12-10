@@ -1,0 +1,20 @@
+// Small world for meta-grammar examples; no execution or world-truth claims.
+Relation IsNum(number);
+Relation IsCat(entity);
+Relation IsHuman(entity);
+Relation IsAnimal(entity);
+Relation Collection(elementsList);
+Relation AddManyOneByOne(val|elementsList);
+Relation Number(val|number);
+Relation Family3(val|family,father,mother,child);
+Relation Couple(couple,husband,wife);
+Relation Parents(val|family,father,mother);
+Relation Ownership(ownership,owner,owned);
+Relation InputPair(pair,left,right);
+Relation SameInputs(pair);
+Relation HasPet(petGroup);
+Relation HasPetAndHuman(petGroup);
+Relation HasOrderedNumHuman(group);
+Relation A(entity);
+Relation B(entity);
+Relation C(entity);

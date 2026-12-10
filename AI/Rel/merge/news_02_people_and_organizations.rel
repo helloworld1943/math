@@ -1,0 +1,200 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as a teenager.
+Relation IsTeenager(entity);
+// Classifies entity as an older adult.
+Relation IsOlderAdult(entity);
+// Classifies entity as a resident.
+Relation IsResident(entity);
+// Classifies entity as a citizen.
+Relation IsCitizen(entity);
+// Classifies entity as a migrant.
+Relation IsMigrant(entity);
+// Classifies entity as a refugee.
+Relation IsRefugee(entity);
+// Classifies entity as an asylum seeker.
+Relation IsAsylumSeeker(entity);
+// Classifies entity as a displaced person.
+Relation IsDisplacedPerson(entity);
+// Classifies entity as a tourist.
+Relation IsTourist(entity);
+// Classifies entity as a commuter.
+Relation IsCommuter(entity);
+// Classifies entity as a passenger.
+Relation IsPassenger(entity);
+// Classifies entity as a pedestrian.
+Relation IsPedestrian(entity);
+// Classifies entity as an employee.
+Relation IsEmployee(entity);
+// Classifies entity as an employer.
+Relation IsEmployer(entity);
+// Classifies entity as a contractor.
+Relation IsContractor(entity);
+// Classifies entity as a freelancer.
+Relation IsFreelancer(entity);
+// Classifies entity as a retiree.
+Relation IsRetiree(entity);
+// Classifies entity as an unemployed person.
+Relation IsUnemployedPerson(entity);
+// Classifies entity as a researcher.
+Relation IsResearcher(entity);
+// Classifies entity as an engineer.
+Relation IsEngineer(entity);
+// Classifies entity as a recipient of medical care, not as having a patient disposition.
+Relation IsPatient(entity);
+// Classifies entity as a caregiver.
+Relation IsCaregiver(entity);
+// Classifies entity as a guardian.
+Relation IsGuardian(entity);
+// Classifies entity as a family.
+Relation IsFamily(entity);
+// Classifies entity as a household.
+Relation IsHousehold(entity);
+// Classifies entity as a community.
+Relation IsCommunity(entity);
+// Classifies entity as an organization.
+Relation IsOrganization(entity);
+// Classifies entity as an institution.
+Relation IsInstitution(entity);
+// Classifies entity as an association.
+Relation IsAssociation(entity);
+// Classifies entity as a union.
+Relation IsUnion(entity);
+// Classifies entity as a charity.
+Relation IsCharity(entity);
+// Classifies entity as a foundation.
+Relation IsFoundation(entity);
+// Classifies entity as a nonprofit.
+Relation IsNonprofit(entity);
+// Classifies entity as a cooperative enterprise, not as cooperative behavior.
+Relation IsCooperative(entity);
+// Classifies entity as a company.
+Relation IsCompany(entity);
+// Classifies entity as a subsidiary.
+Relation IsSubsidiary(entity);
+// Classifies entity as a startup.
+Relation IsStartup(entity);
+// Classifies entity as a corporation.
+Relation IsCorporation(entity);
+// Classifies entity as a small business.
+Relation IsSmallBusiness(entity);
+// Classifies entity as a partnership.
+Relation IsPartnership(entity);
+// Classifies entity as a consortium.
+Relation IsConsortium(entity);
+// Classifies entity as an industry group.
+Relation IsIndustryGroup(entity);
+// Classifies entity as a professional body.
+Relation IsProfessionalBody(entity);
+// Classifies entity as a regulator.
+Relation IsRegulator(entity);
+// Classifies entity as a public agency.
+Relation IsPublicAgency(entity);
+// Classifies entity as a local authority.
+Relation IsLocalAuthority(entity);
+// Classifies entity as an international organization.
+Relation IsInternationalOrganization(entity);
+// Classifies entity as a political party.
+Relation IsPoliticalParty(entity);
+// Classifies entity as a campaign group.
+Relation IsCampaignGroup(entity);
+// Classifies entity as a religious organization.
+Relation IsReligiousOrganization(entity);
+// Classifies entity as an indigenous community.
+Relation IsIndigenousCommunity(entity);
+// Classifies entity as a minority group within the specified population and context.
+Relation IsMinorityGroup(entity);
+// Classifies entity as a spokesperson.
+Relation IsSpokesperson(entity);
+// Classifies entity as an executive.
+Relation IsExecutive(entity);
+// Classifies entity as a director.
+Relation IsDirector(entity);
+// Classifies entity as a board member.
+Relation IsBoardMember(entity);
+// Classifies entity as a shareholder.
+Relation IsShareholder(entity);
+// Classifies entity as an investor.
+Relation IsInvestor(entity);
+// Classifies entity as a consumer.
+Relation IsConsumer(entity);
+// Classifies entity as a supplier.
+Relation IsSupplier(entity);
+// Classifies entity as a distributor.
+Relation IsDistributor(entity);
+// Classifies entity as a competitor.
+Relation IsCompetitor(entity);
+// Classifies entity as a consultant.
+Relation IsConsultant(entity);
+// Classifies entity as a lawyer.
+Relation IsLawyer(entity);
+// Classifies entity as a judge.
+Relation IsJudge(entity);
+// Classifies entity as a soldier.
+Relation IsSoldier(entity);
+// Classifies entity as a diplomat.
+Relation IsDiplomat(entity);
+// Classifies entity as an official.
+Relation IsOfficial(entity);
+// Classifies entity as an activist.
+Relation IsActivist(entity);
+// Classifies entity as a candidate.
+Relation IsCandidate(entity);
+// Classifies entity as a voter.
+Relation IsVoter(entity);
+// Classifies entity as an athlete.
+Relation IsAthlete(entity);
+// Classifies entity as an author.
+Relation IsAuthor(entity);
+// In employment, employer employs employee.
+Relation Employs(employment,employer,employee);
+// In work, worker works for organization without specifying employment status.
+Relation WorksFor(work,worker,organization);
+// In representation, representative acts or speaks for represented.
+Relation Represents(representation,representative,represented);
+// In appointment, appointingBody appoints appointee to position.
+Relation Appoints(appointment,appointingBody,appointee,position);
+// In resignation, person resigns from position.
+Relation Resigns(resignation,person,position);
+// In dismissal, authority removes person from position.
+Relation Dismisses(dismissal,authority,person,position);
+// In succession, successor follows predecessor in position.
+Relation SucceedsPerson(succession,successor,predecessor,position);
+// In affiliation, person is affiliated with organization.
+Relation AffiliatedWith(affiliation,person,organization);
+// In partnership, firstOrganization partners with secondOrganization.
+Relation PartnersWith(partnership,firstOrganization,secondOrganization);
+// In control, controller exercises control over organization.
+Relation Controls(control,controller,organization);
+// In structure, parent is the parent company of subsidiary.
+Relation ParentCompanyOf(structure,parent,subsidiary);
+// In headquarters, organization has its headquarters at place.
+Relation HeadquarteredIn(headquarters,organization,place);
+// In operation, organization operates in region.
+Relation OperatesIn(operation,organization,region);
+// In founding, organization is founded by founder.
+Relation FoundedBy(founding,organization,founder);
+// In dissolution, authority dissolves organization.
+Relation DissolvesOrganization(dissolution,authority,organization);
+// In joining, person joins organization.
+Relation JoinsOrganization(joining,person,organization);
+// In departure, person leaves organization.
+Relation LeavesOrganization(departure,person,organization);
+// In citizenship, person holds citizenship of country.
+Relation CitizenOf(citizenship,person,country);
+// In migration, person moves from origin to destination.
+Relation Migrates(migration,person,origin,destination);
+// In application, applicant seeks asylum in destination without implying approval.
+Relation SeeksAsylum(application,applicant,destination);
+// In decision, authority grants asylum to applicant.
+Relation GrantsAsylum(decision,authority,applicant);
+// In deportation, authority removes person to destination.
+Relation Deports(deportation,authority,person,destination);
+// In displacement, cause forces population away from origin.
+Relation Displaces(displacement,cause,population,origin);
+// In support, organization provides resource to community.
+Relation SupportsCommunity(support,organization,community,resource);
+// In kinship, firstPerson and secondPerson are related.
+Relation RelatedTo(kinship,firstPerson,secondPerson);
+// In identity, person identifies themself as belonging to group.
+Relation IdentifiesAs(identity,person,group);

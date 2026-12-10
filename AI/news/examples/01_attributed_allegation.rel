@@ -1,0 +1,25 @@
+// Original fictional example: a source alleges conduct; the conduct is not a global fact.
+import merge;
+
+global {
+    node source @merge_IsOfficialSource @merge_PersonName("Example spokesperson");
+    node company @merge_IsCompany @merge_OrganizationName("Example Works");
+    node rule @merge_IsRegulation;
+
+    report @merge_Alleges {
+        ref(global.source) source @merge_Alleges.source;
+        content @merge_Alleges.content @merge_IsAllegation @merge_Unverified {
+            violation @merge_Violates {
+                ref(global.company) actor @merge_Violates.actor;
+                ref(global.rule) rule @merge_Violates.rule;
+            }
+        }
+    }
+
+    denial @merge_Denies {
+        ref(global.company) source @merge_Denies.source;
+        content @merge_Denies.content @merge_Quoted {
+            ref(global.report.content.violation) disputed @merge_Negated;
+        }
+    }
+}

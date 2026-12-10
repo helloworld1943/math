@@ -1,0 +1,192 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as an article.
+Relation IsArticle(entity);
+// Classifies entity as a news brief.
+Relation IsNewsBrief(entity);
+// Classifies entity as a headline.
+Relation IsHeadline(entity);
+// Classifies entity as a byline.
+Relation IsByline(entity);
+// Classifies entity as a dateline.
+Relation IsDateline(entity);
+// Classifies entity as a news outlet.
+Relation IsNewsOutlet(entity);
+// Classifies entity as a news agency.
+Relation IsNewsAgency(entity);
+// Classifies entity as a reporter.
+Relation IsReporter(entity);
+// Classifies entity as an editor.
+Relation IsEditor(entity);
+// Classifies entity as a correspondent.
+Relation IsCorrespondent(entity);
+// Classifies entity as an interview.
+Relation IsInterview(entity);
+// Classifies entity as a press conference.
+Relation IsPressConference(entity);
+// Classifies entity as a press release.
+Relation IsPressRelease(entity);
+// Classifies entity as an editorial.
+Relation IsEditorial(entity);
+// Classifies entity as an opinion piece.
+Relation IsOpinionPiece(entity);
+// Classifies entity as an analysis piece.
+Relation IsAnalysisPiece(entity);
+// Classifies entity as a fact check.
+Relation IsFactCheck(entity);
+// Classifies entity as a correction.
+Relation IsCorrection(entity);
+// Classifies entity as a retraction.
+Relation IsRetraction(entity);
+// Classifies entity as an update.
+Relation IsUpdate(entity);
+// Classifies entity as a live blog.
+Relation IsLiveBlog(entity);
+// Classifies entity as a transcript.
+Relation IsTranscript(entity);
+// Classifies entity as a quotation.
+Relation IsQuotation(entity);
+// Classifies entity as a claim.
+Relation IsClaim(entity);
+// Classifies entity as an allegation.
+Relation IsAllegation(entity);
+// Classifies entity as a rumor.
+Relation IsRumor(entity);
+// Classifies entity as a statement.
+Relation IsStatement(entity);
+// Classifies entity as testimony.
+Relation IsTestimony(entity);
+// Classifies entity as evidence.
+Relation IsEvidence(entity);
+// Classifies entity as a document.
+Relation IsDocument(entity);
+// Classifies entity as an information source, without guaranteeing reliability.
+Relation IsSource(entity);
+// Classifies entity as a source whose identity is withheld.
+Relation IsAnonymousSource(entity);
+// Classifies entity as an official source, without independently endorsing its claims.
+Relation IsOfficialSource(entity);
+// Classifies entity as an eyewitness.
+Relation IsEyewitness(entity);
+// Classifies entity as an expert source.
+Relation IsExpertSource(entity);
+// Classifies entity as a dataset.
+Relation IsDataset(entity);
+// Classifies entity as a photograph.
+Relation IsPhotograph(entity);
+// Classifies entity as a video.
+Relation IsVideo(entity);
+// Classifies entity as an audio recording.
+Relation IsAudioRecording(entity);
+// Classifies entity as a public record.
+Relation IsPublicRecord(entity);
+// Classifies entity as a leaked document.
+Relation IsLeakedDocument(entity);
+// Classifies entity as a survey.
+Relation IsSurvey(entity);
+// Classifies entity as a poll.
+Relation IsPoll(entity);
+// Classifies entity as an estimate.
+Relation IsEstimate(entity);
+// Classifies entity as a forecast.
+Relation IsForecast(entity);
+// Classifies entity as a scenario.
+Relation IsScenario(entity);
+// Classifies entity as a hypothesis.
+Relation IsHypothesis(entity);
+// Classifies entity as an announcement.
+Relation IsAnnouncement(entity);
+// Classifies entity as a denial.
+Relation IsDenial(entity);
+// Classifies entity as a dispute.
+Relation IsDispute(entity);
+// Relates resource to a structured address; arbitrary URL strings are not permitted or fetched.
+Relation Url(resource,address);
+// In publication, article is published at time; time may carry a Time or DateTime value.
+Relation PublishedAt(publication,article,time);
+// In update, article is updated at time; time may carry a Time or DateTime value.
+Relation UpdatedAt(update,article,time);
+// Relates resource to its structured license description, not a string payload.
+Relation License(resource,license);
+// In report, reporter reports content; content is not thereby a global fact.
+Relation Reports(report,reporter,content);
+// In quotation, speaker is quoted as expressing content.
+Relation Quotes(quotation,speaker,content);
+// In paraphrase, author restates content attributed to source.
+Relation Paraphrases(paraphrase,author,source,content);
+// In publication, publisher publishes article.
+Relation Publishes(publication,publisher,article);
+// In authorship, author writes article.
+Relation Authors(authorship,author,article);
+// In editing, editor edits article.
+Relation Edits(editing,editor,article);
+// In syndication, distributor supplies article to outlet.
+Relation Syndicates(syndication,distributor,article,outlet);
+// In interview, interviewer questions interviewee about topic.
+Relation Interviews(interview,interviewer,interviewee,topic);
+// In announcement, speaker announces content without guaranteeing its realization.
+Relation Announces(announcement,speaker,content);
+// In confirmation, source presents content as confirmed within that attribution.
+Relation Confirms(confirmation,source,content);
+// In allegation, source alleges content without establishing its truth.
+Relation Alleges(allegation,source,content);
+// In dispute, source challenges content.
+Relation Disputes(dispute,source,content);
+// In acknowledgment, source acknowledges content.
+Relation Acknowledges(acknowledgment,source,content);
+// In clarification, source clarifies content.
+Relation Clarifies(clarification,source,content);
+// In correction, publisher replaces original with replacement.
+Relation Corrects(correction,publisher,original,replacement);
+// In retraction, publisher withdraws content.
+Relation Retracts(retraction,publisher,content);
+// In update, publisher adds or revises content in article.
+Relation Updates(update,publisher,article,content);
+// In prediction, forecaster predicts content without asserting its realization.
+Relation Predicts(prediction,forecaster,content);
+// In estimation, estimator estimates quantity rather than exactly measuring it.
+Relation Estimates(estimation,estimator,quantity);
+// In explanation, source offers reason for claim.
+Relation ExplainsBySource(explanation,source,claim,reason);
+// In citation, author cites source in support of claim.
+Relation Cites(citation,author,source,claim);
+// In contradiction, evidence is presented as contradicting claim.
+Relation ContradictsClaim(contradiction,evidence,claim);
+// In verification, checker evaluates claim using method.
+Relation Verifies(verification,checker,claim,method);
+// In check, checker records result of checking claim.
+Relation ChecksFact(check,checker,claim,result);
+// In response, responder responds to statement with content.
+Relation Responds(response,responder,statement,content);
+// In refusal, source declines to comment on topic.
+Relation DeclinesComment(refusal,source,topic);
+// In request, reporter asks source to comment on topic.
+Relation RequestsComment(request,reporter,source,topic);
+// In embargo, publisher restricts release of content until deadline.
+Relation Embargoes(embargo,publisher,content,deadline);
+// In leak, source discloses document to recipient without implying authenticity.
+Relation Leaks(leak,source,document,recipient);
+// In provenance, source is recorded as the origin of content.
+Relation HasProvenance(provenance,content,source);
+// Marks content as probable according to the containing perspective.
+Relation Probable(content);
+// Marks content as conditional, not an unconditional assertion.
+Relation Conditional(content);
+// Marks content as disputed.
+Relation Contested(content);
+// Marks content as not independently verified within its containing assessment.
+Relation Unverified(content);
+// Marks content as confirmed within the containing source or assessment.
+Relation Confirmed(content);
+// Marks content as withdrawn rather than currently endorsed.
+Relation Retracted(content);
+// Marks content as satire rather than a literal factual assertion.
+Relation Satirical(content);
+// Marks content as opinion rather than an independently established fact.
+Relation Opinion(content);
+// Marks event as planned without implying it occurs.
+Relation Planned(event);
+// Marks event as cancelled rather than carried out.
+Relation Cancelled(event);
+// Marks event as delayed from its intended time.
+Relation Postponed(event);

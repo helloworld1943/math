@@ -1,0 +1,38 @@
+import JavaScript;
+
+// Source body and pending work are represented, not a precomputed event trace.
+// Await does not make the entire remainder execute synchronously.
+global {
+    node promise @JavaScript_Resolved;
+    work @JavaScript_AsyncFunction {
+        body @JavaScript_AsyncFunction.body [
+            region @JavaScript_TryFinally {
+                body @JavaScript_TryFinally.body [
+                    node before @JavaScript_Log; JavaScript_Text("before"|before);
+                    pause @JavaScript_Await {
+                        ref(global.promise) promise @JavaScript_Await.promise;
+                    }
+                    node after @JavaScript_Log; JavaScript_Text("after"|after);
+                ]
+                cleanup @JavaScript_TryFinally.cleanup [
+                    node finish @JavaScript_Log; JavaScript_Text("finally"|finish);
+                ]
+            }
+        ]
+    }
+    tick @JavaScript_Function {
+        body @JavaScript_Function.body [
+            node message @JavaScript_Log; JavaScript_Text("tick"|message);
+        ]
+    }
+    program @JavaScript_Sequence [
+        start @JavaScript_Invoke {
+            ref(global.work) callee @JavaScript_Invoke.callee;
+            args @JavaScript_Invoke.args []
+        }
+        node sync @JavaScript_Log; JavaScript_Text("sync"|sync);
+        queue @JavaScript_QueueMicrotask {
+            ref(global.tick) callback @JavaScript_QueueMicrotask.callback;
+        }
+    ]
+}

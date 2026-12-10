@@ -1,0 +1,42 @@
+// Experimental C++ semantic descriptions, not an implemented C++ frontend.
+Rel_Int(val|value)
+Rel_Text(val|value)
+Rel_Storage(object,initial)
+Rel_LValueReference(binding,referent)
+Rel_Pointer(value,pointee)
+Rel_ConstView(view,referent)
+Rel_Store(operation,location,value)
+Rel_Observe(value)
+Rel_Sequence(program)
+Rel_Automatic(object,label,destructor)
+Rel_Destructor(function,body)
+Rel_DestroyCurrent(object)
+Rel_Try(region,body,handler)
+Rel_Throw(value)
+Rel_Log(value)
+Rel_Type(type)
+Rel_TypeName(val|type)
+Rel_TypeParameter(parameter)
+Rel_Template(definition,params,body)
+Rel_PassThrough(function,param)
+Rel_Parameter(parameter,type)
+Rel_Return(value)
+Rel_Instantiate(application,definition,args)
+Rel_OverloadSet(overloads)
+Rel_Function(function,param,result)
+Rel_SelectOverload(selection,overloads,argType)
+Rel_RecordType(type)
+Rel_Instance(object,type)
+Rel_Base(inheritance,derived,base)
+Rel_BaseInstance(part,mostDerived,type)
+Rel_SubobjectPath(path,object,bases)
+Rel_VirtualMethod(method,owner,result)
+Rel_FinalOverrider(binding,subobject,method)
+Rel_VirtualCall(call,receiver,slot)
+// Aliases and pointer values select storage, not snapshots of the stored Int.
+// ConstView forbids writes through that view, not through all aliases.
+// Automatic destruction belongs to dynamic scope exit/unwinding, in reverse
+// completed-construction order. A Ref link by itself has no lifetime policy.
+// Template arguments describe types; overload resolution is a separate
+// semantic judgment, not deduced from graph declaration order.
+// Nonvirtual base subobjects have distinct identities even for one base type.

@@ -1,0 +1,29 @@
+import JavaScript;
+
+// Source: let count=0; const next=()=>++count; next(); next();
+// Preserve capture of one mutable cell, not a captured copy of zero.
+global {
+    count @JavaScript_Cell {
+        node initial @JavaScript_Cell.initial; JavaScript_Number("0"|initial);
+    }
+    next @JavaScript_Closure {
+        captures @JavaScript_Closure.captures [
+            ref(global.count) count;
+        ]
+        body @JavaScript_Closure.body [
+            increment @JavaScript_Increment@JavaScript_Return {
+                ref(global.next.captures.count) location @JavaScript_Increment.location;
+            }
+        ]
+    }
+    program @JavaScript_Sequence [
+        first @JavaScript_Invoke@JavaScript_Log {
+            ref(global.next) callee @JavaScript_Invoke.callee;
+            args @JavaScript_Invoke.args []
+        }
+        second @JavaScript_Invoke@JavaScript_Log {
+            ref(global.next) callee @JavaScript_Invoke.callee;
+            args @JavaScript_Invoke.args []
+        }
+    ]
+}

@@ -1,0 +1,176 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as infrastructure.
+Relation IsInfrastructure(entity);
+// Classifies entity as a building.
+Relation IsBuilding(entity);
+// Classifies entity as a highway.
+Relation IsHighway(entity);
+// Classifies entity as a railway.
+Relation IsRailway(entity);
+// Classifies entity as a rail station.
+Relation IsRailStation(entity);
+// Classifies entity as a runway.
+Relation IsRunway(entity);
+// Classifies entity as a seaport.
+Relation IsSeaport(entity);
+// Classifies entity as a bus stop.
+Relation IsBusStop(entity);
+// Classifies entity as a transit system.
+Relation IsTransitSystem(entity);
+// Classifies entity as a metro.
+Relation IsMetro(entity);
+// Classifies entity as a tram.
+Relation IsTram(entity);
+// Classifies entity as an aircraft.
+Relation IsAircraft(entity);
+// Classifies entity as a ferry.
+Relation IsFerry(entity);
+// Classifies entity as a motorcycle.
+Relation IsMotorcycle(entity);
+// Classifies entity as an electric vehicle.
+Relation IsElectricVehicle(entity);
+// Classifies entity as a charging station.
+Relation IsChargingStation(entity);
+// Classifies entity as an autonomous vehicle.
+Relation IsAutonomousVehicle(entity);
+// Classifies entity as traffic.
+Relation IsTraffic(entity);
+// Classifies entity as congestion.
+Relation IsCongestion(entity);
+// Classifies entity as a commute.
+Relation IsCommute(entity);
+// Classifies entity as a route.
+Relation IsRoute(entity);
+// Classifies entity as a flight.
+Relation IsFlight(entity);
+// Classifies entity as a voyage.
+Relation IsVoyage(entity);
+// Classifies entity as a departure.
+Relation IsDeparture(entity);
+// Classifies entity as an arrival.
+Relation IsArrival(entity);
+// Classifies entity as a timetable.
+Relation IsTimetable(entity);
+// Classifies entity as a fare.
+Relation IsFare(entity);
+// Classifies entity as a toll.
+Relation IsToll(entity);
+// Classifies entity as a collision.
+Relation IsCollision(entity);
+// Classifies entity as a crash.
+Relation IsCrash(entity);
+// Classifies entity as a derailment.
+Relation IsDerailment(entity);
+// Classifies entity as a traffic fatality.
+Relation IsTrafficFatality(entity);
+// Classifies entity as a construction project.
+Relation IsConstructionProject(entity);
+// Classifies entity as a public works.
+Relation IsPublicWorks(entity);
+// Classifies entity as housing.
+Relation IsHousing(entity);
+// Classifies entity as a residential building.
+Relation IsResidentialBuilding(entity);
+// Classifies entity as an office building.
+Relation IsOfficeBuilding(entity);
+// Classifies entity as a commercial property.
+Relation IsCommercialProperty(entity);
+// Classifies entity as a rent.
+Relation IsRent(entity);
+// Classifies entity as a mortgage payment.
+Relation IsMortgagePayment(entity);
+// Classifies entity as a land.
+Relation IsLand(entity);
+// Classifies entity as a parcel of land, not a mailed package.
+Relation IsLandParcel(entity);
+// Classifies entity as a zoning.
+Relation IsZoning(entity);
+// Classifies entity as a permit.
+Relation IsPermit(entity);
+// Classifies entity as a building code.
+Relation IsBuildingCode(entity);
+// Classifies entity as an affordable housing.
+Relation IsAffordableHousing(entity);
+// Classifies entity as homelessness.
+Relation IsHomelessness(entity);
+// Classifies entity as telecommunications network.
+Relation IsTelecommunicationsNetwork(entity);
+// Classifies entity as broadband.
+Relation IsBroadband(entity);
+// Classifies entity as a mobile network.
+Relation IsMobileNetwork(entity);
+// Classifies entity as a sewage system.
+Relation IsSewageSystem(entity);
+// Classifies entity as a dam.
+Relation IsDam(entity);
+// Classifies entity as a levee.
+Relation IsLevee(entity);
+// In construction, builder constructs asset at place.
+Relation BuildsAt(construction,builder,asset,place);
+// In approval, authority approves project without implying construction.
+Relation ApprovesProject(approval,authority,project);
+// In funding, funder assigns amount to project.
+Relation FundsProject(funding,funder,project,amount);
+// In completion, developer finishes project.
+Relation CompletesProject(completion,developer,project);
+// In delay, cause delays project by duration.
+Relation DelaysProject(delay,cause,project,duration);
+// In cancellation, authority cancels project.
+Relation CancelsProject(cancellation,authority,project);
+// In maintenance, operator maintains asset.
+Relation Maintains(maintenance,operator,asset);
+// In demolition, actor demolishes structure.
+Relation Demolishes(demolition,actor,structure);
+// In opening, operator opens route.
+Relation OpensRoute(opening,operator,route);
+// In closure, authority closes route for reason.
+Relation ClosesRoute(closure,authority,route,reason);
+// In travel, traveler moves from origin to destination.
+Relation TravelsBetween(travel,traveler,origin,destination);
+// In departure, vehicle leaves origin at time.
+Relation Departs(departure,vehicle,origin,time);
+// In arrival, vehicle reaches destination at time.
+Relation ArrivesAtTime(arrival,vehicle,destination,time);
+// In transport, vehicle carries quantity passengers.
+Relation CarriesPassengers(transport,vehicle,passengers,quantity);
+// In transport, vehicle carries quantity cargo.
+Relation CarriesCargo(transport,vehicle,cargo,quantity);
+// In operation, operator runs vehicle on route.
+Relation OperatesRoute(operation,operator,vehicle,route);
+// In cancellation, airline cancels flight for reason.
+Relation CancelsFlight(cancellation,airline,flight,reason);
+// In delay, operator delays service by duration.
+Relation DelaysService(delay,operator,service,duration);
+// In suspension, operator suspends service for reason.
+Relation SuspendsService(suspension,operator,service,reason);
+// In resumption, operator restarts service.
+Relation ResumesService(resumption,operator,service);
+// In collision, firstVehicle collides with secondVehicle at place.
+Relation Collides(collision,firstVehicle,secondVehicle,place);
+// In derailment, train leaves its rails at place.
+Relation Derails(derailment,train,place);
+// In grounding, authority bars aircraft from flight for reason.
+Relation GroundsAircraft(grounding,authority,aircraft,reason);
+// In investigation, authority investigates crash without presuming a cause.
+Relation InvestigatesCrash(investigation,authority,crash);
+// In permit, authority permits applicant to undertake project.
+Relation IssuesPermit(permit,authority,applicant,project);
+// In decision, authority changes land's permitted use.
+Relation Rezoning(decision,authority,land,use);
+// In tenancy, tenant rents property from landlord.
+Relation RentsProperty(tenancy,tenant,landlord,property);
+// In payment, tenant pays amount in rent to landlord.
+Relation PaysRent(payment,tenant,landlord,amount);
+// In increase, landlord increases property's rent by amount.
+Relation RaisesRent(increase,landlord,property,amount);
+// In eviction, landlord removes tenant from property within the reported legal context.
+Relation Evicts(eviction,landlord,tenant,property);
+// In construction, developer builds quantity homes at place.
+Relation BuildsHousing(construction,developer,place,quantity);
+// In report, source reports house-price value for region.
+Relation ReportsHousePrices(report,source,region,value);
+// In provision, provider supplies home to household.
+Relation ProvidesHousing(provision,provider,household,home);
+// In expansion, operator expands broadband coverage by quantity in region.
+Relation ExpandsBroadband(expansion,operator,region,quantity);

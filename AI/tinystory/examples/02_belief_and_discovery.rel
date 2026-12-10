@@ -1,0 +1,27 @@
+// Original example: Sana believes a box is empty, then discovers a marble in it.
+// The belief's scoped IsEmpty statement is not a global fact about the box.
+import merge;
+
+global {
+    node sana @merge_IsChild @merge_PersonName("Sana");
+    node box @merge_IsBox;
+    node marble @merge_IsMarble;
+
+    belief @merge_Believes {
+        ref(global.sana) believer @merge_Believes.believer;
+        content @merge_Believes.content @merge_IsProposition {
+            ref(global.box) subject @merge_IsEmpty;
+        }
+    }
+
+    discovery @merge_Finds @merge_OccursAt {
+        ref(global.sana) finder @merge_Finds.finder;
+        ref(global.marble) found @merge_Finds.found;
+        ref(global.box) place @merge_OccursAt.place;
+    }
+
+    contents @merge_LocatedIn {
+        ref(global.marble) entity @merge_LocatedIn.entity;
+        ref(global.box) container @merge_LocatedIn.container;
+    }
+}

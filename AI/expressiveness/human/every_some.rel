@@ -1,0 +1,28 @@
+import Human;
+
+// Reading 1 of "Every student read a book":
+// forall student x, exists book y, Read(x,y). The witness may depend on x.
+// This does not imply students exist, nor that different students chose
+// different books. It does not assert one shared book.
+global {
+    every_student @Human_Every@Human_Asserted {
+        node x @Human_Every.variable@Human_BoundVariable;
+        restriction @Human_Every.restriction {
+            ref(global.every_student.x) student @Human_Student;
+        }
+        body @Human_Every.body {
+            a_book @Human_Some {
+                node y @Human_Some.variable@Human_BoundVariable;
+                restriction @Human_Some.restriction {
+                    ref(global.every_student.body.a_book.y) book @Human_Book;
+                }
+                body @Human_Some.body {
+                    reading @Human_Reads@Human_Past {
+                        ref(global.every_student.x) reader @Human_Reads.reader;
+                        ref(global.every_student.body.a_book.y) book @Human_Reads.book;
+                    }
+                }
+            }
+        }
+    }
+}

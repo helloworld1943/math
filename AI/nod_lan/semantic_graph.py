@@ -1,387 +1,319 @@
-"""Semantic u+ entities, fixed-signature facts, decoration and inverse mapping."""
+"""The Rel graph core: signatures, ownership, local roles and annotated u+."""
 
 from __future__ import annotations
 
 import json
+import hashlib
 import re
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from typing import Mapping
 
 from lark import Lark, Tree, UnexpectedInput
 
 from node import Graph
 from nod.language import LanguageError
-
-from .reductions import UNARY, Meaning, term
-from .meta_rules import compile_rule, conclusions, is_literal, matches
+from AI.worlds import DEFAULT_REGISTRY, Signature, WorldRegistry, split_name, world_name
 
 
-MAX_REQ = 12_000_000
+MAX_TEXT = 12_000_000
 MAX_ENTITIES = 150_000
-SPEC = Path(__file__).with_name("grammar-rules-nod.text")
+MAX_RELATIONS = 1_000_000
 
 
 def fail(message: str) -> LanguageError:
-    return LanguageError("req", message)
+    return LanguageError("rel", message)
 
 
-@dataclass(frozen=True)
-class Shape:
-    marker: str
-    roles: tuple[tuple[str, str], ...] = ()
-    text: str = ""
-    members: bool = False
-    context: bool = True
-
-
-SHAPES = {
-    "unit": Shape("Req_IsSourceUnit", text="Req_FileName", members=True),
-    "package": Shape("Req_IsPackage", text="Req_PackageName", members=True),
-    "import": Shape("Req_IsImport", text="Req_ImportPath", context=False),
-    "class": Shape("Req_IsClass", (("sort", "Req_ClassSort"),), members=True),
-    "abstract": Shape("Req_IsAbstractClass", members=True),
-    "family": Shape("Req_IsFamily", (("sort", "Req_FamilySort"),), members=True),
-    "owned_family": Shape("Req_IsOwnedFamily", (("sort", "Req_ClassSort"),), members=True),
-    "family_case": Shape("Req_IsNamedCase", members=True),
-    "metadata": Shape("Req_IsFamilyMetadata", members=True),
-    "payload": Shape("Req_IsFamilyPayload", members=True),
-    "alias": Shape("Req_IsAlias", (("definition", "Req_AliasDefinition"),), context=False),
-    "define": Shape("Req_IsDeclaredType", (("sort", "Req_DeclaredSort"),), context=False),
-    "field": Shape("Req_IsField", (("type", "Req_HasType"),), context=False),
-    "parameter": Shape("Req_IsParameter", (("type", "Req_HasType"),), context=False),
-    "variable": Shape("Req_IsStorageDeclaration", (("type", "Req_HasType"), ("initializer", "Req_Initializer")), context=False),
-    "parameters": Shape("Req_IsParameterList", members=True),
-    "arguments": Shape("Req_IsArgumentList", members=True),
-    "initializers": Shape("Req_IsInitializerList", members=True),
-    "block": Shape("Req_IsBlock", members=True),
-    "function": Shape("Req_IsFunction", (("parameters", "Req_Parameters"), ("returns", "Req_ReturnView"), ("body", "Req_Body"))),
-    "constructor": Shape("Req_IsConstructor", (("parameters", "Req_Parameters"), ("returns", "Req_ReturnView"), ("body", "Req_Body"))),
-    "contract": Shape("Req_IsContractImplementation", (("contract", "Req_CompleteContract"), ("body", "Req_Body"))),
-    "required": Shape("Req_IsRequiredMethod", (("parameters", "Req_Parameters"), ("returns", "Req_ReturnView"))),
-    "formation": Shape("Req_IsFormation", (("parameters", "Req_Parameters"), ("returns", "Req_ReturnView"), ("body", "Req_Body"))),
-    "introduction": Shape("Req_IsIntroduction", (("parameters", "Req_Parameters"), ("returns", "Req_ReturnView"), ("body", "Req_Body"))),
-    "case_function": Shape("Req_IsCaseIntroduction", (("parameters", "Req_Parameters"), ("returns", "Req_ReturnView"), ("body", "Req_Body"))),
-    "assign": Shape("Req_IsAssignment", (("target", "Req_AssignmentTarget"), ("value", "Req_AssignedValue"))),
-    "print": Shape("Req_IsPrint", (("value", "Req_PrintedValue"),)),
-    "return": Shape("Req_IsReturn", (("value", "Req_ReturnedValue"),)),
-    "require": Shape("Req_IsRequire", (("value", "Req_RequiredValue"),)),
-    "evaluate": Shape("Req_IsExpressionStatement", (("value", "Req_EvaluatedValue"),)),
-    "check": Shape("Req_IsCheck", (("value", "Req_CheckSubject"),)),
-    "if": Shape("Req_IsIf", (("condition", "Req_Condition"), ("then", "Req_Then"), ("else", "Req_Else"))),
-    "while": Shape("Req_IsWhile", (("condition", "Req_Condition"), ("body", "Req_StatementBody"))),
-    "match": Shape("Req_IsMatch", (("subject", "Req_Subject"),), members=True),
-    "match_case": Shape("Req_IsMatchCase", (("layout", "Req_CasePattern"), ("body", "Req_StatementBody"))),
-    "reference": Shape("", text="Req_NameReference", context=False),
-    "family_reference": Shape("", text="Req_FamilyReferencePath", context=False),
-    "integer": Shape("", text="Req_IntValue", context=False),
-    "float": Shape("", text="Req_FloatValue", context=False),
-    "string": Shape("", text="Req_StringValue", context=False),
-    "bool": Shape("", text="Req_BoolValue", context=False),
-    "nil": Shape("Req_IsNilExpression", context=False),
-    "sort": Shape("", text="Req_SortLevel", context=False),
-    "view": Shape("Req_IsView", (("semantic", "Req_SemanticType"), ("layout", "Req_Layout"))),
-    "arrow": Shape("Req_IsArrow", (("domain", "Req_Domain"), ("codomain", "Req_Codomain"))),
-    "dependent_arrow": Shape("Req_IsDependentArrow", (("binder", "Req_Binder"), ("codomain", "Req_Codomain"))),
-    "annotation": Shape("Req_IsAnnotation", (("value", "Req_AnnotatedValue"), ("view", "Req_AnnotatedView"))),
-    "member": Shape("Req_IsMemberProjection", (("receiver", "Req_Receiver"),), "Req_MemberName"),
-    "call": Shape("Req_IsCall", (("callee", "Req_Callee"), ("arguments", "Req_Arguments"))),
-    "record": Shape("Req_IsRecordConstruction", (("type", "Req_ConstructionType"), ("initializers", "Req_Initializers"))),
-    "initializer": Shape("Req_IsFieldInitializer", (("value", "Req_InitializerValue"),), "Req_FieldName"),
-}
-OPERATORS = {
-    "add": "Req_Add", "subtract": "Req_Subtract", "multiply": "Req_Multiply",
-    "divide": "Req_Divide", "remainder": "Req_Remainder", "equal": "Req_Equal",
-    "not_equal": "Req_NotEqual", "less": "Req_Less", "less_equal": "Req_LessEqual",
-    "greater": "Req_Greater", "greater_equal": "Req_GreaterEqual",
-    "and_also": "Req_AndAlso", "or_else": "Req_OrElse", "and": "Req_And", "or": "Req_Or",
-    "not": "Req_Not", "positive": "Req_Positive", "negative": "Req_Negative",
-}
-FLAGS = {
-    "public": "Req_IsPublic", "const": "Req_IsConst", "static": "Req_IsStatic",
-    "procedure": "Req_IsProcedure", "type_only": "Req_IsTypeOnly", "unnamed": "Req_IsUnnamed",
-}
-SCALARS = {name: "Req_Is" + name for name in ("Int", "Bool", "Float", "String")}
-NAMED = {
-    "class", "abstract", "family", "owned_family", "family_case", "field", "parameter",
-    "variable", "alias", "define", "function", "constructor", "contract", "required",
-    "formation", "introduction", "case_function", "match_case",
-}
-OPTIONAL = {"sort", "returns", "initializer", "else", "layout"}
-STATEMENTS = {"variable", "alias", "assign", "print", "return", "require", "evaluate", "if", "while", "match"}
-ITEMS = STATEMENTS | {"class", "abstract", "family", "owned_family", "function",
-                      "constructor", "contract", "define", "import", "check"}
-MEMBERS = {
-    "unit": {"package"}, "package": ITEMS,
-    "class": {"field", "alias"}, "abstract": {"alias", "required"},
-    "family": {"family_case"}, "family_case": {"field", "alias", "case_function"},
-    "owned_family": {"metadata", "payload"},
-    "metadata": {"field", "alias", "formation"},
-    "payload": {"field", "alias", "introduction"},
-    "parameters": {"parameter"}, "initializers": {"initializer"},
-    "block": STATEMENTS, "match": {"match_case"},
-}
-
-SHAPES["main"] = Shape("Req_IsMain", members=True)
-MEMBERS["main"] = ITEMS
-LOCAL_ROLES = {
-    ("print", "value"): "Req_PrintValue", ("return", "value"): "Req_ReturnValue",
-    ("require", "value"): "Req_RequireValue", ("evaluate", "value"): "Req_EvalValue",
-    ("assign", "target"): "Req_SetTarget", ("assign", "value"): "Req_SetValue",
-    ("check", "value"): "Req_CheckValue",
-    ("if", "condition"): "Req_IfCondition", ("if", "then"): "Req_ThenBody",
-    ("if", "else"): "Req_ElseBody",
-    ("while", "condition"): "Req_WhileCondition", ("while", "body"): "Req_LoopBody",
-    ("match", "subject"): "Req_MatchValue",
-    ("match_case", "layout"): "Req_CaseType", ("match_case", "body"): "Req_CaseBody",
-    ("view", "semantic"): "Req_SemanticTypeRef", ("view", "layout"): "Req_LayoutRef",
-    ("arrow", "domain"): "Req_DomainType", ("arrow", "codomain"): "Req_CodomainType",
-    ("dependent_arrow", "binder"): "Req_BoundParam", ("dependent_arrow", "codomain"): "Req_CodomainType",
-    ("member", "receiver"): "Req_OnReceiver",
-    ("call", "callee"): "Req_CallTarget", ("call", "arguments"): "Req_CallInputs",
-    ("record", "type"): "Req_RecordType", ("record", "initializers"): "Req_RecordValues",
-    ("initializer", "value"): "Req_FieldValue",
-    ("annotation", "value"): "Req_ViewValue", ("annotation", "view"): "Req_ViewType",
-    ("contract", "contract"): "Req_ContractType",
-}
-for _callable in ("function", "constructor", "contract", "required", "formation", "introduction", "case_function"):
-    LOCAL_ROLES[(_callable, "parameters")] = "Req_Params"
-    LOCAL_ROLES[(_callable, "body")] = "Req_FunctionBody"
-ROLE_KINDS = {
-    "parameters": "parameters", "arguments": "arguments", "initializers": "initializers",
-    "body": "block", "then": "block", "else": "block", "binder": "parameter",
-}
-SEQUENCES = {"main", "unit", "package", "parameters", "arguments", "initializers", "block"}
-ELIDE_MARKERS = {
-    "field", "parameter", "variable", "parameters", "arguments", "initializers", "block",
-    "alias", "define", "print", "return", "require", "evaluate", "assign", "check",
-    "if", "while", "match", "match_case", "view", "arrow", "dependent_arrow",
-    "member", "call", "record", "initializer", "annotation", "contract",
-}
-ROLE_SEEDS = {"alias": "Req_AliasDefinition", "define": "Req_DeclaredSort"}
-LOCAL_SEEDS = {
-    "print": "Req_PrintValue", "return": "Req_ReturnValue", "require": "Req_RequireValue",
-    "evaluate": "Req_EvalValue", "assign": "Req_SetTarget", "check": "Req_CheckValue",
-    "if": "Req_IfCondition", "while": "Req_WhileCondition", "match": "Req_MatchValue",
-    "match_case": "Req_CaseType", "view": "Req_SemanticTypeRef", "arrow": "Req_DomainType",
-    "dependent_arrow": "Req_BoundParam", "member": "Req_OnReceiver", "call": "Req_CallTarget",
-    "record": "Req_RecordType", "initializer": "Req_FieldValue", "annotation": "Req_ViewValue",
-    "contract": "Req_ContractType",
-}
-EFFECTS = {
-    "print": "Req_PrintExpr", "return": "Req_ReturnExpr", "require": "Req_RequireExpr",
-    "evaluate": "Req_EvalExpr", "check": "Req_CheckExpr",
-}
-
-
-@lru_cache(maxsize=1)
-def catalogue() -> tuple[dict[str, tuple[str, ...]], tuple]:
-    text = SPEC.read_text()
-    signatures = {}
-    for name, raw in re.findall(r"^    (Req_\w+)\(([^()]*)\)$", text, re.M):
-        parameters = tuple(part.strip() for part in raw.split(","))
-        if name in signatures and signatures[name] != parameters:
-            raise fail(f"Conflicting catalogue signature {name}")
-        signatures[name] = parameters
-    rules = [compile_rule(block, signatures) for block in re.findall(r"^<![\s\S]*?!>", text, re.M)]
-    for shape in SHAPES.values():
-        for predicate, expected in (
-            *(([(shape.marker, ("x",))]) if shape.marker else []),
-            *(([(shape.text, ("x", "v"))]) if shape.text else []),
-            *((predicate, ("x", "y")) for _, predicate in shape.roles),
-        ):
-            if signatures.get(predicate) != expected:
-                raise fail(f"Semantic profile signature missing: {predicate}")
-    return signatures, tuple(rules)
-
-
-@dataclass(frozen=True)
-class Fact:
-    owner: str
-    predicate: str
-    targets: tuple[str, ...]
-    literal: str | None = None
+def signatures() -> dict[str, Signature]:
+    return dict(DEFAULT_REGISTRY.bundle(("Core",)).signatures)
 
 
 @dataclass(frozen=True)
 class Entity:
-    path: str
-    context: bool
     parent: str
-    reference: str | None = None
-    children: list[str] = field(default_factory=list)
-    ordered: bool = False
+    kind: str
+    target: str | None = None
+
+    @property
+    def context(self) -> bool:
+        return self.kind in {"context", "sequence"}
 
 
-class SemanticGraph:
-    def __init__(self) -> None:
-        self.entities = {"global": Entity("global", True, "")}
-        self.facts: dict[Fact, None] = {}
-        self.derived: dict[Fact, str] = {}
-        self.serial = 0
-        self.signatures = catalogue()[0]
+@dataclass(frozen=True)
+class Relation:
+    owner: str
+    name: str
+    arguments: tuple[str, ...]
+    payload: str | None = None
 
-    def entity(self, parent: str, preferred: str = "", *, context: bool = False,
-               reference: str | None = None, exact: bool = False, ordered: bool = False) -> str:
+
+class RelGraph:
+    def __init__(self, schema: Mapping[str, Signature] | None = None, *,
+                 imports: tuple[str, ...] | None = None, registry: WorldRegistry = DEFAULT_REGISTRY) -> None:
+        self.registry = registry
+        if schema is None:
+            bundle = registry.bundle(("Core",) if imports is None else imports)
+            self.schema = dict(bundle.signatures)
+            self.imports, self.source_names, self.rule_texts = bundle.imports, bundle.public, bundle.rules
+        else:
+            self.schema = dict(schema)
+            self.imports = tuple(dict.fromkeys(split_name(name)[0] for name in schema)) if imports is None else imports
+            self.source_names = frozenset(name for name in schema if split_name(name)[0] in self.imports)
+            self.rule_texts = ()
+        self.entities = {"global": Entity("", "context")}
+        self.members: dict[str, list[str]] = {"global": []}
+        self.relations: dict[Relation, None] = {}
+        self.derived: dict[Relation, str] = {}
+        self._names: dict[tuple[str, str], int] = {}
+
+    def declare(self, parent: str, name: str, kind: str = "node", *,
+                target: str | None = None, fresh: bool = False) -> str:
         if len(self.entities) >= MAX_ENTITIES:
-            raise LanguageError("limit", "Too many semantic entities")
+            raise LanguageError("limit", "Too many Rel entities")
         if parent not in self.entities or not self.entities[parent].context:
-            raise fail("An entity's owner must be an existing context")
-        valid = re.fullmatch(r"(?!global$|node$|ref$)[A-Za-z_][A-Za-z0-9_]*", preferred)
-        local = preferred if valid else ""
-        if not local or f"{parent}.{local}" in self.entities:
-            if exact:
-                raise fail(f"Duplicate or reserved graph name {preferred}")
-            while True:
-                self.serial += 1
-                local = f"_g{self.serial}"
-                if f"{parent}.{local}" not in self.entities:
-                    break
-        path = f"{parent}.{local}"
-        if ordered and not context:
-            raise fail("Only contexts can be ordered")
-        self.entities[path] = Entity(path, context, parent, reference, ordered=ordered)
-        self.entities[parent].children.append(path)
+            raise fail("Every entity needs an existing owner context")
+        if kind not in {"node", "ref", "context", "sequence"}:
+            raise fail(f"Unknown entity kind {kind}")
+        if fresh:
+            name = re.sub(r"[^A-Za-z0-9_]", "_", name) or "value"
+            if name[0].isdigit() or name in {"global", "node", "ref"}:
+                name = "_" + name
+            base = name
+            while parent + "." + name in self.entities:
+                key = parent, base
+                self._names[key] = self._names.get(key, 1) + 1
+                name = f"{base}_{self._names[key]}"
+        elif not re.fullmatch(r"(?!global$)[A-Za-z_][A-Za-z0-9_]*", name):
+            raise fail(f"Invalid or reserved local name {name!r}")
+        path = parent + "." + name
+        if path in self.entities:
+            raise fail(f"Duplicate local declaration {path}")
+        if (kind == "ref") != (target is not None):
+            raise fail("Only reference entities have a target")
+        if target is not None and (target not in self.entities or target == parent):
+            raise fail("A ref needs an earlier target distinct from its owner")
+        self.entities[path] = Entity(parent, kind, target)
+        self.members[parent].append(path)
+        if kind in {"context", "sequence"}:
+            self.members[path] = []
         return path
 
-    def add(self, owner: str, predicate: str, *targets: str, literal: str | None = None,
+    def resolve(self, owner: str, path: str) -> str:
+        identity = path if path == "global" or path.startswith("global.") else owner + "." + path
+        if identity not in self.entities:
+            raise fail(f"Unknown or forward target {path} in {owner}; nonlocal paths must start with global")
+        return identity
+
+    def add(self, owner: str, name: str, *arguments: str, payload: str | None = None,
             reason: str = "") -> bool:
-        signatures, _ = catalogue()
-        signature = signatures.get(predicate)
+        signature = self.schema.get(name)
         if signature is None:
-            raise fail(f"Unknown predicate {predicate}; checked facts cannot be forged")
-        wanted = sum(not is_literal(parameter) for parameter in signature)
-        if (len(targets) != wanted or literal is None and "v" in signature
-                or literal is not None and not any(map(is_literal, signature))):
-            raise fail(f"Wrong signature for {predicate}")
+            raise fail(f"Unregistered relation {name}; legacy Req_ is not accepted")
+        if len(arguments) != len(signature.roles) or payload is not None and not signature.payload:
+            raise fail(f"{name} requires roles {signature.roles}" + (" and permits val|" if signature.payload else " without a payload"))
         if owner not in self.entities or not self.entities[owner].context:
-            raise fail("A fact's owner must be a context")
-        if any(target not in self.entities for target in targets):
-            raise fail(f"Unknown target in {predicate}")
-        if len({owner, *targets}) != len(targets) + 1:
-            raise fail(f"Owner/argument output targets must be pairwise distinct in {predicate}")
-        if literal is not None:
+            raise fail("A relation owner must be an existing context")
+        if any(arg not in self.entities for arg in arguments):
+            raise fail(f"{name} targets an undeclared entity")
+        if len(set((owner, *arguments))) != len(arguments) + 1:
+            raise fail(f"{name}: owner and argument targets must be pairwise distinct")
+        if len(arguments) > 1:
+            group = arguments[0]
+            if not self.entities[group].context:
+                raise fail(f"{name}: the first argument must be a context")
+            if any(self.entities[arg].parent != group for arg in arguments[1:]):
+                raise fail(f"{name}: every later argument must be a direct member of {group}; use a local ref")
+        if payload is not None:
             try:
-                literal.encode("utf-8")
+                payload.encode("utf-8")
             except UnicodeEncodeError as error:
-                raise fail("Literals require valid Unicode scalar values") from error
-        fact = Fact(owner, predicate, tuple(targets), literal)
-        if fact in self.facts:
+                raise fail("Relation payloads require valid Unicode scalar values") from error
+        relation = Relation(owner, name, tuple(arguments), payload)
+        if relation in self.relations:
             return False
-        if len(self.facts) >= 1_000_000:
-            raise LanguageError("limit", "Too many semantic facts")
-        self.facts[fact] = None
+        if len(self.relations) >= MAX_RELATIONS:
+            raise LanguageError("limit", "Too many Rel applications")
+        self.relations[relation] = None
         if reason:
-            self.derived[fact] = reason
+            self.derived[relation] = reason
         return True
 
-    def decorate(self) -> None:
-        self.apply_rules(catalogue()[1])
+    def add_source(self, owner: str, name: str, *arguments: str, payload: str | None = None) -> None:
+        split_name(name)
+        if name not in self.source_names:
+            raise fail(f"{name} is unavailable: import its exact world explicitly")
+        self.add(owner, name, *arguments, payload=payload)
 
-    def apply_rules(self, rules) -> None:
-        original_facts, original_derived = self.facts, self.derived
-        self.facts, self.derived = self.facts.copy(), self.derived.copy()
-        committed = False
-        try:
-            while True:
-                before = len(self.facts)
-                index = defaultdict(list)
-                for fact in self.facts:
-                    index[fact.owner, fact.predicate].append(fact)
-                for rule in rules:
-                    for owner, env in matches(self, rule, index):
-                        for context, predicate, targets, literal in conclusions(self, rule, owner, env):
-                            self.add(context, predicate, *targets, literal=literal, reason=rule.text)
-                if len(self.facts) == before:
-                    break
-            committed = True
-        finally:
-            if not committed:
-                self.facts, self.derived = original_facts, original_derived
+    def local(self, relation: Relation) -> bool:
+        return self.entities[relation.arguments[0]].parent == relation.owner
 
-    def render(self, decorated: bool = False) -> str:
-        selected = [fact for fact in self.facts if decorated or fact not in self.derived]
-        by_owner = defaultdict(list)
-        for fact in selected:
-            by_owner[fact.owner].append(fact)
-        inline_predicates = {shape.text for shape in SHAPES.values() if shape.text} | set(EFFECTS.values()) | {
-            "Req_HasNamedType", "Req_ReturnsNamedType",
-        }
-        lines = []
-        def walk(path: str, depth: int) -> None:
-            entity = self.entities[path]
-            indent = "    " * depth
-            local = path.rsplit(".", 1)[-1]
-            if not entity.context:
-                if entity.reference is not None:
-                    lines.append(indent + f"ref({entity.reference}) {local};")
-                else:
-                    lines.append(indent + f"node {local};")
-                return
-            opening, closing = ("[", "]") if entity.ordered else ("{", "}")
-            lines.append(indent + local + opening)
-            grouped = set()
-            for child in entity.children:
-                walk(child, depth + 1)
-                if not self.entities[child].context:
-                    for fact in by_owner[path]:
-                        if fact.targets == (child,) and fact.predicate in inline_predicates:
-                            args = child.rsplit(".", 1)[-1]
-                            if fact.literal is not None:
-                                args += "," + json.dumps(fact.literal, ensure_ascii=True)
-                            lines[-1] += " " + fact.predicate + "(" + args + ");"
-                            grouped.add(fact)
-            for fact in by_owner[path]:
-                if fact in grouped:
-                    continue
-                args = [target.rsplit(".", 1)[-1] if self.entities[target].parent == path else target
-                        for target in fact.targets]
-                if fact.literal is not None:
-                    args.append(json.dumps(fact.literal, ensure_ascii=True))
-                lines.append(indent + "    " + fact.predicate + "(" + ",".join(args) + ");")
-            lines.append(indent + closing)
-        walk("global", 0)
-        result = "\n".join(lines) + "\n"
-        if len(result) > MAX_REQ:
-            raise LanguageError("limit", "Semantic Req text exceeds the size limit")
-        return result
-
-    def snapshot(self) -> dict[str, int]:
-        graph = Graph()
-        handles = {"global": graph.root}
+    def _physical(self):
+        physical = Graph()
+        handles = {"global": physical.root}
+        applications = {}
         for path, entity in self.entities.items():
             if path == "global":
                 continue
             targets = [handles[entity.parent]]
-            if entity.reference is not None:
-                targets.append(handles[entity.reference])
-            if len(set(targets)) != len(targets):
-                raise fail("A ref cannot target its own owning context")
-            create = graph.create_context if entity.context else graph.create_entity
+            if entity.target is not None:
+                targets.append(handles[entity.target])
+            create = physical.create_context if entity.context else physical.create_entity
             node = create(len(targets))
             for slot, target in enumerate(targets):
-                graph.edit_link(node, slot, target)
+                physical.edit_link(node, slot, target)
             handles[path] = node
-        for fact in self.facts:
-            targets = [handles[fact.owner], *(handles[target] for target in fact.targets)]
-            payload = json.dumps([fact.predicate, fact.literal], ensure_ascii=True).encode()
-            node = graph.create_node(len(targets), value=payload)
+        for relation in self.relations:
+            targets = [handles[relation.owner], *(handles[arg] for arg in relation.arguments)]
+            value = json.dumps([relation.name, relation.payload], ensure_ascii=True).encode()
+            node = physical.create_node(len(targets), value=value)
             for slot, target in enumerate(targets):
-                graph.edit_link(node, slot, target)
-        snapshot = graph.commit()
-        return {"entities": len(self.entities) - 1, "facts": len(self.facts),
-                "physicalNodes": len(snapshot.node_order),
-                "orderedContexts": sum(entity.ordered for entity in self.entities.values())}
+                physical.edit_link(node, slot, target)
+            applications[relation] = node
+        return physical.commit(), handles, applications
+
+    def snapshot(self) -> dict[str, int]:
+        result, _, _ = self._physical()
+        return {"entities": len(self.entities) - 1, "relations": len(self.relations),
+                "physicalNodes": len(result.node_order),
+                "orderedContexts": sum(entity.kind == "sequence" for entity in self.entities.values())}
+
+    def diagram(self) -> dict[str, object]:
+        snapshot, handles, applications = self._physical()
+        positions = {node: position for position, node in enumerate(snapshot.node_order)}
+        sequence_indices = {
+            member: index for owner, members in self.members.items()
+            if self.entities[owner].kind == "sequence" for index, member in enumerate(members)
+        }
+        def outputs(node):
+            return [snapshot.get_output(node, slot).number for slot in range(snapshot.get_output_count(node))]
+        nodes = []
+        for path, entity in self.entities.items():
+            node = handles[path]
+            nodes.append({
+                "id": node.number, "position": positions[node],
+                "kind": "root" if path == "global" else "entity",
+                "entityKind": entity.kind, "isContext": entity.context,
+                "label": path.rsplit(".", 1)[-1] + (" []" if entity.kind == "sequence" else ""),
+                "symbol": path, "context": handles[entity.parent].number if entity.parent else None,
+                "memberIndex": sequence_indices.get(path),
+                "referenceTarget": handles[entity.target].number if entity.target is not None else None,
+                "outputs": outputs(node), "outputRoles": [] if path == "global" else
+                ["owner", *(["reference"] if entity.target is not None else [])],
+                "layer0Kind": node.kind,
+            })
+        for relation, node in applications.items():
+            roles = self.schema[relation.name].roles
+            nodes.append({
+                "id": node.number, "position": positions[node], "kind": "relation",
+                "label": relation.name, "isContext": False,
+                "subject": ", ".join(f"{role}={target.rsplit('.', 1)[-1]}"
+                                     for role, target in zip(roles, relation.arguments)),
+                "context": handles[relation.owner].number, "owner": relation.owner,
+                "payload": relation.payload,
+                "arguments": [{"role": role, "target": handles[target].number, "path": target}
+                              for role, target in zip(roles, relation.arguments)],
+                "outputs": outputs(node), "outputRoles": ["owner", *roles],
+                "derived": relation in self.derived, "rule": self.derived.get(relation),
+                "layer0Kind": node.kind,
+            })
+        fingerprint = hashlib.sha256(json.dumps(nodes, sort_keys=True, ensure_ascii=True).encode()).hexdigest()
+        return {"root": handles["global"].number, "nodes": nodes,
+                "edges": sum(len(node["outputs"]) for node in nodes),
+                "fingerprint": fingerprint,
+                "description": "Expanded source graph: annotations are relation applications; no kernel or runtime nodes."}
+
+    def render(self, *, annotated: bool = True, decorated: bool = False) -> str:
+        relations = [rel for rel in self.relations if decorated or rel not in self.derived]
+        annotations: dict[str, list[str]] = defaultdict(list)
+        by_owner: dict[str, list[Relation]] = defaultdict(list)
+        tuples: dict[tuple[str, str], list[Relation]] = defaultdict(list)
+        for rel in relations:
+            if len(rel.arguments) > 1:
+                tuples[rel.arguments[0], rel.name].append(rel)
+        for rel in relations:
+            subject = rel.arguments[0]
+            if (annotated and self.local(rel)
+                    and (len(rel.arguments) == 1 or len(tuples[subject, rel.name]) == 1)):
+                payload = "" if rel.payload is None else "(" + json.dumps(rel.payload, ensure_ascii=True) + ")"
+                annotations[subject].append(rel.name + payload)
+                for role, argument in zip(self.schema[rel.name].roles[1:], rel.arguments[1:]):
+                    annotations[argument].append(rel.name + "." + role)
+            else:
+                by_owner[rel.owner].append(rel)
+
+        def argument(path: str, owner: str) -> str:
+            return path.rsplit(".", 1)[-1] if self.entities[path].parent == owner else path
+
+        def application(rel: Relation) -> str:
+            prefix = "" if rel.payload is None else json.dumps(rel.payload, ensure_ascii=True) + "|"
+            return rel.name + "(" + prefix + ",".join(argument(arg, rel.owner) for arg in rel.arguments) + ");"
+
+        lines: list[str] = [*("import " + name + ";" for name in self.imports), ""] if self.imports else []
+        def walk(path: str, depth: int) -> None:
+            entity = self.entities[path]
+            pad = "    " * depth
+            ordered_annotations = sorted(annotations[path], key=lambda name: (
+                0 if "." in name.split("(", 1)[0] else 1,
+                0 if "." in name.split("(", 1)[0] else -len(self.schema[name.split("(", 1)[0]].roles)))
+            suffix = " ".join("@" + name for name in ordered_annotations)
+            title = path.rsplit(".", 1)[-1] + (" " + suffix if suffix else "")
+            if entity.context:
+                opening, closing = ("[", "]") if entity.kind == "sequence" else ("{", "}")
+                if not self.members[path] and not by_owner[path]:
+                    lines.append(pad + title + " " + opening + closing)
+                else:
+                    lines.append(pad + title + " " + opening)
+                    for child in self.members[path]:
+                        walk(child, depth + 1)
+                        attached = [rel for rel in by_owner[path] if rel.arguments == (child,)]
+                        for rel in attached:
+                            lines[-1] += " " + application(rel)
+                            by_owner[path].remove(rel)
+                    lines.extend(pad + "    " + application(rel) for rel in by_owner[path])
+                    lines.append(pad + closing)
+            elif entity.target is not None:
+                lines.append(pad + f"ref({argument(entity.target, entity.parent)}) " + title + ";")
+            else:
+                lines.append(pad + "node " + title + ";")
+        walk("global", 0)
+        result = "\n".join(lines) + "\n"
+        if len(result) > MAX_TEXT:
+            raise LanguageError("limit", "Rel graph exceeds text limit")
+        return result
+
+    def explicit_u(self) -> str:
+        lines = [*("import " + name + ";" for name in self.imports), ""] if self.imports else []
+        for path, entity in self.entities.items():
+            if path == "global":
+                continue
+            name = path.rsplit(".", 1)[-1]
+            if entity.target is not None:
+                lines.append(f"ref({entity.parent},{entity.target},{name});")
+            else:
+                declaration = {"node": "node", "context": "ctx", "sequence": "ctx_seq"}[entity.kind]
+                lines.append(f"{declaration}({entity.parent},{name});")
+        for rel in self.relations:
+            payload = "" if rel.payload is None else "," + json.dumps(rel.payload, ensure_ascii=True)
+            lines.append(f"{rel.name}({rel.owner}{payload}|{','.join(rel.arguments)});")
+        return "\n".join(lines) + ("\n" if lines else "")
+
+    def decorate(self, rules=None) -> None:
+        from .meta_rules import apply_rules, catalogue_rules
+        apply_rules(self, catalogue_rules(self.rule_texts, tuple(self.schema.values())) if rules is None else rules)
 
 
-REQ_GRAMMAR = r"""
-start: "global" "{" entry* "}"
-?entry: "node" NAME ";" -> node
-      | NAME "{" entry* "}" -> context
-      | NAME "[" entry* "]" -> sequence
-      | "ref" "(" path ")" NAME ";" -> reference
-      | NAME "(" path ("," path)? ("," STRING)? ")" ";" -> fact
+U = r"""
+start: entry*
+?entry: "node" "(" path "," NAME ")" ";" -> node
+      | "import" NAME ";" -> import_world
+      | "ctx" "(" path "," NAME ")" ";" -> context
+      | "ctx_seq" "(" path "," NAME ")" ";" -> sequence
+      | "ref" "(" path "," path "," NAME ")" ";" -> reference
+      | NAME "(" path ("," STRING)? "|" paths ")" ";" -> application
+paths: path ("," path)*
 path: NAME ("." NAME)*
 NAME: /[A-Za-z_][A-Za-z0-9_]*/
 STRING: /"(?:[^"\\\x00-\x1f]|\\.)*"/
@@ -393,425 +325,234 @@ STRING: /"(?:[^"\\\x00-\x1f]|\\.)*"/
 
 
 @lru_cache(maxsize=1)
-def req_parser():
-    return Lark(REQ_GRAMMAR, parser="lalr")
+def u_parser() -> Lark:
+    return Lark(U, parser="lalr")
 
 
-def parse_req(text: str) -> SemanticGraph:
-    if not isinstance(text, str):
-        raise fail("Req input must be text")
-    if len(text) > MAX_REQ:
-        raise LanguageError("limit", "Req graph exceeds conversion size limit")
+def path_text(tree: Tree) -> str:
+    return ".".join(map(str, tree.children))
+
+
+def decoded_string(raw: str) -> str:
     try:
-        tree = req_parser().parse(text)
-    except UnexpectedInput as error:
-        raise LanguageError("req", error.get_context(text, span=30).strip(),
-                            max(1, error.line), max(1, error.column)) from error
-    graph = SemanticGraph()
-    def path_value(node: Tree) -> str:
-        return ".".join(str(child) for child in node.children)
-    def resolve(owner: str, source: str) -> str:
-        target = source if source == "global" or source.startswith("global.") else owner + "." + source
-        if target not in graph.entities:
-            raise fail(f"Unknown or forward target {source} in {owner}; qualify outer names explicitly")
-        return target
-    def visit(entries, owner: str, depth: int = 0) -> None:
+        value = json.loads(raw)
+        value.encode("utf-8")
+        return value
+    except (ValueError, UnicodeEncodeError) as error:
+        raise fail("Invalid Unicode JSON payload") from error
+
+
+class PlusSource:
+    """Linear reader: a unary application and a context header share a prefix."""
+
+    skip = re.compile(r"(?:\s+|//[^\n]*|/\*[\s\S]*?\*/)*")
+    token = re.compile(r'"(?:[^"\\\x00-\x1f]|\\.)*"|[A-Za-z_][A-Za-z0-9_]*|[.@{}\[\](),;|]')
+
+    def __init__(self, text: str) -> None:
+        self.text, self.position, self.current = text, 0, ""
+        self.advance()
+
+    def advance(self) -> str:
+        previous = self.current
+        match = self.skip.match(self.text, self.position)
+        if match is not None:
+            self.position = match.end()
+        if self.position == len(self.text):
+            self.current = ""
+            return previous
+        token = self.token.match(self.text, self.position)
+        if token is None:
+            raise fail(f"Invalid u+ character near offset {self.position}")
+        self.current, self.position = token.group(), token.end()
+        return previous
+
+    def expect(self, value: str) -> None:
+        if self.current != value:
+            raise fail(f"Expected {value!r} near offset {self.position}, got {self.current!r}")
+        self.advance()
+
+    def name(self) -> str:
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", self.current):
+            raise fail(f"Expected a name near offset {self.position}")
+        return self.advance()
+
+    def path(self) -> Tree:
+        parts = [self.name()]
+        while self.current == ".":
+            self.advance()
+            parts.append(self.name())
+        return Tree("path", parts)
+
+    def parentheses(self) -> tuple[Tree, Tree | None]:
+        self.expect("(")
+        payload = None
+        if self.current.startswith('"'):
+            payload = Tree("payload", [self.advance()])
+            self.expect("|")
+        args = [self.path()]
+        while self.current == ",":
+            self.advance()
+            args.append(self.path())
+        self.expect(")")
+        return Tree("paths", args), payload
+
+    def annotation(self) -> Tree:
+        self.expect("@")
+        name = self.name()
+        parts = [name]
+        if self.current == ".":
+            self.advance()
+            parts.append(self.name())
+        payload = None
+        if self.current == "(":
+            if len(parts) != 1:
+                raise fail("Role annotations cannot carry payloads")
+            self.advance()
+            if not self.current.startswith('"'):
+                raise fail("An annotation accepts one quoted payload, not node arguments")
+            payload = Tree("annotation_payload", [self.advance()])
+            self.expect(")")
+        return Tree("annotation", [*parts, *([payload] if payload is not None else [])])
+
+    def body(self, close: str, depth: int) -> list[Tree]:
         if depth > 80:
-            raise LanguageError("limit", "Req context nesting exceeds 80 levels")
+            raise LanguageError("limit", "Rel context nesting exceeds 80 levels")
+        result = []
+        while self.current != close:
+            first = self.name()
+            annotations = []
+            target = None
+            if first == "import":
+                raise fail("World imports must precede global, not appear inside a graph")
+            if first == "node" and self.current not in {"(", "@", "{", "["}:
+                name, kind = self.name(), "node"
+            elif first == "ref" and self.current == "(":
+                paths, payload = self.parentheses()
+                if len(paths.children) != 1 or payload is not None:
+                    raise fail("A ref needs one existing target")
+                target = paths.children[0]
+                name, kind = self.name(), "reference"
+            else:
+                name, kind = first, "context"
+                if self.current == "(":
+                    paths, payload = self.parentheses()
+                    self.expect(";")
+                    result.append(Tree("application", [name, *([payload] if payload is not None else []), paths]))
+                    continue
+            while self.current == "@":
+                annotations.append(self.annotation())
+            if kind == "context":
+                if self.current not in {"{", "["}:
+                    raise fail(f"Context {name} needs {{...}} or [...]")
+                kind = "sequence" if self.advance() == "[" else "context"
+                contents = self.body("]" if kind == "sequence" else "}", depth + 1)
+            else:
+                self.expect(";")
+                contents = []
+            result.append(Tree(kind, [*([target] if target is not None else []), name, *annotations, *contents]))
+        self.expect(close)
+        return result
+
+    def parse(self) -> Tree:
+        imports = []
+        while self.current == "import":
+            self.advance()
+            imports.append(Tree("import_world", [world_name(self.name())]))
+            self.expect(";")
+        self.expect("global")
+        self.expect("{")
+        result = Tree("start", [*imports, *self.body("}", 0)])
+        if self.current:
+            raise fail("Unexpected content after global {...}")
+        return result
+
+
+def parse_rel(text: str, *, notation: str = "u+", schema: Mapping[str, Signature] | None = None,
+              registry: WorldRegistry = DEFAULT_REGISTRY) -> RelGraph:
+    if not isinstance(text, str):
+        raise fail("Rel input must be text")
+    if len(text) > MAX_TEXT:
+        raise LanguageError("limit", "Rel graph exceeds text limit")
+    if notation not in {"u", "u+"}:
+        raise fail("Select u or u+ notation explicitly")
+    try:
+        tree = u_parser().parse(text) if notation == "u" else PlusSource(text).parse()
+    except UnexpectedInput as error:
+        raise LanguageError("rel", error.get_context(text, span=35).strip(),
+                            max(1, error.line), max(1, error.column)) from error
+    imports = tuple(dict.fromkeys(world_name(str(entry.children[0])) for entry in tree.children if entry.data == "import_world"))
+    graph = RelGraph(schema, imports=imports, registry=registry)
+    if notation == "u":
+        for entry in tree.children:
+            kind = str(entry.data)
+            parts = list(entry.children)
+            if kind == "import_world":
+                continue
+            if kind == "application":
+                name, owner, *parts = parts
+                payload = decoded_string(str(parts.pop(0))) if len(parts) == 2 else None
+                args = tuple(graph.resolve(path_text(owner), path_text(arg)) for arg in parts[0].children)
+                graph.add_source(path_text(owner), str(name), *args, payload=payload)
+            else:
+                owner = path_text(parts.pop(0))
+                target = graph.resolve(owner, path_text(parts.pop(0))) if kind == "reference" else None
+                graph.declare(owner, str(parts[0]), "ref" if kind == "reference" else kind, target=target)
+        return graph
+
+    def visit(entries: list, owner: str, bindings: dict[str, tuple[dict[str, str], str | None]], depth: int) -> None:
+        if depth > 80:
+            raise LanguageError("limit", "Rel context nesting exceeds 80 levels")
         for entry in entries:
             kind = str(entry.data)
-            if kind == "node":
-                graph.entity(owner, str(entry.children[0]), exact=True)
-            elif kind in {"context", "sequence"}:
-                child = graph.entity(owner, str(entry.children[0]), context=True, exact=True, ordered=kind == "sequence")
-                visit(entry.children[1:], child, depth + 1)
-            elif kind == "reference":
-                target = resolve(owner, path_value(entry.children[0]))
-                graph.entity(owner, str(entry.children[1]), reference=target, exact=True)
-            else:
-                predicate, *arguments = entry.children
-                targets, literal = [], None
-                for argument in arguments:
-                    if isinstance(argument, Tree):
-                        targets.append(resolve(owner, path_value(argument)))
-                    else:
-                        try:
-                            literal = json.loads(str(argument))
-                        except ValueError as error:
-                            raise fail("Invalid JSON literal") from error
-                graph.add(owner, str(predicate), *targets, literal=literal)
-    visit(tree.children, "global")
-    return graph
-
-
-class Encoder:
-    def __init__(self) -> None:
-        self.graph = SemanticGraph()
-        self.owners: list[tuple[str, Meaning, str]] = []
-
-    def entered(self, value: Meaning, identity: str, parent: str) -> None:
-        pass
-
-    def encode_member(self, value: Meaning, parent: str) -> str:
-        return self.encode(value, parent)
-
-    def encode(self, value: Meaning, parent: str, preferred: str = "") -> str:
-        if value.kind in EFFECTS:
-            identity = self.encode(value.need("value"), parent, preferred)
-            self.graph.add(parent, EFFECTS[value.kind], identity)
-            return identity
-        if value.kind in OPERATORS:
-            operands = self.graph.entity(parent, context=True, ordered=True)
-            args = [value.need("operand")] if value.kind in UNARY.values() else [value.need("left"), value.need("right")]
-            entries = [self.encode_member(argument, operands) for argument in args]
-            self.order(operands, entries)
-            result = self.graph.entity(parent)
-            self.graph.add(parent, OPERATORS[value.kind], operands, result)
-            return result
-        shape = SHAPES.get(value.kind)
-        if shape is None:
-            raise fail(f"No semantic graph shape for {value.kind}")
-        preferred = value.value if value.kind in NAMED else preferred
-        ordered = shape.context and (value.kind in SEQUENCES or shape.members and len(value.members) > 1)
-        identity = self.graph.entity(parent, preferred, context=shape.context, ordered=ordered)
-        if value.kind in NAMED and (identity.rsplit(".", 1)[-1] != value.value):
-            self.graph.add(parent, "Req_SourceName", identity, literal=value.value)
-        if shape.marker and value.kind not in ELIDE_MARKERS:
-            self.graph.add(parent, shape.marker, identity)
-        if shape.text:
-            self.graph.add(parent, shape.text, identity, literal=value.value)
-        self.entered(value, identity, parent)
-        if value.kind in {"function", "constructor", "contract"}:
-            self.owners.append((identity, value, parent))
-        for flag in value.flags:
-            self.graph.add(parent, FLAGS[flag], identity)
-        roles = dict(shape.roles)
-        for role, child in value.roles:
-            if role == "type" and value.kind in {"field", "parameter", "variable"} and child.kind == "reference":
-                if child.value in SCALARS:
-                    self.graph.add(parent, SCALARS[child.value], identity)
+            parts = list(entry.children)
+            if kind == "import_world":
+                continue
+            if kind == "application":
+                name = str(parts.pop(0))
+                payload = decoded_string(str(parts.pop(0).children[0])) if parts[0].data == "payload" else None
+                arguments = tuple(graph.resolve(owner, path_text(arg)) for arg in parts[0].children)
+                graph.add_source(owner, name, *arguments, payload=payload)
+                continue
+            target = graph.resolve(owner, path_text(parts.pop(0))) if kind == "reference" else None
+            name = str(parts.pop(0))
+            annotations = []
+            while parts and parts[0].data == "annotation":
+                annotations.append(parts.pop(0).children)
+            identity = graph.declare(owner, name, "ref" if kind == "reference" else kind, target=target)
+            own: dict[str, tuple[dict[str, str], str | None]] = {}
+            unary = []
+            for annotation in annotations:
+                annotation = list(annotation)
+                payload = decoded_string(str(annotation.pop().children[0])) if isinstance(annotation[-1], Tree) else None
+                rel = str(annotation[0])
+                signature = graph.schema.get(rel)
+                if signature is None or rel not in graph.source_names:
+                    raise fail(f"Unregistered annotation {rel}")
+                if len(annotation) == 2:
+                    role = str(annotation[1])
+                    if rel not in bindings:
+                        raise fail(f"{rel}.{role} has no header in directly owning context {owner}")
+                    if role not in signature.roles[1:] or role in bindings[rel][0]:
+                        raise fail(f"Unknown, duplicate or first-role binding {rel}.{role}")
+                    bindings[rel][0][role] = identity
                 else:
-                    self.graph.add(parent, "Req_HasNamedType", identity, literal=child.value)
-                continue
-            if role == "returns" and child.kind == "reference":
-                self.graph.add(parent, "Req_ReturnsNamedType", identity, literal=child.value)
-                continue
-            target = self.encode(child, identity if shape.context else parent, role)
-            local = LOCAL_ROLES.get((value.kind, role))
-            if local:
-                self.graph.add(identity, local, target)
-            else:
-                self.graph.add(parent, roles[role], identity, target)
-        members = [self.encode_member(child, identity) for child in value.members]
-        self.order(identity, members)
-        return identity
-
-    def link_owners(self) -> None:
-        classes = defaultdict(dict)
-        source_names = {fact.targets[0]: fact.literal for fact in self.graph.facts
-                        if fact.predicate == "Req_SourceName"}
-        for fact in self.graph.facts:
-            if fact.predicate in {"Req_IsClass", "Req_IsAbstractClass"}:
-                identity = fact.targets[0]
-                classes[self.graph.entities[identity].parent][
-                    source_names.get(identity) or identity.rsplit(".", 1)[-1]] = identity
-        for identity, value, parent in self.owners:
-            selector = value.value if value.kind == "constructor" and "." not in value.value else value.value.rpartition(".")[0]
-            owner = classes[parent].get(selector.rsplit(".", 1)[-1])
-            if owner is not None:
-                predicate = ("Req_ConstructorClass" if value.kind == "constructor" else
-                             "Req_StaticOwner" if "static" in value.flags else "Req_InstanceMethod")
-                self.graph.add(parent, predicate, identity, owner)
-
-    def order(self, owner: str, entries: list[str]) -> None:
-        if self.graph.entities[owner].ordered:
-            return
-        for earlier, later in zip(entries, entries[1:]):
-            self.graph.add(owner, "Req_After", later, earlier)
-
-
-class Decoder:
-    def __init__(self, graph: SemanticGraph) -> None:
-        self.graph = graph
-        self.by_subject = defaultdict(list)
-        self.by_owner = defaultdict(list)
-        self.operators = {}
-        self.effects = {}
-        self.used: set[Fact] = set()
-        self.visited: set[str] = set()
-        self.active: set[str] = set()
-        for fact in graph.facts:
-            if fact.predicate in EFFECTS.values():
-                if fact.targets[0] in self.effects:
-                    raise fail("An expression occurrence cannot carry multiple statements")
-                self.effects[fact.targets[0]] = fact
-            if fact.predicate in OPERATORS.values():
-                result = fact.targets[1]
-                if result in self.operators:
-                    raise fail("An expression result has conflicting operators")
-                self.operators[result] = fact
-            self.by_subject[fact.targets[0]].append(fact)
-            self.by_owner[fact.owner].append(fact)
-        self.auxiliary = {fact.targets[0] for fact in self.operators.values()}
-        self.role_targets = {fact.targets[1] for fact in graph.facts
-                             if any(fact.predicate == predicate for shape in SHAPES.values()
-                                    for _, predicate in shape.roles)}
-        self.role_targets.update(fact.targets[0] for fact in graph.facts if fact.predicate in LOCAL_ROLES.values())
-
-    def facts(self, identity: str, predicate: str) -> list[Fact]:
-        values = [fact for fact in self.by_subject[identity] if fact.predicate == predicate]
-        self.used.update(values)
-        return values
-
-    def one(self, identity: str, predicate: str) -> Fact | None:
-        values = self.facts(identity, predicate)
-        if len(values) > 1:
-            raise fail(f"Conflicting {predicate} on {identity}")
-        return values[0] if values else None
-
-    def ordered(self, owner: str, entries: list[str]) -> list[str]:
-        if len(entries) < 2:
-            return entries
-        edges = [fact for fact in self.graph.facts if fact.owner == owner and fact.predicate == "Req_After"
-                 and all(target in entries for target in fact.targets)]
-        if self.graph.entities[owner].ordered:
-            self.used.update(edges)
-            positions = {entry: index for index, entry in enumerate(entries)}
-            if any(positions[fact.targets[0]] <= positions[fact.targets[1]] for fact in edges):
-                raise fail(f"Req_After contradicts ordered context {owner}")
-            return entries
-        if not edges:
-            if owner == "global" and all(any(
-                fact.predicate == "Req_IsSourceUnit" for fact in self.by_subject[entry]
-            ) for entry in entries):
-                # Source filenames, not this unordered map's allocation order,
-                # determine project-file ordering in Nod.
-                return entries
-            declarations = {SHAPES[kind].marker for kind in {
-                "class", "abstract", "family", "owned_family", "function",
-                "constructor", "contract", "define", "import",
-            }}
-            if owner == "global" and all(any(
-                fact.predicate in declarations for fact in self.by_subject[entry]
-            ) for entry in entries):
-                # Nod registers these declarations before checking uses;
-                # this unordered root set contains no executable items.
-                return entries
-            raise fail(f"Semantic list {owner} needs an ordered [...] context or explicit Req_After relations")
-        self.used.update(edges)
-        remaining, result = set(entries), []
-        while remaining:
-            ready = [entry for entry in entries if entry in remaining
-                     and not any(later == entry and earlier in remaining for fact in edges
-                                 for later, earlier in [fact.targets])]
-            if len(ready) != 1:
-                raise fail(f"Cyclic or ambiguous semantic ordering in {owner}")
-            result.append(ready[0])
-            remaining.remove(ready[0])
-        return result
-
-    def decode(self, identity: str, default_kind: str = "") -> Meaning:
-        if identity in self.active:
-            raise fail("Cyclic expression/body relationships cannot be emitted")
-        if len(self.active) > 200:
-            raise LanguageError("limit", "Semantic expression nesting exceeds 200 levels")
-        self.active.add(identity)
-        self.visited.add(identity)
-        try:
-            return self._decode(identity, default_kind)
-        finally:
-            self.active.remove(identity)
-
-    def role_value(self, target: str, owner: str, default_kind: str = "") -> Meaning:
-        return self.decode(target, default_kind)
-
-    def _decode(self, identity: str, default_kind: str, effect: bool = True) -> Meaning:
-        if effect and identity in self.effects:
-            fact = self.effects[identity]
-            self.used.add(fact)
-            operand = self._decode(identity, "", effect=False)
-            if operand.kind in ITEMS | {"field", "parameter", "unit", "package", "main"}:
-                raise fail("An effect operand must describe an expression, not a declaration")
-            return term(next(kind for kind, predicate in EFFECTS.items() if predicate == fact.predicate), value=operand)
-        entity = self.graph.entities[identity]
-        if entity.reference is not None:
-            # A reference position denotes the same semantic value, not a copied field.
-            return self.decode(entity.reference)
-        if identity in self.operators:
-            fact = self.operators[identity]
-            self.used.add(fact)
-            operands = fact.targets[0]
-            self.visited.add(operands)
-            values = [self.decode(child) for child in self.ordered(
-                operands, [child for child in self.graph.entities[operands].children
-                           if child not in self.auxiliary and child not in self.role_targets])]
-            kind = next(kind for kind, predicate in OPERATORS.items() if predicate == fact.predicate)
-            wanted = 1 if kind in UNARY.values() else 2
-            if len(values) != wanted:
-                raise fail(f"{fact.predicate} needs {wanted} operands")
-            return term(kind, **({"operand": values[0]} if wanted == 1 else {"left": values[0], "right": values[1]}))
-        candidates = []
-        for kind, shape in SHAPES.items():
-            if (shape.marker and any(fact.predicate == shape.marker for fact in self.by_subject[identity])
-                    or shape.text and any(fact.predicate == shape.text for fact in self.by_subject[identity])):
-                candidates.append(kind)
-        for kind, predicate in LOCAL_SEEDS.items():
-            if any(fact.predicate == predicate for fact in self.by_owner[identity]) and kind not in candidates:
-                candidates.append(kind)
-        for kind, predicate in ROLE_SEEDS.items():
-            if any(fact.predicate == predicate for fact in self.by_subject[identity]) and kind not in candidates:
-                candidates.append(kind)
-        # Refined classifications are checked by decoration, not alternative constructors.
-        if "contract" in candidates:
-            candidates = [kind for kind in candidates if kind != "function"]
-        if "owned_family" in candidates:
-            candidates = [kind for kind in candidates if kind != "family"]
-        if "dependent_arrow" in candidates:
-            candidates = [kind for kind in candidates if kind != "arrow"]
-        if len(candidates) > 1:
-            raise fail(f"Ambiguous semantic kind on {identity}: {candidates}")
-        kind = candidates[0] if candidates else default_kind
-        if not kind and any(fact.predicate in {*SCALARS.values(), "Req_HasNamedType", "Req_HasType", "Req_HasView"}
-                            for fact in self.by_subject[identity]):
-            kind = "variable"
-        if not kind:
-            raise fail(f"Unclassified semantic entity {identity}")
-        shape = SHAPES[kind]
-        if entity.context != shape.context:
-            raise fail(f"{kind} must be a {'context' if shape.context else 'plain entity'}")
-        if shape.marker:
-            self.facts(identity, shape.marker)
-        flags = tuple(flag for flag, predicate in FLAGS.items() if self.one(identity, predicate))
-        allowed_flags = {
-            "public": NAMED - {"parameter", "match_case"},
-            "const": {"field", "parameter", "variable"},
-            "static": {"function", "contract"},
-            "procedure": {"function", "required"},
-            "type_only": {"view"},
-            "unnamed": {"field", "parameter"},
-        }
-        if any(kind not in allowed_flags[flag] for flag in flags):
-            raise fail(f"Invalid modifier on {kind}")
-        source_name = self.one(identity, "Req_SourceName")
-        value = source_name.literal if source_name is not None else identity.rsplit(".", 1)[-1] if kind in NAMED else ""
-        if shape.text:
-            fact = self.one(identity, shape.text)
-            if fact is None or fact.literal is None:
-                raise fail(f"{identity} needs {shape.text}")
-            value = fact.literal
-        if value is None:
-            raise fail("Missing semantic value")
-        if kind in {"function", "constructor", "contract"}:
-            selectors = [(predicate, fact) for predicate in (
-                "Req_InstanceMethod", "Req_StaticOwner", "Req_ConstructorClass")
-                         if (fact := self.one(identity, predicate)) is not None]
-            if len(selectors) > 1:
-                raise fail("A callable has conflicting owners")
-            if selectors:
-                predicate, fact = selectors[0]
-                if (predicate == "Req_ConstructorClass") != (kind == "constructor"):
-                    raise fail("Constructor ownership is not method ownership")
-                if predicate == "Req_StaticOwner" and "static" not in flags:
-                    flags = (*flags, "static")
-                if predicate == "Req_InstanceMethod" and "static" in flags:
-                    raise fail("Instance method cannot also be static")
-                owner = fact.targets[1]
-                if not any(row.predicate in {"Req_IsClass", "Req_IsAbstractClass"}
-                           for row in self.by_subject[owner]):
-                    raise fail("A callable owner must be a declared class")
-                owner_name_fact = self.one(owner, "Req_SourceName")
-                owner_name = owner_name_fact.literal if owner_name_fact else owner.rsplit(".", 1)[-1]
-                if not owner_name:
-                    raise fail("A callable owner needs a name")
-                if not source_name and "." not in value:
-                    value = owner_name + "." + value
-                elif value != owner_name and value.rpartition(".")[0].rsplit(".", 1)[-1] != owner_name:
-                    raise fail("Callable name and owner relation disagree")
-        if "unnamed" in flags:
-            value = ""
-        if kind in NAMED and value:
-            pattern = r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*"
-            if not re.fullmatch(pattern, value) or (
-                "." in value and kind not in {"function", "constructor", "contract"}):
-                raise fail(f"Invalid source identifier {value!r}")
-        if kind in {"reference", "import", "package", "member", "initializer"}:
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*", value):
-                raise fail(f"Invalid name/path {value!r}")
-        if kind == "family_reference" and value and not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*", value):
-            raise fail("Invalid selected-family projection")
-        if kind in {"integer", "sort"} and not re.fullmatch(r"0|[1-9][0-9]{0,1023}", value):
-            raise fail("Invalid nonnegative integer value")
-        if kind == "float" and not re.fullmatch(r"[0-9]+\.[0-9]+([eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+", value):
-            raise fail("Invalid Float literal value")
-        if kind == "bool" and value not in {"true", "false"}:
-            raise fail("Bool literal must be true or false")
-        roles, role_targets = {}, set()
-        for role, predicate in shape.roles:
-            fact = self.one(identity, predicate)
-            local = LOCAL_ROLES.get((kind, role))
-            local_facts = [candidate for candidate in self.by_owner[identity] if candidate.predicate == local]
-            self.used.update(local_facts)
-            if len(local_facts) > 1 or fact and local_facts:
-                raise fail(f"Conflicting {role} on {identity}")
-            shortcut = self.one(identity, "Req_HasNamedType" if role == "type" else "Req_ReturnsNamedType") if role in {"type", "returns"} else None
-            if shortcut:
-                if fact or local_facts or not shortcut.literal or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*", shortcut.literal):
-                    raise fail(f"Invalid or conflicting named {role} on {identity}")
-            scalar = []
-            if role == "type":
-                scalar = [scalar for scalar, requirement in SCALARS.items() if self.one(identity, requirement)]
-                if len(scalar) > 1 or scalar and (fact or shortcut):
-                    raise fail(f"Conflicting binding types on {identity}")
-            if scalar:
-                roles[role] = term("reference", scalar[0])
-            elif shortcut:
-                roles[role] = term("reference", shortcut.literal)
-            elif fact or local_facts:
-                target = fact.targets[1] if fact else local_facts[0].targets[0]
-                roles[role] = self.role_value(target, identity, ROLE_KINDS.get(role, ""))
-                role_targets.add(target)
-            elif role not in OPTIONAL:
-                raise fail(f"{kind} needs role {role}")
-        if kind in {"function", "required"}:
-            if ("procedure" in flags) == ("returns" in roles):
-                raise fail("Callable must specify either a result or procedure, not both")
-        if kind == "view" and (("type_only" in flags) == ("layout" in roles)):
-            raise fail("A view needs either a layout or type-only erasure")
-        auxiliary = set(role_targets)
-        for role_target in role_targets:
-            if role_target in self.operators:
-                auxiliary.add(self.operators[role_target].targets[0])
-        members = []
-        if shape.members:
-            remaining = [child for child in entity.children if child not in auxiliary
-                         and child not in self.auxiliary and child not in self.role_targets]
-            default = ("field" if kind in {"class", "family_case", "metadata", "payload"} else
-                       "parameter" if kind == "parameters" else "")
-            members = [self.decode(child, default) for child in self.ordered(identity, remaining)]
-            allowed = MEMBERS.get(kind)
-            if allowed is not None and any(member.kind not in allowed for member in members):
-                raise fail(f"Invalid declaration/statement in {kind} scope")
-            if kind == "arguments" and any(member.kind in ITEMS or member.kind in {"field", "parameter", "unit", "package"} for member in members):
-                raise fail("Arguments must be expressions, not declarations/statements")
-        elif entity.context and any(child not in self.visited for child in entity.children):
-            raise fail(f"Unexpected unconnected members in {identity}")
-        return term(kind, value, members=members, flags=flags, **roles)
-
-    def root(self) -> Meaning:
-        root = self.graph.entities["global"]
-        members = [child for child in root.children if child not in self.auxiliary and child not in self.role_targets]
-        result = term("project", members=[self.decode(child) for child in self.ordered("global", members)])
-        if any(member.kind not in ITEMS | {"unit", "package", "main"} for member in result.members):
-            raise fail("Invalid top-level semantic entity")
-        if self.visited != set(self.graph.entities) - {"global"}:
-            missing = set(self.graph.entities) - self.visited - {"global"}
-            raise fail(f"Unconnected entities: {', '.join(sorted(missing)[:4])}")
-        closure = SemanticGraph()
-        closure.entities = self.graph.entities
-        closure.facts = dict.fromkeys(self.used)
-        closure.decorate()
-        unused = set(self.graph.facts) - set(closure.facts)
-        if unused:
-            fact = next(iter(unused))
-            raise fail(f"Fact has no semantic emitter: {fact.predicate} on {fact.targets[0]}")
-        return result
+                    if len(signature.roles) > 1 and not graph.entities[identity].context:
+                        raise fail(f"{rel} header requires a context")
+                    if len(signature.roles) == 1:
+                        unary.append((rel, payload))
+                        continue
+                    if rel in own and own[rel][1] != payload:
+                        raise fail("One context/relation binding cannot have conflicting payload annotations")
+                    own.setdefault(rel, ({}, payload))
+            if graph.entities[identity].context:
+                visit(parts, identity, own, depth + 1)
+            for rel, payload in unary:
+                graph.add_source(owner, rel, identity, payload=payload)
+            for rel, (roles, payload) in own.items():
+                signature = graph.schema[rel]
+                missing = set(signature.roles[1:]) - roles.keys()
+                if missing:
+                    raise fail(f"{identity}: missing {rel} roles {', '.join(sorted(missing))}")
+                graph.add_source(owner, rel, identity, *(roles[role] for role in signature.roles[1:]), payload=payload)
+    visit(tree.children, "global", {}, 0)
+    return graph

@@ -1,0 +1,238 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as culture.
+Relation IsCulture(entity);
+// Classifies entity as art.
+Relation IsArt(entity);
+// Classifies entity as an artwork.
+Relation IsArtwork(entity);
+// Classifies entity as an exhibition.
+Relation IsExhibition(entity);
+// Classifies entity as a gallery.
+Relation IsGallery(entity);
+// Classifies entity as a play.
+Relation IsPlay(entity);
+// Classifies entity as opera.
+Relation IsOpera(entity);
+// Classifies entity as dance.
+Relation IsDance(entity);
+// Classifies entity as a film.
+Relation IsFilm(entity);
+// Classifies entity as a documentary.
+Relation IsDocumentary(entity);
+// Classifies entity as a television series.
+Relation IsTelevisionSeries(entity);
+// Classifies entity as a broadcast.
+Relation IsBroadcast(entity);
+// Classifies entity as radio broadcasting, not a radio receiver.
+Relation IsRadioBroadcasting(entity);
+// Classifies entity as television broadcasting, not a television device.
+Relation IsTelevisionBroadcasting(entity);
+// Classifies entity as a newspaper.
+Relation IsNewspaper(entity);
+// Classifies entity as a magazine.
+Relation IsMagazine(entity);
+// Classifies entity as a podcast.
+Relation IsPodcast(entity);
+// Classifies entity as a streaming service.
+Relation IsStreamingService(entity);
+// Classifies entity as a novel.
+Relation IsNovel(entity);
+// Classifies entity as poetry.
+Relation IsPoetry(entity);
+// Classifies entity as literature.
+Relation IsLiterature(entity);
+// Classifies entity as a publisher.
+Relation IsPublisher(entity);
+// Classifies entity as a publishing house.
+Relation IsPublishingHouse(entity);
+// Classifies entity as a box office.
+Relation IsBoxOffice(entity);
+// Classifies entity as an audience.
+Relation IsAudience(entity);
+// Classifies entity as a viewership.
+Relation IsViewership(entity);
+// Classifies entity as a rating.
+Relation IsRating(entity);
+// Classifies entity as a review.
+Relation IsReview(entity);
+// Classifies entity as an award.
+Relation IsAward(entity);
+// Classifies entity as a nomination.
+Relation IsNomination(entity);
+// Classifies entity as a ceremony.
+Relation IsCeremony(entity);
+// Classifies entity as a heritage.
+Relation IsHeritage(entity);
+// Classifies entity as a monument.
+Relation IsMonument(entity);
+// Classifies entity as an archaeological site.
+Relation IsArchaeologicalSite(entity);
+// Classifies entity as an artifact.
+Relation IsArtifact(entity);
+// Classifies entity as a restoration.
+Relation IsRestoration(entity);
+// Classifies entity as tourism.
+Relation IsTourism(entity);
+// Classifies entity as a destination.
+Relation IsDestination(entity);
+// Classifies entity as a visitor attraction.
+Relation IsVisitorAttraction(entity);
+// Classifies entity as a tournament.
+Relation IsTournament(entity);
+// Classifies entity as a championship.
+Relation IsChampionship(entity);
+// Classifies entity as a league.
+Relation IsLeague(entity);
+// Classifies entity as a sporting season, not a season of the year.
+Relation IsSportsSeason(entity);
+// Classifies entity as a match.
+Relation IsMatch(entity);
+// Classifies entity as a fixture.
+Relation IsFixture(entity);
+// Classifies entity as a club.
+Relation IsClub(entity);
+// Classifies entity as a national team.
+Relation IsNationalTeam(entity);
+// Classifies entity as a goalkeeper.
+Relation IsGoalkeeper(entity);
+// Classifies entity as a referee.
+Relation IsReferee(entity);
+// Classifies entity as an umpire.
+Relation IsUmpire(entity);
+// Classifies entity as a sports team captain, not a ship captain.
+Relation IsTeamCaptain(entity);
+// Classifies entity as a stadium.
+Relation IsStadium(entity);
+// Classifies entity as an arena.
+Relation IsArena(entity);
+// Classifies entity as a pitch.
+Relation IsPitch(entity);
+// Classifies entity as a sports court, not a judicial body.
+Relation IsCourtVenue(entity);
+// Classifies entity as an athletics or racing track, not a railway track.
+Relation IsAthleticsTrack(entity);
+// Classifies entity as a score.
+Relation IsScore(entity);
+// Classifies entity as a point.
+Relation IsPoint(entity);
+// Classifies entity as a sports record, not a source document.
+Relation IsRecord(entity);
+// Classifies entity as a qualification round.
+Relation IsQualificationRound(entity);
+// Classifies entity as a final sports round.
+Relation IsFinal(entity);
+// Classifies entity as a semifinal.
+Relation IsSemifinal(entity);
+// Classifies entity as a quarterfinal.
+Relation IsQuarterfinal(entity);
+// Classifies entity as additional playing time in a sports event, not employment overtime.
+Relation IsExtraTime(entity);
+// Classifies entity as a penalty.
+Relation IsPenalty(entity);
+// Classifies entity as a shootout.
+Relation IsShootout(entity);
+// Classifies entity as a transfer.
+Relation IsTransfer(entity);
+// Classifies entity as doping.
+Relation IsDoping(entity);
+// Classifies entity as a suspension.
+Relation IsSuspension(entity);
+// Classifies entity as the sport cricket, not an insect.
+Relation IsCricketSport(entity);
+// Classifies entity as golf.
+Relation IsGolf(entity);
+// Classifies entity as rugby.
+Relation IsRugby(entity);
+// Classifies entity as hockey.
+Relation IsHockey(entity);
+// Classifies entity as swimming.
+Relation IsSwimming(entity);
+// Classifies entity as athletics.
+Relation IsAthletics(entity);
+// Classifies entity as cycling.
+Relation IsCycling(entity);
+// Classifies entity as motorsport.
+Relation IsMotorsport(entity);
+// Classifies entity as an olympic games.
+Relation IsOlympicGames(entity);
+// Classifies entity as a paralympic games.
+Relation IsParalympicGames(entity);
+// Classifies entity as a world cup.
+Relation IsWorldCup(entity);
+// In creation, creator creates work.
+Relation CreatesWork(creation,creator,work);
+// In exhibition, gallery displays artwork during period.
+Relation Exhibits(exhibition,gallery,artwork,period);
+// In performance, performer presents work at venue.
+Relation PerformsAt(performance,performer,work,venue);
+// In release, studio releases film in market.
+Relation ReleasesFilm(release,studio,film,market);
+// In publication, publisher publishes author's book.
+Relation PublishesBook(publication,publisher,book,author);
+// In broadcast, broadcaster transmits program to audience.
+Relation Broadcasts(broadcast,broadcaster,program,audience);
+// In streaming, platform streams content in region.
+Relation Streams(streaming,platform,content,region);
+// In review, critic evaluates work through assessment.
+Relation ReviewsWork(review,critic,work,assessment);
+// In nomination, organization nominates nominee for award.
+Relation Nominates(nomination,organization,nominee,award);
+// In award, winner receives prize in category.
+Relation WinsAward(award,winner,prize,category);
+// In report, source reports quantity audience for program.
+Relation ReportsAudience(report,source,program,quantity);
+// In report, source reports film's box-office amount.
+Relation ReportsBoxOffice(report,source,film,amount);
+// In restoration, authority restores site using method.
+Relation RestoresHeritage(restoration,authority,site,method);
+// In discovery, researcher discovers artifact at site.
+Relation DiscoversArtifact(discovery,researcher,artifact,site);
+// In hosting, host stages event at venue.
+Relation HostsEvent(hosting,host,event,venue);
+// In scheduling, organizer schedules match at time.
+Relation SchedulesMatch(scheduling,organizer,match,time);
+// In competition, competitor faces opponent in event.
+Relation Competes(competition,competitor,opponent,event);
+// In result, winner defeats loser in match.
+Relation Defeats(result,winner,loser,match);
+// In result, firstTeam and secondTeam draw match.
+Relation DrawsMatch(result,firstTeam,secondTeam,match);
+// In score, scorer scores quantity in match.
+Relation ScoresInMatch(score,scorer,quantity,match);
+// In assist, player assists scorer in match.
+Relation AssistsGoal(assist,player,scorer,match);
+// In victory, winner wins tournament.
+Relation WinsTournament(victory,winner,tournament);
+// In qualification, competitor qualifies for event.
+Relation Qualifies(qualification,competitor,event);
+// In elimination, winner eliminates loser from tournament.
+Relation Eliminates(elimination,winner,loser,tournament);
+// In progression, competitor advances to round in tournament.
+Relation AdvancesRound(progression,competitor,round,tournament);
+// In record, athlete sets event record value.
+Relation SetsRecord(record,athlete,event,value);
+// In award, athlete wins medal in event.
+Relation WinsMedal(award,athlete,medal,event);
+// In transfer, player moves from originClub to destinationClub.
+Relation TransfersPlayer(transfer,player,originClub,destinationClub);
+// In signing, club signs player under contract.
+Relation SignsPlayer(signing,club,player,contract);
+// In coaching, coach coaches team.
+Relation Coaches(coaching,coach,team);
+// In injury, player injures bodyPart during match.
+Relation InjuresPlayer(injury,player,bodyPart,match);
+// In return, player resumes participation in event.
+Relation ReturnsToPlay(return,player,event);
+// In suspension, authority suspends athlete for reason.
+Relation SuspendsAthlete(suspension,authority,athlete,reason);
+// In test, authority tests athlete for substance without presuming a positive result.
+Relation TestsForDoping(test,authority,athlete,substance);
+// In appeal, athlete asks body to review decision.
+Relation AppealsSportDecision(appeal,athlete,decision,body);
+// In cancellation, organizer cancels event for reason.
+Relation CancelsEvent(cancellation,organizer,event,reason);
+// In postponement, organizer moves event to time.
+Relation PostponesEvent(postponement,organizer,event,time);
+// In report, source reports quantity attendance at event.
+Relation ReportsAttendance(report,source,event,quantity);

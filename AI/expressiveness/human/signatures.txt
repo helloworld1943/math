@@ -1,0 +1,37 @@
+// Experimental logical/discourse profile, not a natural-language parser.
+Rel_Person(entity)
+Rel_Student(entity)
+Rel_Book(entity)
+Rel_Telescope(entity)
+Rel_BoundVariable(variable)
+Rel_Sees(event,observer,target)
+Rel_Gives(event,giver,recipient,theme)
+Rel_Reads(event,reader,book)
+Rel_Instrument(link,event,instrument)
+Rel_HasAttribute(link,entity,attribute)
+Rel_Carries(event,carrier,object)
+Rel_AssociatedWith(association,entity,associate)
+Rel_Claim(proposition)
+Rel_Asserted(proposition)
+Rel_Negative(proposition)
+Rel_Past(event)
+Rel_Says(report,speaker,content)
+Rel_Believes(report,believer,content)
+Rel_Every(quantifier,variable,restriction,body)
+Rel_Some(quantifier,variable,restriction,body)
+Rel_Alternatives(ambiguity,choices)
+Rel_Unresolved(ambiguity)
+Rel_Arrives(event,traveler,place)
+Rel_Leaves(event,traveler,place)
+Rel_Before(order,earlier,later)
+Rel_Narrative(description)
+Rel_Evidence(link,claim,source)
+Rel_SourceText(val|source)
+// Claim contents are formulas, NOT automatically asserted outer-world facts.
+// Negative applies to its one proposition, not to all mentioned entities.
+// BoundVariable is a logical binder, not an asserted existential individual.
+// Every/Some own restrictions and bodies. Some nested under Every permits
+// a dependent witness; Some outside Every requires a shared witness.
+// Alternatives are mutually alternative readings, not an asserted conjunction.
+// A ref supplies identity explicitly; no predicate is automatically copied.
+// Narrative sequence is presentation order; Before explicitly states event time.

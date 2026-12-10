@@ -1,0 +1,18 @@
+// Original fictional example: a charge is a reported legal step, not a conviction.
+import merge;
+
+global {
+    node prosecutor @merge_IsProsecutor @merge_PersonName("Example prosecutor");
+    node person @merge_IsAccusedPerson @merge_PersonName("Example defendant");
+    node offense @merge_IsFraud;
+    node court @merge_IsCourt;
+    node date @merge_IsDay @merge_DateTime("2030-01-15");
+
+    charge @merge_Charges @merge_OccursAt @merge_OccursWhen {
+        ref(global.prosecutor) prosecutor @merge_Charges.prosecutor;
+        ref(global.person) defendant @merge_Charges.defendant;
+        ref(global.offense) offense @merge_Charges.offense;
+        ref(global.court) place @merge_OccursAt.place;
+        ref(global.date) time @merge_OccursWhen.time;
+    }
+}

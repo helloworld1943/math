@@ -1,0 +1,284 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Identifies entity as an animal.
+Relation IsAnimal(entity);
+// Identifies entity as a pet.
+Relation IsPet(entity);
+// Identifies entity as a wild animal.
+Relation IsWildAnimal(entity);
+// Identifies entity as a farm animal.
+Relation IsFarmAnimal(entity);
+// Identifies entity as a mammal.
+Relation IsMammal(entity);
+// Identifies entity as a bird.
+Relation IsBird(entity);
+// Identifies entity as a fish.
+Relation IsFish(entity);
+// Identifies entity as a reptile.
+Relation IsReptile(entity);
+// Identifies entity as an amphibian.
+Relation IsAmphibian(entity);
+// Identifies entity as an insect.
+Relation IsInsect(entity);
+// Identifies entity as a spider.
+Relation IsSpider(entity);
+// Identifies entity as a worm.
+Relation IsWorm(entity);
+// Identifies entity as a snail.
+Relation IsSnail(entity);
+// Identifies entity as a slug.
+Relation IsSlug(entity);
+// Identifies entity as a dog.
+Relation IsDog(entity);
+// Identifies entity as a puppy.
+Relation IsPuppy(entity);
+// Identifies entity as a cat.
+Relation IsCat(entity);
+// Identifies entity as a kitten.
+Relation IsKitten(entity);
+// Identifies entity as a rabbit.
+Relation IsRabbit(entity);
+// Identifies entity as a mouse.
+Relation IsMouse(entity);
+// Identifies entity as a rat.
+Relation IsRat(entity);
+// Identifies entity as a hamster.
+Relation IsHamster(entity);
+// Identifies entity as a guinea pig.
+Relation IsGuineaPig(entity);
+// Identifies entity as a squirrel.
+Relation IsSquirrel(entity);
+// Identifies entity as a chipmunk.
+Relation IsChipmunk(entity);
+// Identifies entity as a hedgehog.
+Relation IsHedgehog(entity);
+// Identifies entity as a mole.
+Relation IsMole(entity);
+// Identifies entity as a bat animal, not sporting equipment.
+Relation IsBat(entity);
+// Identifies entity as a fox.
+Relation IsFox(entity);
+// Identifies entity as a wolf.
+Relation IsWolf(entity);
+// Identifies entity as a bear.
+Relation IsBear(entity);
+// Identifies entity as a polar bear.
+Relation IsPolarBear(entity);
+// Identifies entity as a panda.
+Relation IsPanda(entity);
+// Identifies entity as a raccoon.
+Relation IsRaccoon(entity);
+// Identifies entity as a skunk.
+Relation IsSkunk(entity);
+// Identifies entity as a badger.
+Relation IsBadger(entity);
+// Identifies entity as an otter.
+Relation IsOtter(entity);
+// Identifies entity as a beaver.
+Relation IsBeaver(entity);
+// Identifies entity as a deer.
+Relation IsDeer(entity);
+// Identifies entity as a moose.
+Relation IsMoose(entity);
+// Identifies entity as an elk.
+Relation IsElk(entity);
+// Identifies entity as a horse.
+Relation IsHorse(entity);
+// Identifies entity as a pony.
+Relation IsPony(entity);
+// Identifies entity as a donkey.
+Relation IsDonkey(entity);
+// Identifies entity as a mule.
+Relation IsMule(entity);
+// Identifies entity as a zebra.
+Relation IsZebra(entity);
+// Identifies entity as a cow.
+Relation IsCow(entity);
+// Identifies entity as a young bovine, not a leg muscle.
+Relation IsCalf(entity);
+// Identifies entity as a bull.
+Relation IsBull(entity);
+// Identifies entity as an ox.
+Relation IsOx(entity);
+// Identifies entity as a goat.
+Relation IsGoat(entity);
+// Identifies entity as a sheep.
+Relation IsSheep(entity);
+// Identifies entity as a lamb.
+Relation IsLamb(entity);
+// Identifies entity as a pig.
+Relation IsPig(entity);
+// Identifies entity as a piglet.
+Relation IsPiglet(entity);
+// Identifies entity as a chicken.
+Relation IsChicken(entity);
+// Identifies entity as a chick.
+Relation IsChick(entity);
+// Identifies entity as a rooster.
+Relation IsRooster(entity);
+// Identifies entity as a hen.
+Relation IsHen(entity);
+// Identifies entity as a duck.
+Relation IsDuck(entity);
+// Identifies entity as a duckling.
+Relation IsDuckling(entity);
+// Identifies entity as a goose.
+Relation IsGoose(entity);
+// Identifies entity as a swan.
+Relation IsSwan(entity);
+// Identifies entity as a turkey bird, not a country.
+Relation IsTurkey(entity);
+// Identifies entity as a peacock.
+Relation IsPeacock(entity);
+// Identifies entity as a pigeon.
+Relation IsPigeon(entity);
+// Identifies entity as a dove.
+Relation IsDove(entity);
+// Identifies entity as a sparrow.
+Relation IsSparrow(entity);
+// Identifies entity as a robin.
+Relation IsRobin(entity);
+// Identifies entity as a crow.
+Relation IsCrow(entity);
+// Identifies entity as a raven.
+Relation IsRaven(entity);
+// Identifies entity as a parrot.
+Relation IsParrot(entity);
+// Identifies entity as an owl.
+Relation IsOwl(entity);
+// Identifies entity as an eagle.
+Relation IsEagle(entity);
+// Identifies entity as a hawk.
+Relation IsHawk(entity);
+// Identifies entity as a seagull.
+Relation IsSeagull(entity);
+// Identifies entity as a pelican.
+Relation IsPelican(entity);
+// Identifies entity as a flamingo.
+Relation IsFlamingo(entity);
+// Identifies entity as a penguin.
+Relation IsPenguin(entity);
+// Identifies entity as an ostrich.
+Relation IsOstrich(entity);
+// Identifies entity as a woodpecker.
+Relation IsWoodpecker(entity);
+// Identifies entity as a hummingbird.
+Relation IsHummingbird(entity);
+// Identifies entity as a lion.
+Relation IsLion(entity);
+// Identifies entity as a tiger.
+Relation IsTiger(entity);
+// Identifies entity as a leopard.
+Relation IsLeopard(entity);
+// Identifies entity as a cheetah.
+Relation IsCheetah(entity);
+// Identifies entity as an elephant.
+Relation IsElephant(entity);
+// Identifies entity as a giraffe.
+Relation IsGiraffe(entity);
+// Identifies entity as a hippopotamus.
+Relation IsHippopotamus(entity);
+// Identifies entity as a rhinoceros.
+Relation IsRhinoceros(entity);
+// Identifies entity as a camel.
+Relation IsCamel(entity);
+// Identifies entity as a llama.
+Relation IsLlama(entity);
+// Identifies entity as a kangaroo.
+Relation IsKangaroo(entity);
+// Identifies entity as a koala.
+Relation IsKoala(entity);
+// Identifies entity as a monkey.
+Relation IsMonkey(entity);
+// Identifies entity as a gorilla.
+Relation IsGorilla(entity);
+// Identifies entity as a chimpanzee.
+Relation IsChimpanzee(entity);
+// Identifies entity as a sloth.
+Relation IsSloth(entity);
+// Identifies entity as a lemur.
+Relation IsLemur(entity);
+// Identifies entity as a whale.
+Relation IsWhale(entity);
+// Identifies entity as a dolphin.
+Relation IsDolphin(entity);
+// Identifies entity as a seal.
+Relation IsSeal(entity);
+// Identifies entity as a walrus.
+Relation IsWalrus(entity);
+// Identifies entity as a shark.
+Relation IsShark(entity);
+// Identifies entity as a goldfish.
+Relation IsGoldfish(entity);
+// Identifies entity as a salmon.
+Relation IsSalmon(entity);
+// Identifies entity as a trout.
+Relation IsTrout(entity);
+// Identifies entity as a seahorse.
+Relation IsSeahorse(entity);
+// Identifies entity as an octopus.
+Relation IsOctopus(entity);
+// Identifies entity as a squid.
+Relation IsSquid(entity);
+// Identifies entity as a jellyfish.
+Relation IsJellyfish(entity);
+// Identifies entity as a starfish.
+Relation IsStarfish(entity);
+// Identifies entity as a crab.
+Relation IsCrab(entity);
+// Identifies entity as a lobster.
+Relation IsLobster(entity);
+// Identifies entity as a shrimp.
+Relation IsShrimp(entity);
+// Identifies entity as a clam.
+Relation IsClam(entity);
+// Identifies entity as an oyster.
+Relation IsOyster(entity);
+// Identifies entity as a turtle.
+Relation IsTurtle(entity);
+// Identifies entity as a tortoise.
+Relation IsTortoise(entity);
+// Identifies entity as a crocodile.
+Relation IsCrocodile(entity);
+// Identifies entity as an alligator.
+Relation IsAlligator(entity);
+// Identifies entity as a lizard.
+Relation IsLizard(entity);
+// Identifies entity as a snake.
+Relation IsSnake(entity);
+// Identifies entity as a frog.
+Relation IsFrog(entity);
+// Identifies entity as a toad.
+Relation IsToad(entity);
+// Identifies entity as a tadpole.
+Relation IsTadpole(entity);
+// Identifies entity as a butterfly.
+Relation IsButterfly(entity);
+// Identifies entity as a moth.
+Relation IsMoth(entity);
+// Identifies entity as a caterpillar.
+Relation IsCaterpillar(entity);
+// Identifies entity as a bee.
+Relation IsBee(entity);
+// Identifies entity as an ant.
+Relation IsAnt(entity);
+// Identifies entity as a beetle.
+Relation IsBeetle(entity);
+// Identifies entity as a ladybug.
+Relation IsLadybug(entity);
+// Identifies entity as a dragonfly.
+Relation IsDragonfly(entity);
+// Identifies entity as a grasshopper.
+Relation IsGrasshopper(entity);
+// Classifies entity as a cricket insect, not the sport.
+Relation IsCricket(entity);
+// Identifies entity as a mosquito.
+Relation IsMosquito(entity);
+// Identifies entity as a fly insect, not a flying event.
+Relation IsFly(entity);
+// Identifies entity as a firefly.
+Relation IsFirefly(entity);
+// Identifies entity as a dragon.
+Relation IsDragon(entity);
+// Identifies entity as a unicorn in the fantasy vocabulary.
+Relation IsUnicorn(entity);

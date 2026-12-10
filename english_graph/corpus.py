@@ -127,7 +127,7 @@ class Clip:
         ))
 
     def render(self) -> str:
-        from .meta_format import render
+        from .world_format import render_world
 
         lines = [
             f"// '{self.tag}'",
@@ -136,7 +136,7 @@ class Clip:
             "// nodes: " + "; ".join(f"{entity.symbol} = {entity.label}" for entity in self.entities),
         ]
         lines.extend(f"// source: {url}" for url in self.sources)
-        lines.append(render(self.meta_context()))
+        lines.append(render_world(self.meta_context()))
         return "\n".join(lines)
 
     def proposal(self) -> dict:

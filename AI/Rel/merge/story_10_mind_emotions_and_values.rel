@@ -1,0 +1,328 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// In event, thinker thinks content without asserting it as true.
+Relation Thinks(event,thinker,content);
+// In attitude, believer holds content to be true without asserting it outside that attitude.
+Relation Believes(attitude,believer,content);
+// In knowledge, knower knows propositional content, not merely a person.
+Relation KnowsFact(knowledge,knower,content);
+// In understanding, person understands content.
+Relation Understands(understanding,person,content);
+// In event, learner learns content.
+Relation Learns(event,learner,content);
+// In memory, rememberer recalls content.
+Relation Remembers(memory,rememberer,content);
+// In event, person forgets content.
+Relation Forgets(event,person,content);
+// In event, imaginer imagines content without asserting it as actual.
+Relation Imagines(event,imaginer,content);
+// In event, dreamer dreams content without asserting it as actual.
+Relation Dreams(event,dreamer,content);
+// In event, pretender acts as if content holds without asserting it as actual.
+Relation Pretends(event,pretender,content);
+// In event, thinker considers question.
+Relation Wonders(event,thinker,question);
+// In event, guesser guesses content without establishing its truth.
+Relation Guesses(event,guesser,content);
+// In expectation, person anticipates content without asserting its occurrence.
+Relation Expects(expectation,person,content);
+// In hope, person hopes for content without asserting its occurrence.
+Relation Hopes(hope,person,content);
+// In wish, person wishes for content without asserting its occurrence.
+Relation Wishes(wish,person,content);
+// In desire, person wants desired without implying possession or realization.
+Relation Wants(desire,person,desired);
+// In need, person requires needed without implying it is available.
+Relation Needs(need,person,needed);
+// In intention, actor intends action without implying its completion.
+Relation Intends(intention,actor,action);
+// In event, planner formulates plan without implying its execution.
+Relation Plans(event,planner,plan);
+// In event, decider settles on choice.
+Relation Decides(event,decider,choice);
+// In event, chooser selects chosen from alternatives.
+Relation Chooses(event,chooser,chosen,alternatives);
+// In preference, person prefers preferred to alternative.
+Relation Prefers(preference,person,preferred,alternative);
+// In liking, person likes liked.
+Relation Likes(liking,person,liked);
+// In dislike, person dislikes disliked.
+Relation Dislikes(dislike,person,disliked);
+// In love, person loves loved.
+Relation Loves(love,person,loved);
+// In longing, person misses missed.
+Relation Misses(longing,person,missed);
+// In fear, person fears feared without asserting the feared content as actual.
+Relation Fears(fear,person,feared);
+// In worry, person worries about concern without asserting it as actual.
+Relation Worries(worry,person,concern);
+// In regret, person regrets deed.
+Relation Regrets(regret,person,deed);
+// In pride, person feels proud of achievement.
+Relation FeelsProud(pride,person,achievement);
+// In gratitude, person feels grateful to benefactor.
+Relation FeelsGrateful(gratitude,person,benefactor);
+// In jealousy, person envies other in connection with desired.
+Relation FeelsJealous(jealousy,person,other,desired);
+// In guilt, person feels guilty about deed.
+Relation FeelsGuilty(guilt,person,deed);
+// In shame, person feels ashamed because of cause.
+Relation FeelsAshamed(shame,person,cause);
+// In surprise, person is surprised by cause.
+Relation FeelsSurprised(surprise,person,cause);
+// In relief, person feels relief about resolvedConcern.
+Relation FeelsRelieved(relief,person,resolvedConcern);
+// In enjoyment, person enjoys activity.
+Relation Enjoys(enjoyment,person,activity);
+// In event, person becomes bored with activity.
+Relation GetsBored(event,person,activity);
+// In event, person becomes calm.
+Relation CalmsDown(event,person);
+// In event, person becomes angry because of cause.
+Relation BecomesAngry(event,person,cause);
+// In event, person becomes happy because of cause.
+Relation BecomesHappy(event,person,cause);
+// In event, person becomes sad because of cause.
+Relation BecomesSad(event,person,cause);
+// In event, person becomes afraid because of cause.
+Relation GetsFrightened(event,person,cause);
+// In event, person becomes confused about content.
+Relation BecomesConfused(event,person,content);
+// In event, solver resolves problem.
+Relation Solves(event,solver,problem);
+// In event, person comes to realize content.
+Relation Realizes(event,person,content);
+// In event, person directs attention to focus.
+Relation PaysAttention(event,person,focus);
+// In event, person disregards ignored.
+Relation Ignores(event,person,ignored);
+// In event, person focuses on task.
+Relation Concentrates(event,person,task);
+// In event, inventor creates invention.
+Relation Invents(event,inventor,invention);
+// In event, actor makes mistake.
+Relation MakesMistake(event,actor,mistake);
+// In event, learner learns lesson from experience.
+Relation LearnsFrom(event,learner,experience,lesson);
+// In event, actor continues trying at task despite difficulty.
+Relation Persists(event,actor,task);
+// In event, actor abandons pursuit of goal.
+Relation GivesUp(event,actor,goal);
+// In event, actor makes another attempt at task.
+Relation TriesAgain(event,actor,task);
+// In event, actor follows rule.
+Relation Obeys(event,actor,rule);
+// In event, actor violates rule.
+Relation Disobeys(event,actor,rule);
+// In event, person fulfills promise.
+Relation KeepsPromise(event,person,promise);
+// In event, person fails to honor promise.
+Relation BreaksPromise(event,person,promise);
+// In event, speaker tells listener content truthfully within its scope.
+Relation TellsTruth(event,speaker,listener,content);
+// In event, actor treats recipient fairly.
+Relation ActsFairly(event,actor,recipient);
+// In event, firstPlayer and secondPlayer alternate in activity.
+Relation TakesTurns(event,firstPlayer,secondPlayer,activity);
+// In event, host includes participant in activity.
+Relation Includes(event,host,participant,activity);
+// In event, actor leaves person out of activity.
+Relation Excludes(event,actor,person,activity);
+// In event, firstPerson and secondPerson restore friendly relations.
+Relation Reconciles(event,firstPerson,secondPerson);
+// In event, actor offers remedy to recipient for a wrong.
+Relation MakesAmends(event,actor,recipient,remedy);
+// In event, person resists temptation.
+Relation ResistsTemptation(event,person,temptation);
+// In event, person accepts responsibility for deed.
+Relation AcceptsResponsibility(event,person,deed);
+// Describes entity as happy within the current scope.
+Relation IsHappy(entity);
+// Describes entity as sad within the current scope.
+Relation IsSad(entity);
+// Describes entity as angry within the current scope.
+Relation IsAngry(entity);
+// Describes entity as afraid within the current scope.
+Relation IsAfraid(entity);
+// Describes entity as excited within the current scope.
+Relation IsExcited(entity);
+// Describes entity as surprised within the current scope.
+Relation IsSurprised(entity);
+// Describes entity as proud within the current scope.
+Relation IsProud(entity);
+// Describes entity as lonely within the current scope.
+Relation IsLonely(entity);
+// Describes entity as worried within the current scope.
+Relation IsWorried(entity);
+// Describes entity as calm within the current scope.
+Relation IsCalm(entity);
+// Describes entity as confused within the current scope.
+Relation IsConfused(entity);
+// Describes entity as curious within the current scope.
+Relation IsCurious(entity);
+// Describes entity as bored within the current scope.
+Relation IsBored(entity);
+// Describes entity as disappointed within the current scope.
+Relation IsDisappointed(entity);
+// Describes entity as relieved within the current scope.
+Relation IsRelieved(entity);
+// Describes entity as grateful within the current scope.
+Relation IsGrateful(entity);
+// Describes entity as jealous within the current scope.
+Relation IsJealous(entity);
+// Describes entity as ashamed within the current scope.
+Relation IsAshamed(entity);
+// Describes entity as feeling guilt within the current scope.
+Relation IsGuilty(entity);
+// Describes entity as shy within the current scope.
+Relation IsShy(entity);
+// Describes entity as nervous within the current scope.
+Relation IsNervous(entity);
+// Describes entity as hopeful within the current scope.
+Relation IsHopeful(entity);
+// Describes entity as satisfied, not as a proposition or message.
+Relation IsContent(entity);
+// Describes entity as frustrated within the current scope.
+Relation IsFrustrated(entity);
+// Describes entity as embarrassed within the current scope.
+Relation IsEmbarrassed(entity);
+// Describes entity as amazed within the current scope.
+Relation IsAmazed(entity);
+// Describes entity as delighted within the current scope.
+Relation IsDelighted(entity);
+// Describes entity as upset within the current scope.
+Relation IsUpset(entity);
+// Describes entity as grumpy within the current scope.
+Relation IsGrumpy(entity);
+// Describes entity as cheerful within the current scope.
+Relation IsCheerful(entity);
+// Describes entity as sleepy within the current scope.
+Relation IsSleepy(entity);
+// Describes entity as tired within the current scope.
+Relation IsTired(entity);
+// Describes entity as hungry within the current scope.
+Relation IsHungry(entity);
+// Describes entity as thirsty within the current scope.
+Relation IsThirsty(entity);
+// Describes entity as sick within the current scope.
+Relation IsSick(entity);
+// Describes entity as healthy within the current scope.
+Relation IsHealthy(entity);
+// Describes entity as injured within the current scope.
+Relation IsInjured(entity);
+// Describes entity as dizzy within the current scope.
+Relation IsDizzy(entity);
+// Describes entity as comfortable within the current scope.
+Relation IsComfortable(entity);
+// Describes entity as uncomfortable within the current scope.
+Relation IsUncomfortable(entity);
+// Describes entity as awake within the current scope.
+Relation IsAwake(entity);
+// Describes entity as asleep within the current scope.
+Relation IsAsleep(entity);
+// Describes entity as kind within the current scope.
+Relation IsKind(entity);
+// Describes entity as unkind within the current scope.
+Relation IsUnkind(entity);
+// Describes entity as helpful within the current scope.
+Relation IsHelpful(entity);
+// Describes entity as selfish within the current scope.
+Relation IsSelfish(entity);
+// Describes entity as generous within the current scope.
+Relation IsGenerous(entity);
+// Describes entity as greedy within the current scope.
+Relation IsGreedy(entity);
+// Describes entity as honest within the current scope.
+Relation IsHonest(entity);
+// Describes entity as dishonest within the current scope.
+Relation IsDishonest(entity);
+// Describes entity as brave within the current scope.
+Relation IsBrave(entity);
+// Describes entity as cowardly within the current scope.
+Relation IsCowardly(entity);
+// Describes entity as showing patience, not as receiving medical care.
+Relation IsPatientDisposition(entity);
+// Describes entity as impatient within the current scope.
+Relation IsImpatient(entity);
+// Describes entity as polite within the current scope.
+Relation IsPolite(entity);
+// Describes entity as rude within the current scope.
+Relation IsRude(entity);
+// Describes entity as gentle within the current scope.
+Relation IsGentle(entity);
+// Describes entity as treating others roughly, not as having a rough surface.
+Relation IsRoughWithOthers(entity);
+// Describes entity as careful within the current scope.
+Relation IsCareful(entity);
+// Describes entity as careless within the current scope.
+Relation IsCareless(entity);
+// Describes entity as friendly within the current scope.
+Relation IsFriendly(entity);
+// Describes entity as unfriendly within the current scope.
+Relation IsUnfriendly(entity);
+// Describes entity as thoughtful within the current scope.
+Relation IsThoughtful(entity);
+// Describes entity as thoughtless within the current scope.
+Relation IsThoughtless(entity);
+// Describes entity as responsible within the current scope.
+Relation IsResponsible(entity);
+// Describes entity as reliable within the current scope.
+Relation IsReliable(entity);
+// Describes entity as fair within the current scope.
+Relation IsFair(entity);
+// Describes entity as unfair within the current scope.
+Relation IsUnfair(entity);
+// Describes entity as wise within the current scope.
+Relation IsWise(entity);
+// Describes entity as clever within the current scope.
+Relation IsClever(entity);
+// Describes entity as foolish within the current scope.
+Relation IsFoolish(entity);
+// Describes entity as creative within the current scope.
+Relation IsCreative(entity);
+// Describes entity as playful within the current scope.
+Relation IsPlayful(entity);
+// Describes entity as naughty within the current scope.
+Relation IsNaughty(entity);
+// Describes entity as obedient within the current scope.
+Relation IsObedient(entity);
+// Describes entity as stubborn within the current scope.
+Relation IsStubborn(entity);
+// Describes entity as lazy within the current scope.
+Relation IsLazy(entity);
+// Describes entity as hardworking within the current scope.
+Relation IsHardworking(entity);
+// Describes entity as independent within the current scope.
+Relation IsIndependent(entity);
+// Describes entity as cooperating with others, not as a cooperative enterprise.
+Relation IsCooperativeBehavior(entity);
+// Describes entity as competitive within the current scope.
+Relation IsCompetitive(entity);
+// Describes entity as compassionate within the current scope.
+Relation IsCompassionate(entity);
+// Describes entity as persistent within the current scope.
+Relation IsPersistent(entity);
+// Describes entity as forgiving within the current scope.
+Relation IsForgiving(entity);
+// Describes entity as humble within the current scope.
+Relation IsHumble(entity);
+// Describes entity as boastful within the current scope.
+Relation IsBoastful(entity);
+// Describes entity as nosy within the current scope.
+Relation IsNosy(entity);
+// Describes entity as alert within the current scope.
+Relation IsAlert(entity);
+// Describes entity as distracted within the current scope.
+Relation IsDistracted(entity);
+// Describes entity as loyal within the current scope.
+Relation IsLoyal(entity);
+// Describes entity as enthusiastic within the current scope.
+Relation IsEnthusiastic(entity);
+// Describes entity as bossy within the current scope.
+Relation IsBossy(entity);
+// Describes entity as gifted within the current scope.
+Relation IsGifted(entity);
+// Describes entity as lively within the current scope.
+Relation IsLively(entity);
+// Describes entity as peaceful within the current scope.
+Relation IsPeaceful(entity);

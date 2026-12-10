@@ -1,0 +1,380 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Describes entity as big within the current scope.
+Relation IsLarge(entity);
+// Describes entity as small within the current scope.
+Relation IsSmall(entity);
+// Describes entity as tiny within the current scope.
+Relation IsTiny(entity);
+// Describes entity as huge within the current scope.
+Relation IsHuge(entity);
+// Describes entity as tall within the current scope.
+Relation IsTall(entity);
+// Describes entity as short within the current scope.
+Relation IsShort(entity);
+// Describes entity as long within the current scope.
+Relation IsLong(entity);
+// Describes entity as wide within the current scope.
+Relation IsWide(entity);
+// Describes entity as narrow within the current scope.
+Relation IsNarrow(entity);
+// Describes entity as thick within the current scope.
+Relation IsThick(entity);
+// Describes entity as thin within the current scope.
+Relation IsThin(entity);
+// Describes entity as deep within the current scope.
+Relation IsDeep(entity);
+// Describes entity as shallow within the current scope.
+Relation IsShallow(entity);
+// Describes entity as heavy within the current scope.
+Relation IsHeavy(entity);
+// Describes entity as low in weight, not bright.
+Relation IsLightweight(entity);
+// Describes entity as high within the current scope.
+Relation IsHigh(entity);
+// Describes entity as low within the current scope.
+Relation IsLow(entity);
+// Describes entity as round within the current scope.
+Relation IsRound(entity);
+// Describes entity as square within the current scope.
+Relation IsSquare(entity);
+// Describes entity as triangular within the current scope.
+Relation IsTriangular(entity);
+// Describes entity as rectangular within the current scope.
+Relation IsRectangular(entity);
+// Describes entity as flat within the current scope.
+Relation IsFlat(entity);
+// Describes entity as curved within the current scope.
+Relation IsCurved(entity);
+// Describes entity as straight within the current scope.
+Relation IsStraight(entity);
+// Describes entity as crooked within the current scope.
+Relation IsCrooked(entity);
+// Describes entity as bent within the current scope.
+Relation IsBent(entity);
+// Describes entity as pointed within the current scope.
+Relation IsPointed(entity);
+// Describes entity as hollow within the current scope.
+Relation IsHollow(entity);
+// Describes entity as solid within the current scope.
+Relation IsSolid(entity);
+// Describes entity as soft within the current scope.
+Relation IsSoft(entity);
+// Describes entity as hard within the current scope.
+Relation IsHard(entity);
+// Describes entity as smooth within the current scope.
+Relation IsSmooth(entity);
+// Describes entity as having a rough surface, not rough social behavior.
+Relation IsRoughTextured(entity);
+// Describes entity as sharp within the current scope.
+Relation IsSharp(entity);
+// Describes entity as blunt within the current scope.
+Relation IsBlunt(entity);
+// Describes entity as fuzzy within the current scope.
+Relation IsFuzzy(entity);
+// Describes entity as fluffy within the current scope.
+Relation IsFluffy(entity);
+// Describes entity as hairy within the current scope.
+Relation IsHairy(entity);
+// Describes entity as bald within the current scope.
+Relation IsBald(entity);
+// Describes entity as sticky within the current scope.
+Relation IsSticky(entity);
+// Describes entity as slippery within the current scope.
+Relation IsSlippery(entity);
+// Describes entity as bumpy within the current scope.
+Relation IsBumpy(entity);
+// Describes entity as prickly within the current scope.
+Relation IsPrickly(entity);
+// Describes entity as stretchy within the current scope.
+Relation IsStretchy(entity);
+// Describes entity as brittle within the current scope.
+Relation IsBrittle(entity);
+// Describes entity as red within the current scope.
+Relation IsRed(entity);
+// Describes entity as orange in color, not as a fruit.
+Relation IsOrangeColored(entity);
+// Describes entity as yellow within the current scope.
+Relation IsYellow(entity);
+// Describes entity as green within the current scope.
+Relation IsGreen(entity);
+// Describes entity as blue within the current scope.
+Relation IsBlue(entity);
+// Describes entity as purple within the current scope.
+Relation IsPurple(entity);
+// Describes entity as pink within the current scope.
+Relation IsPink(entity);
+// Describes entity as brown within the current scope.
+Relation IsBrown(entity);
+// Describes entity as black within the current scope.
+Relation IsBlack(entity);
+// Describes entity as white within the current scope.
+Relation IsWhite(entity);
+// Describes entity as gray within the current scope.
+Relation IsGray(entity);
+// Describes entity as golden in appearance, without specifying its material.
+Relation IsGolden(entity);
+// Describes entity as silver in color, without specifying its material.
+Relation IsSilverColored(entity);
+// Describes entity as colorful within the current scope.
+Relation IsColorful(entity);
+// Describes entity as striped within the current scope.
+Relation IsStriped(entity);
+// Describes entity as spotted within the current scope.
+Relation IsSpotted(entity);
+// Describes entity as having a checked pattern.
+Relation IsCheckedPattern(entity);
+// Describes entity as having no decorative pattern.
+Relation IsPlainPattern(entity);
+// Describes entity as bright within the current scope.
+Relation IsBright(entity);
+// Describes entity as dark within the current scope.
+Relation IsDark(entity);
+// Describes entity as shiny within the current scope.
+Relation IsShiny(entity);
+// Describes entity as lacking visual shine or brightness.
+Relation IsDullLooking(entity);
+// Describes entity as transparent within the current scope.
+Relation IsTransparent(entity);
+// Describes entity as opaque within the current scope.
+Relation IsOpaque(entity);
+// Describes entity as glowing within the current scope.
+Relation IsGlowing(entity);
+// Describes entity as sparkling within the current scope.
+Relation IsSparkling(entity);
+// Describes entity as high in temperature.
+Relation IsHot(entity);
+// Describes entity as moderately high in temperature.
+Relation IsWarm(entity);
+// Describes entity as moderately cold, not socially fashionable.
+Relation IsCool(entity);
+// Describes entity as low in temperature.
+Relation IsCold(entity);
+// Describes entity as freezing within the current scope.
+Relation IsFreezing(entity);
+// Describes entity as wet within the current scope.
+Relation IsWet(entity);
+// Describes entity as dry within the current scope.
+Relation IsDry(entity);
+// Describes entity as damp within the current scope.
+Relation IsDamp(entity);
+// Describes entity as soaked within the current scope.
+Relation IsSoaked(entity);
+// Describes entity as icy within the current scope.
+Relation IsIcy(entity);
+// Describes entity as snowy within the current scope.
+Relation IsSnowy(entity);
+// Describes entity as rainy within the current scope.
+Relation IsRainy(entity);
+// Describes entity as sunny within the current scope.
+Relation IsSunny(entity);
+// Describes entity as cloudy within the current scope.
+Relation IsCloudy(entity);
+// Describes entity as windy within the current scope.
+Relation IsWindy(entity);
+// Describes entity as stormy within the current scope.
+Relation IsStormy(entity);
+// Describes entity as foggy within the current scope.
+Relation IsFoggy(entity);
+// Describes entity as clean within the current scope.
+Relation IsClean(entity);
+// Describes entity as dirty within the current scope.
+Relation IsDirty(entity);
+// Describes entity as dusty within the current scope.
+Relation IsDusty(entity);
+// Describes entity as muddy within the current scope.
+Relation IsMuddy(entity);
+// Describes entity as messy within the current scope.
+Relation IsMessy(entity);
+// Describes entity as tidy within the current scope.
+Relation IsTidy(entity);
+// Describes entity as broken within the current scope.
+Relation IsBroken(entity);
+// Describes entity as intact within the current scope.
+Relation IsIntact(entity);
+// Describes entity as damaged within the current scope.
+Relation IsDamaged(entity);
+// Describes entity as repaired, not immobile.
+Relation IsRepaired(entity);
+// Describes entity as open within the current scope.
+Relation IsOpen(entity);
+// Describes entity as closed within the current scope.
+Relation IsClosed(entity);
+// Describes entity as locked within the current scope.
+Relation IsLocked(entity);
+// Describes entity as unlocked within the current scope.
+Relation IsUnlocked(entity);
+// Describes entity as full within the current scope.
+Relation IsFull(entity);
+// Describes entity as empty within the current scope.
+Relation IsEmpty(entity);
+// Describes entity as crowded within the current scope.
+Relation IsCrowded(entity);
+// Describes entity as quiet within the current scope.
+Relation IsQuiet(entity);
+// Describes entity as loud within the current scope.
+Relation IsLoud(entity);
+// Describes entity as noisy within the current scope.
+Relation IsNoisy(entity);
+// Describes entity as silent within the current scope.
+Relation IsSilent(entity);
+// Describes entity as sweet in taste, not kind in disposition.
+Relation IsSweetTasting(entity);
+// Describes entity as sour within the current scope.
+Relation IsSour(entity);
+// Describes entity as bitter within the current scope.
+Relation IsBitter(entity);
+// Describes entity as salty within the current scope.
+Relation IsSalty(entity);
+// Describes entity as spicy within the current scope.
+Relation IsSpicy(entity);
+// Describes entity as tasty within the current scope.
+Relation IsTasty(entity);
+// Describes entity as bland within the current scope.
+Relation IsBland(entity);
+// Describes entity as fresh within the current scope.
+Relation IsFresh(entity);
+// Describes entity as stale within the current scope.
+Relation IsStale(entity);
+// Describes entity as ripe within the current scope.
+Relation IsRipe(entity);
+// Describes entity as unripe within the current scope.
+Relation IsUnripe(entity);
+// Describes entity as rotten within the current scope.
+Relation IsRotten(entity);
+// Describes entity as cooked within the current scope.
+Relation IsCooked(entity);
+// Describes entity as raw within the current scope.
+Relation IsRaw(entity);
+// Describes entity as burnt within the current scope.
+Relation IsBurnt(entity);
+// Describes entity as having an appetizing smell.
+Relation IsDeliciousSmelling(entity);
+// Describes entity as smelly within the current scope.
+Relation IsSmelly(entity);
+// Describes entity as fast within the current scope.
+Relation IsFast(entity);
+// Describes entity as slow within the current scope.
+Relation IsSlow(entity);
+// Describes entity as motionless, not as continuing to hold.
+Relation IsStill(entity);
+// Describes entity as moving within the current scope.
+Relation IsMoving(entity);
+// Describes entity as young within the current scope.
+Relation IsYoung(entity);
+// Describes entity as old within the current scope.
+Relation IsOld(entity);
+// Describes entity as new within the current scope.
+Relation IsNew(entity);
+// Describes entity as ancient within the current scope.
+Relation IsAncient(entity);
+// Describes entity as strong within the current scope.
+Relation IsStrong(entity);
+// Describes entity as weak within the current scope.
+Relation IsWeak(entity);
+// Describes entity as safe within the current scope.
+Relation IsSafe(entity);
+// Describes entity as dangerous within the current scope.
+Relation IsDangerous(entity);
+// Describes entity as lost within the current scope.
+Relation IsLost(entity);
+// Describes entity as hidden within the current scope.
+Relation IsHidden(entity);
+// Describes entity as visible within the current scope.
+Relation IsVisible(entity);
+// Describes entity as invisible within the current scope.
+Relation IsInvisible(entity);
+// Describes entity as alone within the current scope.
+Relation IsAlone(entity);
+// Describes entity as ready within the current scope.
+Relation IsReady(entity);
+// Describes entity as busy within the current scope.
+Relation IsBusy(entity);
+// Describes entity as available within the current scope.
+Relation IsAvailable(entity);
+// Describes entity as stuck within the current scope.
+Relation IsStuck(entity);
+// Describes entity as trapped within the current scope.
+Relation IsTrapped(entity);
+// Describes entity as unconfined, not as having zero price.
+Relation IsFree(entity);
+// Describes entity as missing within the current scope.
+Relation IsMissing(entity);
+// Describes entity as found within the current scope.
+Relation IsFound(entity);
+// Describes entity as easy within the current scope.
+Relation IsEasy(entity);
+// Describes entity as difficult within the current scope.
+Relation IsDifficult(entity);
+// Describes entity as a task that can be accomplished.
+Relation IsPossibleTask(entity);
+// Describes entity as a task that cannot be accomplished.
+Relation IsImpossibleTask(entity);
+// Describes entity as useful within the current scope.
+Relation IsUseful(entity);
+// Describes entity as useless within the current scope.
+Relation IsUseless(entity);
+// Describes entity as important within the current scope.
+Relation IsImportant(entity);
+// Describes entity as ordinary within the current scope.
+Relation IsOrdinary(entity);
+// Describes entity as special within the current scope.
+Relation IsSpecial(entity);
+// Describes entity as strange within the current scope.
+Relation IsStrange(entity);
+// Describes entity as familiar within the current scope.
+Relation IsFamiliar(entity);
+// Describes entity as unknown within the current scope.
+Relation IsUnknown(entity);
+// Describes entity as real within the current scope.
+Relation IsReal(entity);
+// Describes entity as artificial within the current scope.
+Relation IsArtificial(entity);
+// Describes entity as magical within the current scope.
+Relation IsMagical(entity);
+// Describes entity as beautiful within the current scope.
+Relation IsBeautiful(entity);
+// Describes entity as ugly within the current scope.
+Relation IsUgly(entity);
+// Describes entity as cute within the current scope.
+Relation IsCute(entity);
+// Describes entity as funny within the current scope.
+Relation IsFunny(entity);
+// Describes entity as serious within the current scope.
+Relation IsSerious(entity);
+// Describes entity as wealthy.
+Relation IsRich(entity);
+// Describes entity as lacking wealth.
+Relation IsPoor(entity);
+// Describes entity as expensive within the current scope.
+Relation IsExpensive(entity);
+// Describes entity as cheap within the current scope.
+Relation IsCheap(entity);
+// Describes entity as precious within the current scope.
+Relation IsPrecious(entity);
+// Describes entity as rare within the current scope.
+Relation IsRare(entity);
+// Describes entity as common within the current scope.
+Relation IsCommon(entity);
+// Describes entity as popular within the current scope.
+Relation IsPopular(entity);
+// Describes entity as famous within the current scope.
+Relation IsFamous(entity);
+// Describes entity as wild within the current scope.
+Relation IsWild(entity);
+// Describes entity as tame within the current scope.
+Relation IsTame(entity);
+// Describes entity as clumsy within the current scope.
+Relation IsClumsy(entity);
+// Describes entity as fragile within the current scope.
+Relation IsFragile(entity);
+// Describes entity as lucky within the current scope.
+Relation IsLucky(entity);
+// Describes entity as unlucky within the current scope.
+Relation IsUnlucky(entity);
+// Describes entity as fancy within the current scope.
+Relation IsFancy(entity);
+// Describes entity as spoiled in the intended context, such as ruined food or overindulgence.
+Relation IsSpoiled(entity);
+// Describes entity as low in intensity in the intended context.
+Relation IsMild(entity);

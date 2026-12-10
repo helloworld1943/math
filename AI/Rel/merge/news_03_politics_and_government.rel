@@ -1,0 +1,214 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as a government.
+Relation IsGovernment(entity);
+// Classifies entity as a parliament.
+Relation IsParliament(entity);
+// Classifies entity as a legislature.
+Relation IsLegislature(entity);
+// Classifies entity as a senate.
+Relation IsSenate(entity);
+// Classifies entity as an assembly.
+Relation IsAssembly(entity);
+// Classifies entity as a cabinet.
+Relation IsCabinet(entity);
+// Classifies entity as a ministry.
+Relation IsMinistry(entity);
+// Classifies entity as a department.
+Relation IsDepartment(entity);
+// Classifies entity as a presidency.
+Relation IsPresidency(entity);
+// Classifies entity as a prime minister.
+Relation IsPrimeMinister(entity);
+// Classifies entity as a president.
+Relation IsPresident(entity);
+// Classifies entity as a governor.
+Relation IsGovernor(entity);
+// Classifies entity as a mayor.
+Relation IsMayor(entity);
+// Classifies entity as a minister.
+Relation IsMinister(entity);
+// Classifies entity as a legislator.
+Relation IsLegislator(entity);
+// Classifies entity as a senator.
+Relation IsSenator(entity);
+// Classifies entity as a council.
+Relation IsCouncil(entity);
+// Classifies entity as a councilor.
+Relation IsCouncilor(entity);
+// Classifies entity as a constituency.
+Relation IsConstituency(entity);
+// Classifies entity as an electorate.
+Relation IsElectorate(entity);
+// Classifies entity as a ballot.
+Relation IsBallot(entity);
+// Classifies entity as an election.
+Relation IsElection(entity);
+// Classifies entity as a referendum.
+Relation IsReferendum(entity);
+// Classifies entity as a primary election.
+Relation IsPrimaryElection(entity);
+// Classifies entity as a runoff election.
+Relation IsRunoffElection(entity);
+// Classifies entity as a coalition.
+Relation IsCoalition(entity);
+// Classifies entity as an opposition.
+Relation IsOpposition(entity);
+// Classifies entity as an administration.
+Relation IsAdministration(entity);
+// Classifies entity as a constitution.
+Relation IsConstitution(entity);
+// Classifies entity as a bill.
+Relation IsBill(entity);
+// Classifies entity as a law.
+Relation IsLaw(entity);
+// Classifies entity as a regulation.
+Relation IsRegulation(entity);
+// Classifies entity as an ordinance.
+Relation IsOrdinance(entity);
+// Classifies entity as a decree.
+Relation IsDecree(entity);
+// Classifies entity as an executive order.
+Relation IsExecutiveOrder(entity);
+// Classifies entity as a policy.
+Relation IsPolicy(entity);
+// Classifies entity as a public budget.
+Relation IsPublicBudget(entity);
+// Classifies entity as a manifesto.
+Relation IsManifesto(entity);
+// Classifies entity as a campaign.
+Relation IsCampaign(entity);
+// Classifies entity as a debate.
+Relation IsDebate(entity);
+// Classifies entity as a vote.
+Relation IsVote(entity);
+// Classifies entity as a recount.
+Relation IsRecount(entity);
+// Classifies entity as an inauguration.
+Relation IsInauguration(entity);
+// Classifies entity as a term of office.
+Relation IsTermOfOffice(entity);
+// Classifies entity as a public office.
+Relation IsPublicOffice(entity);
+// Classifies entity as a mandate.
+Relation IsMandate(entity);
+// Classifies entity as a veto.
+Relation IsVeto(entity);
+// Classifies entity as an amendment.
+Relation IsAmendment(entity);
+// Classifies entity as a treaty.
+Relation IsTreaty(entity);
+// Classifies entity as an agreement.
+Relation IsAgreement(entity);
+// Classifies entity as a summit.
+Relation IsSummit(entity);
+// Classifies entity as an embassy.
+Relation IsEmbassy(entity);
+// Classifies entity as a consulate.
+Relation IsConsulate(entity);
+// Classifies entity as a border.
+Relation IsBorder(entity);
+// Classifies entity as sovereignty.
+Relation IsSovereignty(entity);
+// Classifies entity as jurisdiction.
+Relation IsJurisdiction(entity);
+// Classifies entity as a sanction.
+Relation IsSanction(entity);
+// Classifies entity as a tariff.
+Relation IsTariff(entity);
+// Classifies entity as a diplomatic mission.
+Relation IsDiplomaticMission(entity);
+// Classifies entity as a delegation.
+Relation IsDelegation(entity);
+// Classifies entity as an alliance.
+Relation IsAlliance(entity);
+// Classifies entity as a peace talks.
+Relation IsPeaceTalks(entity);
+// Classifies entity as a negotiation.
+Relation IsNegotiation(entity);
+// Classifies entity as a human right.
+Relation IsHumanRight(entity);
+// Classifies entity as a civil liberty.
+Relation IsCivilLiberty(entity);
+// Classifies entity as accountability.
+Relation IsAccountability(entity);
+// Classifies entity as transparency.
+Relation IsTransparency(entity);
+// Classifies entity as lobbying.
+Relation IsLobbying(entity);
+// Classifies entity as corruption within an asserted or alleged description.
+Relation IsCorruption(entity);
+// In governance, government governs territory.
+Relation Governs(governance,government,territory);
+// In tenure, official holds office.
+Relation HoldsOffice(tenure,official,office);
+// In candidacy, candidate seeks office without implying election.
+Relation RunsFor(candidacy,candidate,office);
+// In campaign, candidate campaigns in constituency.
+Relation Campaigns(campaign,candidate,constituency);
+// In endorsement, endorser supports candidate.
+Relation Endorses(endorsement,endorser,candidate);
+// In ballot, voter votes for choice.
+Relation VotesFor(ballot,voter,choice);
+// In election, electorate elects candidate to office.
+Relation Elects(election,electorate,candidate,office);
+// In result, party wins quantity seats in legislature.
+Relation WinsSeats(result,party,quantity,legislature);
+// In result, candidate receives quantity votes.
+Relation ReceivesVotes(result,candidate,quantity);
+// In result, election has turnout quantity.
+Relation HasTurnout(result,election,quantity);
+// In recount, authority recounts ballots.
+Relation Recounts(recount,authority,ballots);
+// In challenge, challenger contests election on grounds.
+Relation ChallengesResult(challenge,challenger,election,grounds);
+// In formation, party forms government.
+Relation FormsGovernment(formation,party,government);
+// In formation, firstParty and secondParty form a coalition.
+Relation FormsCoalition(formation,firstParty,secondParty);
+// In proposal, sponsor proposes bill without implying passage.
+Relation ProposesBill(proposal,sponsor,bill);
+// In debate, legislature debates bill.
+Relation DebatesBill(debate,legislature,bill);
+// In amendment, legislature changes bill through change.
+Relation AmendsBill(amendment,legislature,bill,change);
+// In passage, legislature passes bill without implying all enactment steps are complete.
+Relation PassesBill(passage,legislature,bill);
+// In rejection, legislature rejects bill.
+Relation RejectsBill(rejection,legislature,bill);
+// In enactment, authority brings law into force.
+Relation Enacts(enactment,authority,law);
+// In repeal, authority revokes law.
+Relation Repeals(repeal,authority,law);
+// In veto, official vetoes bill.
+Relation Vetoes(veto,official,bill);
+// In implementation, agency puts policy into effect.
+Relation ImplementsPolicy(implementation,agency,policy);
+// In allocation, government assigns amount to recipient.
+Relation AllocatesBudget(allocation,government,recipient,amount);
+// In reduction, government reduces program funding by amount.
+Relation CutsBudget(reduction,government,program,amount);
+// In change, government increases tax by amount.
+Relation RaisesTax(change,government,tax,amount);
+// In change, government decreases tax by amount.
+Relation LowersTax(change,government,tax,amount);
+// In negotiation, firstParty and secondParty negotiate subject.
+Relation Negotiates(negotiation,firstParty,secondParty,subject);
+// In signing, signatory signs treaty without implying ratification.
+Relation SignsTreaty(signing,signatory,treaty);
+// In ratification, authority formally approves treaty.
+Relation Ratifies(ratification,authority,treaty);
+// In withdrawal, party withdraws from treaty.
+Relation WithdrawsFromTreaty(withdrawal,party,treaty);
+// In recognition, government diplomatically recognizes state.
+Relation RecognizesState(recognition,government,state);
+// In sanction, authority imposes measure on target.
+Relation ImposesSanctions(sanction,authority,target,measure);
+// In removal, authority lifts measure against target.
+Relation LiftsSanctions(removal,authority,target,measure);
+// In meeting, firstParty and secondParty discuss topic diplomatically.
+Relation MeetsDiplomatically(meeting,firstParty,secondParty,topic);
+// In recall, government recalls ambassador from country.
+Relation RecallsAmbassador(recall,government,ambassador,country);
+// In expulsion, government expels diplomat.
+Relation ExpelsDiplomat(expulsion,government,diplomat);

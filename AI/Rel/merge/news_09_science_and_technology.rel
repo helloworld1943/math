@@ -1,0 +1,198 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as a study.
+Relation IsStudy(entity);
+// Classifies entity as a research project.
+Relation IsResearchProject(entity);
+// Classifies entity as an experiment.
+Relation IsExperiment(entity);
+// Classifies entity as an observation.
+Relation IsObservation(entity);
+// Classifies entity as a measurement.
+Relation IsMeasurement(entity);
+// Classifies entity as a sample.
+Relation IsSample(entity);
+// Classifies entity as the population under study, not necessarily everyone in a region.
+Relation IsStudyPopulation(entity);
+// Classifies entity as a control group.
+Relation IsControlGroup(entity);
+// Classifies entity as a treatment group.
+Relation IsTreatmentGroup(entity);
+// Classifies entity as a clinical trial.
+Relation IsClinicalTrial(entity);
+// Classifies entity as a peer review.
+Relation IsPeerReview(entity);
+// Classifies entity as a journal.
+Relation IsJournal(entity);
+// Classifies entity as a research paper.
+Relation IsResearchPaper(entity);
+// Classifies entity as a preprint.
+Relation IsPreprint(entity);
+// Classifies entity as a finding.
+Relation IsFinding(entity);
+// Classifies entity as a result.
+Relation IsResult(entity);
+// Classifies entity as a method.
+Relation IsMethod(entity);
+// Classifies entity as a model.
+Relation IsModel(entity);
+// Classifies entity as a simulation.
+Relation IsSimulation(entity);
+// Classifies entity as an algorithm.
+Relation IsAlgorithm(entity);
+// Classifies entity as artificial intelligence.
+Relation IsArtificialIntelligence(entity);
+// Classifies entity as machine learning.
+Relation IsMachineLearning(entity);
+// Classifies entity as a neural network.
+Relation IsNeuralNetwork(entity);
+// Classifies entity as a language model.
+Relation IsLanguageModel(entity);
+// Classifies entity as software.
+Relation IsSoftware(entity);
+// Classifies entity as an application.
+Relation IsApplication(entity);
+// Classifies entity as an operating system.
+Relation IsOperatingSystem(entity);
+// Classifies entity as a database.
+Relation IsDatabase(entity);
+// Classifies entity as a data center.
+Relation IsDataCenter(entity);
+// Classifies entity as a cloud service.
+Relation IsCloudService(entity);
+// Classifies entity as a server.
+Relation IsServer(entity);
+// Classifies entity as a semiconductor.
+Relation IsSemiconductor(entity);
+// Classifies entity as a chip.
+Relation IsChip(entity);
+// Classifies entity as a processor.
+Relation IsProcessor(entity);
+// Classifies entity as a sensor.
+Relation IsSensor(entity);
+// Classifies entity as automation.
+Relation IsAutomation(entity);
+// Classifies entity as an internet.
+Relation IsInternet(entity);
+// Classifies entity as a website.
+Relation IsWebsite(entity);
+// Classifies entity as a search engine.
+Relation IsSearchEngine(entity);
+// Classifies entity as a social network.
+Relation IsSocialNetwork(entity);
+// Classifies entity as an account.
+Relation IsAccount(entity);
+// Classifies entity as a password.
+Relation IsPassword(entity);
+// Classifies entity as encryption.
+Relation IsEncryption(entity);
+// Classifies entity as authentication.
+Relation IsAuthentication(entity);
+// Classifies entity as a vulnerability.
+Relation IsVulnerability(entity);
+// Classifies entity as malware.
+Relation IsMalware(entity);
+// Classifies entity as ransomware.
+Relation IsRansomware(entity);
+// Classifies entity as phishing.
+Relation IsPhishing(entity);
+// Classifies entity as a data breach.
+Relation IsDataBreach(entity);
+// Classifies entity as a cyberattack.
+Relation IsCyberattack(entity);
+// Classifies entity as a network outage.
+Relation IsNetworkOutage(entity);
+// Classifies entity as a satellite.
+Relation IsSatellite(entity);
+// Classifies entity as a spacecraft.
+Relation IsSpacecraft(entity);
+// Classifies entity as an observatory.
+Relation IsObservatory(entity);
+// Classifies entity as a space station.
+Relation IsSpaceStation(entity);
+// Classifies entity as a galaxy.
+Relation IsGalaxy(entity);
+// Classifies entity as an asteroid.
+Relation IsAsteroid(entity);
+// Classifies entity as a comet.
+Relation IsComet(entity);
+// Classifies entity as an orbit.
+Relation IsOrbit(entity);
+// Classifies entity as a mission.
+Relation IsMission(entity);
+// Classifies entity as a patent application.
+Relation IsPatentApplication(entity);
+// Classifies entity as an innovation.
+Relation IsInnovation(entity);
+// Classifies entity as a prototype.
+Relation IsPrototype(entity);
+// Classifies entity as a device.
+Relation IsDevice(entity);
+// Classifies entity as a digital infrastructure.
+Relation IsDigitalInfrastructure(entity);
+// In research, researcher conducts study about topic.
+Relation ConductsStudy(research,researcher,study,topic);
+// In test, researcher tests hypothesis using method without assuming it is true.
+Relation TestsHypothesis(test,researcher,hypothesis,method);
+// In collection, researcher collects data using method.
+Relation CollectsData(collection,researcher,data,method);
+// In analysis, analyst analyzes data using method.
+Relation AnalyzesData(analysis,analyst,data,method);
+// In finding, study reports association between factors, not necessarily causation.
+Relation FindsAssociation(finding,study,firstFactor,secondFactor);
+// In finding, study reports an effect of intervention on outcome within its design.
+Relation FindsEffect(finding,study,intervention,outcome);
+// In replication, researcher repeats study and records result.
+Relation Replicates(replication,researcher,study,result);
+// In replication, researcher does not reproduce study's reported finding.
+Relation FailsReplication(replication,researcher,study);
+// In review, reviewer assesses paper through assessment.
+Relation ReviewsPaper(review,reviewer,paper,assessment);
+// In publication, researcher publishes paper in journal.
+Relation PublishesPaper(publication,researcher,paper,journal);
+// In retraction, journal retracts paper for reason.
+Relation RetractsPaper(retraction,journal,paper,reason);
+// In development, developer develops technology.
+Relation DevelopsTechnology(development,developer,technology);
+// In patent, authority grants inventor protection for invention.
+Relation Patents(patent,authority,inventor,invention);
+// In release, developer releases software version.
+Relation ReleasesSoftware(release,developer,software,version);
+// In deployment, operator deploys system at place.
+Relation DeploysSystem(deployment,operator,system,place);
+// In training, developer trains model on data.
+Relation TrainsModel(training,developer,model,data);
+// In evaluation, evaluator evaluates model against benchmark.
+Relation EvaluatesModel(evaluation,evaluator,model,benchmark);
+// In generation, model produces content from prompt without guaranteeing truth.
+Relation GeneratesContent(generation,model,prompt,content);
+// In processing, processor processes data for purpose.
+Relation ProcessesData(processing,processor,data,purpose);
+// In storage, operator stores data at location.
+Relation StoresData(storage,operator,data,location);
+// In sharing, provider shares data with recipient.
+Relation SharesData(sharing,provider,recipient,data);
+// In exposure, cause exposes data concerning affected.
+Relation ExposesData(exposure,cause,data,affected);
+// In breach, attacker compromises system using method.
+Relation BreachesSystem(breach,attacker,system,method);
+// In exploitation, attacker exploits vulnerability in system.
+Relation ExploitsVulnerability(exploitation,attacker,vulnerability,system);
+// In patching, developer fixes vulnerability in software.
+Relation Patches(patching,developer,software,vulnerability);
+// In encryption, actor encrypts data using method.
+Relation Encrypts(encryption,actor,data,method);
+// In disruption, cause disrupts network.
+Relation DisruptsNetwork(disruption,cause,network);
+// In restoration, operator restores system.
+Relation RestoresSystem(restoration,operator,system);
+// In launch, agency launches spacecraft toward destination.
+Relation LaunchesSpacecraft(launch,agency,spacecraft,destination);
+// In insertion, spacecraft enters orbit around body.
+Relation EntersOrbit(insertion,spacecraft,body);
+// In landing, spacecraft lands on body.
+Relation LandsOn(landing,spacecraft,body);
+// In discovery, researcher discovers object using method.
+Relation DiscoversObject(discovery,researcher,object,method);
+// In funding, funder provides amount to project.
+Relation FundsResearch(funding,funder,project,amount);

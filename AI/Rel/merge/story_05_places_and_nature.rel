@@ -1,0 +1,262 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Identifies entity as a place.
+Relation IsPlace(entity);
+// Identifies entity as a home.
+Relation IsHome(entity);
+// Identifies entity as a house.
+Relation IsHouse(entity);
+// Identifies entity as an apartment.
+Relation IsApartment(entity);
+// Identifies entity as a cottage.
+Relation IsCottage(entity);
+// Identifies entity as a cabin.
+Relation IsCabin(entity);
+// Identifies entity as a castle.
+Relation IsCastle(entity);
+// Identifies entity as a palace.
+Relation IsPalace(entity);
+// Identifies entity as a tower.
+Relation IsTower(entity);
+// Identifies entity as a room.
+Relation IsRoom(entity);
+// Identifies entity as a bedroom.
+Relation IsBedroom(entity);
+// Identifies entity as a bathroom.
+Relation IsBathroom(entity);
+// Identifies entity as a kitchen.
+Relation IsKitchen(entity);
+// Identifies entity as a living room.
+Relation IsLivingRoom(entity);
+// Identifies entity as a dining room.
+Relation IsDiningRoom(entity);
+// Identifies entity as an attic.
+Relation IsAttic(entity);
+// Identifies entity as a basement.
+Relation IsBasement(entity);
+// Identifies entity as a hallway.
+Relation IsHallway(entity);
+// Identifies entity as a porch.
+Relation IsPorch(entity);
+// Identifies entity as a balcony.
+Relation IsBalcony(entity);
+// Identifies entity as a garage.
+Relation IsGarage(entity);
+// Identifies entity as a garden.
+Relation IsGarden(entity);
+// Identifies entity as a yard.
+Relation IsYard(entity);
+// Identifies entity as a farm.
+Relation IsFarm(entity);
+// Identifies entity as a barn.
+Relation IsBarn(entity);
+// Classifies entity as a building for housing animals, not as a stable condition.
+Relation IsAnimalStable(entity);
+// Identifies entity as a poultry enclosure.
+Relation IsCoop(entity);
+// Identifies entity as an animal enclosure, not a writing instrument.
+Relation IsPenEnclosure(entity);
+// Identifies entity as a school.
+Relation IsSchool(entity);
+// Identifies entity as a classroom.
+Relation IsClassroom(entity);
+// Identifies entity as a playground.
+Relation IsPlayground(entity);
+// Identifies entity as a park.
+Relation IsPark(entity);
+// Identifies entity as a library.
+Relation IsLibrary(entity);
+// Identifies entity as a shop.
+Relation IsShop(entity);
+// Classifies entity as a physical marketplace, not an abstract economic market.
+Relation IsMarketPlace(entity);
+// Identifies entity as a bakery.
+Relation IsBakery(entity);
+// Identifies entity as a restaurant.
+Relation IsRestaurant(entity);
+// Identifies entity as a cafe.
+Relation IsCafe(entity);
+// Identifies entity as a hospital.
+Relation IsHospital(entity);
+// Identifies entity as a clinic.
+Relation IsClinic(entity);
+// Identifies entity as a fire station.
+Relation IsFireStation(entity);
+// Identifies entity as a police station.
+Relation IsPoliceStation(entity);
+// Identifies entity as a post office.
+Relation IsPostOffice(entity);
+// Identifies entity as a museum.
+Relation IsMuseum(entity);
+// Identifies entity as a theater.
+Relation IsTheater(entity);
+// Identifies entity as a cinema.
+Relation IsCinema(entity);
+// Identifies entity as a zoo.
+Relation IsZoo(entity);
+// Identifies entity as an aquarium setting.
+Relation IsAquarium(entity);
+// Identifies entity as a circus.
+Relation IsCircus(entity);
+// Identifies entity as a fairground.
+Relation IsFairground(entity);
+// Identifies entity as a swimming pool.
+Relation IsSwimmingPool(entity);
+// Identifies entity as a station.
+Relation IsStation(entity);
+// Identifies entity as an airport.
+Relation IsAirport(entity);
+// Identifies entity as a harbor.
+Relation IsHarbor(entity);
+// Identifies entity as a road.
+Relation IsRoad(entity);
+// Identifies entity as a street.
+Relation IsStreet(entity);
+// Identifies entity as a path.
+Relation IsPath(entity);
+// Identifies entity as a trail.
+Relation IsTrail(entity);
+// Identifies entity as a sidewalk.
+Relation IsSidewalk(entity);
+// Identifies entity as a bridge.
+Relation IsBridge(entity);
+// Identifies entity as a tunnel.
+Relation IsTunnel(entity);
+// Identifies entity as a crossing.
+Relation IsCrossing(entity);
+// Identifies entity as a town.
+Relation IsTown(entity);
+// Identifies entity as a village.
+Relation IsVillage(entity);
+// Identifies entity as a city.
+Relation IsCity(entity);
+// Identifies entity as a country or nation.
+Relation IsCountry(entity);
+// Identifies entity as an island.
+Relation IsIsland(entity);
+// Identifies entity as a beach.
+Relation IsBeach(entity);
+// Identifies entity as a coast.
+Relation IsCoast(entity);
+// Identifies entity as a sea.
+Relation IsSea(entity);
+// Identifies entity as an ocean.
+Relation IsOcean(entity);
+// Identifies entity as a lake.
+Relation IsLake(entity);
+// Identifies entity as a pond.
+Relation IsPond(entity);
+// Identifies entity as a river.
+Relation IsRiver(entity);
+// Identifies entity as a stream.
+Relation IsStream(entity);
+// Identifies entity as a waterfall.
+Relation IsWaterfall(entity);
+// Identifies entity as a puddle.
+Relation IsPuddle(entity);
+// Identifies entity as a swamp.
+Relation IsSwamp(entity);
+// Identifies entity as a forest.
+Relation IsForest(entity);
+// Identifies entity as a jungle.
+Relation IsJungle(entity);
+// Identifies entity as a woodland.
+Relation IsWoodland(entity);
+// Identifies entity as a meadow.
+Relation IsMeadow(entity);
+// Identifies entity as a field.
+Relation IsField(entity);
+// Identifies entity as a hill.
+Relation IsHill(entity);
+// Identifies entity as a mountain.
+Relation IsMountain(entity);
+// Identifies entity as a valley.
+Relation IsValley(entity);
+// Identifies entity as a cave.
+Relation IsCave(entity);
+// Identifies entity as a cliff.
+Relation IsCliff(entity);
+// Identifies entity as a desert.
+Relation IsDesert(entity);
+// Identifies entity as a sky.
+Relation IsSky(entity);
+// Identifies entity as a cloud.
+Relation IsCloud(entity);
+// Identifies entity as a sun.
+Relation IsSun(entity);
+// Identifies entity as a moon.
+Relation IsMoon(entity);
+// Identifies entity as a star.
+Relation IsStar(entity);
+// Identifies entity as a planet.
+Relation IsPlanet(entity);
+// Identifies entity as a rainbow.
+Relation IsRainbow(entity);
+// Identifies entity as rain.
+Relation IsRain(entity);
+// Identifies entity as snow.
+Relation IsSnow(entity);
+// Identifies entity as ice.
+Relation IsIce(entity);
+// Identifies entity as hail.
+Relation IsHail(entity);
+// Identifies entity as fog.
+Relation IsFog(entity);
+// Identifies entity as mist.
+Relation IsMist(entity);
+// Identifies entity as wind.
+Relation IsWind(entity);
+// Identifies entity as a storm.
+Relation IsStorm(entity);
+// Identifies entity as thunder.
+Relation IsThunder(entity);
+// Identifies entity as lightning.
+Relation IsLightning(entity);
+// Identifies entity as sunshine.
+Relation IsSunshine(entity);
+// Identifies entity as a shadow.
+Relation IsShadow(entity);
+// Identifies entity as a fire.
+Relation IsFire(entity);
+// Identifies entity as smoke.
+Relation IsSmoke(entity);
+// Identifies entity as a spark.
+Relation IsSpark(entity);
+// Identifies entity as ash.
+Relation IsAsh(entity);
+// Identifies entity as water.
+Relation IsWater(entity);
+// Identifies entity as air.
+Relation IsAir(entity);
+// Identifies entity as earth material, not the planet.
+Relation IsEarthMaterial(entity);
+// Identifies entity as soil.
+Relation IsSoil(entity);
+// Identifies entity as mud.
+Relation IsMud(entity);
+// Identifies entity as sand.
+Relation IsSand(entity);
+// Identifies entity as a rock.
+Relation IsRock(entity);
+// Identifies entity as a stone.
+Relation IsStone(entity);
+// Identifies entity as a pebble.
+Relation IsPebble(entity);
+// Identifies entity as a shell.
+Relation IsShell(entity);
+// Identifies entity as wood.
+Relation IsWood(entity);
+// Identifies entity as metal.
+Relation IsMetal(entity);
+// Identifies entity as plastic.
+Relation IsPlastic(entity);
+// Identifies entity as fabric.
+Relation IsFabric(entity);
+// Identifies entity as wool.
+Relation IsWool(entity);
+// Identifies entity as cotton.
+Relation IsCotton(entity);
+// Identifies entity as leather.
+Relation IsLeather(entity);
+// Identifies entity as rubber.
+Relation IsRubber(entity);

@@ -1,0 +1,26 @@
+import JavaScript;
+
+// Source objects a and b reference each other; a also has a self property.
+// All identities are declared first. Later operation contexts encode the
+// cyclic heap relationships; the physical description graph remains acyclic.
+global {
+    a @JavaScript_Object {}
+    b @JavaScript_Object {}
+    program @JavaScript_Sequence [
+        a_to_b @JavaScript_DefineProperty {
+            ref(global.a) object @JavaScript_DefineProperty.object;
+            node key @JavaScript_DefineProperty.key; JavaScript_Text("next"|key);
+            ref(global.b) value @JavaScript_DefineProperty.value;
+        }
+        b_to_a @JavaScript_DefineProperty {
+            ref(global.b) object @JavaScript_DefineProperty.object;
+            node key @JavaScript_DefineProperty.key; JavaScript_Text("next"|key);
+            ref(global.a) value @JavaScript_DefineProperty.value;
+        }
+        a_to_self @JavaScript_DefineProperty {
+            ref(global.a) object @JavaScript_DefineProperty.object;
+            node key @JavaScript_DefineProperty.key; JavaScript_Text("self"|key);
+            ref(global.a) value @JavaScript_DefineProperty.value;
+        }
+    ]
+}

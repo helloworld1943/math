@@ -1,0 +1,29 @@
+import Cpp;
+
+// Two completed automatic objects unwind in reverse construction order.
+// No explicit destructor call is inserted into the body after the throw.
+global {
+    destroy @Cpp_Destructor {
+        body @Cpp_Destructor.body [
+            node current @Cpp_DestroyCurrent;
+        ]
+    }
+    program @Cpp_Sequence [
+        region @Cpp_Try {
+            body @Cpp_Try.body [
+                a @Cpp_Automatic {
+                    node label @Cpp_Automatic.label; Cpp_Text("a"|label);
+                    ref(global.destroy) destructor @Cpp_Automatic.destructor;
+                }
+                b @Cpp_Automatic {
+                    node label @Cpp_Automatic.label; Cpp_Text("b"|label);
+                    ref(global.destroy) destructor @Cpp_Automatic.destructor;
+                }
+                node error @Cpp_Throw; Cpp_Int("1"|error);
+            ]
+            handler @Cpp_Try.handler [
+                node message @Cpp_Log; Cpp_Text("caught"|message);
+            ]
+        }
+    ]
+}

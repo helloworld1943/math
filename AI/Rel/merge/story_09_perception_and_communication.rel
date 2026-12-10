@@ -1,0 +1,194 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// In event, observer sees observed.
+Relation Sees(event,observer,observed);
+// In event, observer directs their gaze toward target.
+Relation LooksAt(event,observer,target);
+// In event, observer watches observed over time.
+Relation Watches(event,observer,observed);
+// In event, observer becomes aware of noticed.
+Relation Notices(event,observer,noticed);
+// In event, observer visually detects spotted.
+Relation Spots(event,observer,spotted);
+// In event, observer takes a brief or concealed look at target.
+Relation Peeks(event,observer,target);
+// In event, observer looks fixedly at target.
+Relation Stares(event,observer,target);
+// In event, observer looks briefly at target.
+Relation Glances(event,observer,target);
+// In event, hearer hears sound.
+Relation Hears(event,hearer,sound);
+// In event, listener attends to sound.
+Relation ListensTo(event,listener,sound);
+// In event, perceiver detects the smell of source.
+Relation Smells(event,perceiver,source);
+// In event, perceiver experiences sensation through touch.
+Relation FeelsTouch(event,perceiver,sensation);
+// In event, observer identifies recognized as familiar.
+Relation Recognizes(event,observer,recognized);
+// In event, discoverer discovers content within the event's scope.
+Relation Discovers(event,discoverer,content);
+// In observation, observer observes phenomenon within the stated scope.
+Relation Observes(observation,observer,phenomenon);
+// In event, examiner inspects item.
+Relation Examines(event,examiner,item);
+// In event, checker checks item.
+Relation Checks(event,checker,item);
+// In measurement, measurer measures item and records quantity.
+Relation Measures(measurement,measurer,item,quantity);
+// In event, counter counts items and records quantity.
+Relation Counts(event,counter,items,quantity);
+// In comparison, comparer compares first with second.
+Relation Compares(comparison,comparer,first,second);
+// In event, reader reads text.
+Relation Reads(event,reader,text);
+// In event, writer writes text.
+Relation Writes(event,writer,text);
+// In event, artist draws picture.
+Relation Draws(event,artist,picture);
+// In event, painter paints picture.
+Relation Paints(event,painter,picture);
+// In event, artist adds color to picture.
+Relation Colors(event,artist,picture);
+// In event, actor removes mark.
+Relation Erases(event,actor,mark);
+// In event, copier produces copy from original.
+Relation Copies(event,copier,original,copy);
+// In event, speaker spells word.
+Relation Spells(event,speaker,word);
+// In event, namer assigns name to named; name is a node, not a payload.
+Relation Names(event,namer,named,name);
+// In event, singer sings song.
+Relation Sings(event,singer,song);
+// In event, hummer hums tune.
+Relation Hums(event,hummer,tune);
+// In event, musician plays music on instrument.
+Relation PlaysMusic(event,musician,instrument,music);
+// In event, performer presents performance.
+Relation Performs(event,performer,performance);
+// In event, actor performs role.
+Relation ActsRole(event,actor,role);
+// In event, photographer creates photo of subject.
+Relation TakesPhoto(event,photographer,subject,photo);
+// In event, recorder makes recording of content.
+Relation Records(event,recorder,content,recording);
+// In event, speaker expresses content without independently asserting its truth.
+Relation Says(event,speaker,content);
+// In event, speaker tells listener content.
+Relation Tells(event,speaker,listener,content);
+// In event, speaker asks listener question.
+Relation Asks(event,speaker,listener,question);
+// In event, speaker gives listener answer.
+Relation Answers(event,speaker,listener,answer);
+// In event, speaker replies to listener with content.
+Relation Replies(event,speaker,listener,content);
+// In event, firstSpeaker and secondSpeaker converse about topic.
+Relation TalksWith(event,firstSpeaker,secondSpeaker,topic);
+// In event, caller calls out to listener.
+Relation CallsTo(event,caller,listener);
+// In event, speaker whispers content to listener.
+Relation Whispers(event,speaker,listener,content);
+// In event, speaker shouts content to listener.
+Relation Shouts(event,speaker,listener,content);
+// In event, speaker exclaims content.
+Relation Exclaims(event,speaker,content);
+// In event, speaker announces content to audience.
+Relation AnnouncesTo(event,speaker,audience,content);
+// In event, speaker explains content to listener.
+Relation ExplainsTo(event,speaker,listener,content);
+// In event, speaker describes subject to listener.
+Relation Describes(event,speaker,listener,subject);
+// In event, speaker retells story to listener.
+Relation Retells(event,speaker,listener,story);
+// In event, speaker informs listener of content.
+Relation Informs(event,speaker,listener,content);
+// In event, teacher teaches content to learner; learner may be a group of students.
+Relation Teaches(event,teacher,learner,content);
+// In event, speaker warns listener about danger without asserting it occurs.
+Relation Warns(event,speaker,listener,danger);
+// In event, speaker advises listener to perform action.
+Relation Advises(event,speaker,listener,action);
+// In event, speaker suggests plan to listener.
+Relation Suggests(event,speaker,listener,plan);
+// In event, speaker requests action from listener.
+Relation Requests(event,speaker,listener,action);
+// In event, speaker orders listener to perform action.
+Relation Orders(event,speaker,listener,action);
+// In event, speaker makes request urgently to listener.
+Relation Begs(event,speaker,listener,request);
+// In event, host invites guest to occasion.
+Relation Invites(event,host,guest,occasion);
+// In event, greeter greets greeted.
+Relation Greets(event,greeter,greeted);
+// In event, host welcomes guest.
+Relation Welcomes(event,host,guest);
+// In event, speaker says goodbye to listener.
+Relation SaysGoodbye(event,speaker,listener);
+// In event, gratefulPerson thanks benefactor.
+Relation Thanks(event,gratefulPerson,benefactor);
+// In event, speaker apologizes to recipient for offense.
+Relation Apologizes(event,speaker,recipient,offense);
+// In event, forgiver forgives offender for offense.
+Relation Forgives(event,forgiver,offender,offense);
+// In event, speaker praises recipient for deed.
+Relation Praises(event,speaker,recipient,deed);
+// In event, speaker compliments recipient on quality.
+Relation Compliments(event,speaker,recipient,quality);
+// In event, supporter encourages recipient to perform action.
+Relation Encourages(event,supporter,recipient,action);
+// In event, speaker congratulates recipient on achievement.
+Relation Congratulates(event,speaker,recipient,achievement);
+// In event, promiser commits to content for recipient without implying fulfillment.
+Relation Promises(event,promiser,recipient,content);
+// In event, person agrees with content.
+Relation Agrees(event,person,content);
+// In event, person disagrees with content.
+Relation Disagrees(event,person,content);
+// In event, speaker admits content.
+Relation Admits(event,speaker,content);
+// In denial, source denies content without asserting that content as true.
+Relation Denies(denial,source,content);
+// In event, speaker presents content dishonestly to listener.
+Relation LiesTo(event,speaker,listener,content);
+// In event, speaker tells joke to listener.
+Relation Jokes(event,speaker,listener,joke);
+// In event, teaser teases recipient about topic.
+Relation Teases(event,teaser,recipient,topic);
+// In event, firstPerson and secondPerson argue about issue.
+Relation Argues(event,firstPerson,secondPerson,issue);
+// In event, speaker complains to listener about problem.
+Relation Complains(event,speaker,listener,problem);
+// In event, interrupter interrupts speaker.
+Relation Interrupts(event,interrupter,speaker);
+// In event, speaker repeats content.
+Relation RepeatsWords(event,speaker,content);
+// In event, translator produces translation of original.
+Relation Translates(event,translator,original,translation);
+// In event, sender sends signal to receiver.
+Relation Signals(event,sender,receiver,signal);
+// In event, shower displays item to viewer.
+Relation Shows(event,shower,viewer,item);
+// In event, teacher demonstrates action to learner.
+Relation Demonstrates(event,teacher,learner,action);
+// In event, introducer introduces firstPerson and secondPerson.
+Relation Introduces(event,introducer,firstPerson,secondPerson);
+// In event, reminder prompts recipient to recall content.
+Relation Reminds(event,reminder,recipient,content);
+// In event, keeper keeps secret undisclosed.
+Relation KeepsSecret(event,keeper,secret);
+// In event, speaker discloses secret to listener.
+Relation Reveals(event,speaker,listener,secret);
+// In event, person interprets content incorrectly.
+Relation Misunderstands(event,person,content);
+// In event, speaker makes content clearer to listener.
+Relation ClarifiesTo(event,speaker,listener,content);
+// In event, actor prints text on surface.
+Relation Prints(event,actor,text,surface);
+// In event, signer signs document.
+Relation SignsName(event,signer,document);
+// In event, tester tests item.
+Relation Tests(event,tester,item);
+// In event, speaker urges listener to perform action.
+Relation Urges(event,speaker,listener,action);
+// In event, voter votes for choice.
+Relation Votes(event,voter,choice);

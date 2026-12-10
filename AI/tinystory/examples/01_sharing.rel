@@ -1,0 +1,25 @@
+// Original example: Mira gives Nico an apple; Nico thanks Mira.
+import merge;
+
+global {
+    node mira @merge_IsChild @merge_PersonName("Mira");
+    node nico @merge_IsChild @merge_PersonName("Nico");
+    node apple @merge_IsApple;
+
+    narrative @merge_IsStory [
+        gift @merge_IsEvent @merge_Gives @merge_Deliberate {
+            ref(global.mira) giver @merge_Gives.giver;
+            ref(global.nico) recipient @merge_Gives.recipient;
+            ref(global.apple) theme @merge_Gives.theme;
+        }
+        gratitude @merge_IsEvent @merge_Thanks {
+            ref(global.nico) person @merge_Thanks.gratefulPerson;
+            ref(global.mira) benefactor @merge_Thanks.benefactor;
+        }
+    ]
+
+    chronology @merge_Before {
+        ref(global.narrative.gift) earlier @merge_Before.earlier;
+        ref(global.narrative.gratitude) later @merge_Before.later;
+    }
+}

@@ -1,0 +1,178 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as an entity.
+Relation IsEntity(entity);
+// Classifies entity as an activity.
+Relation IsActivity(entity);
+// Classifies entity as a territory.
+Relation IsTerritory(entity);
+// Classifies entity as a region.
+Relation IsRegion(entity);
+// Classifies entity as a province.
+Relation IsProvince(entity);
+// Classifies entity as a political state or territorial unit, not a condition.
+Relation IsStateTerritory(entity);
+// Classifies entity as a county.
+Relation IsCounty(entity);
+// Classifies entity as a district.
+Relation IsDistrict(entity);
+// Classifies entity as a municipality.
+Relation IsMunicipality(entity);
+// Classifies entity as a neighborhood.
+Relation IsNeighborhood(entity);
+// Classifies entity as an address.
+Relation IsAddress(entity);
+// Classifies entity as a location.
+Relation IsLocation(entity);
+// Classifies entity as a coordinate.
+Relation IsCoordinate(entity);
+// Classifies entity as a boundary.
+Relation IsBoundary(entity);
+// Classifies entity as an area.
+Relation IsArea(entity);
+// Classifies entity as a distance.
+Relation IsDistance(entity);
+// Classifies entity as a length.
+Relation IsLength(entity);
+// Classifies entity as a height.
+Relation IsHeight(entity);
+// Classifies entity as a depth.
+Relation IsDepth(entity);
+// Classifies entity as a volume.
+Relation IsVolume(entity);
+// Classifies entity as a mass.
+Relation IsMass(entity);
+// Classifies entity as a weight.
+Relation IsWeight(entity);
+// Classifies entity as a speed.
+Relation IsSpeed(entity);
+// Classifies entity as an acceleration.
+Relation IsAcceleration(entity);
+// Classifies entity as a duration.
+Relation IsDuration(entity);
+// Classifies entity as a frequency.
+Relation IsFrequency(entity);
+// Classifies entity as an intensity.
+Relation IsIntensity(entity);
+// Classifies entity as an instant.
+Relation IsInstant(entity);
+// Classifies entity as an interval.
+Relation IsInterval(entity);
+// Classifies entity as a quarter.
+Relation IsQuarter(entity);
+// Classifies entity as a decade.
+Relation IsDecade(entity);
+// Classifies entity as a century.
+Relation IsCentury(entity);
+// Classifies entity as a deadline.
+Relation IsDeadline(entity);
+// Classifies entity as a period.
+Relation IsPeriod(entity);
+// Classifies entity as a fiscal year.
+Relation IsFiscalYear(entity);
+// Classifies entity as a calendar year.
+Relation IsCalendarYear(entity);
+// Classifies entity as a count.
+Relation IsCount(entity);
+// Classifies entity as an amount.
+Relation IsAmount(entity);
+// Classifies entity as a percentage quantity, not a percentage-point change.
+Relation IsPercentage(entity);
+// Classifies entity as a ratio.
+Relation IsRatio(entity);
+// Classifies entity as a quantity normalized against an explicit base.
+Relation IsRate(entity);
+// Classifies entity as an index.
+Relation IsIndex(entity);
+// Classifies entity as a unit.
+Relation IsUnit(entity);
+// Classifies entity as a currency unit.
+Relation IsCurrencyUnit(entity);
+// Classifies entity as a measurement unit.
+Relation IsMeasurementUnit(entity);
+// Classifies entity as a baseline.
+Relation IsBaseline(entity);
+// Classifies entity as a target.
+Relation IsTarget(entity);
+// Classifies entity as a threshold.
+Relation IsThreshold(entity);
+// Classifies entity as a range.
+Relation IsRange(entity);
+// Classifies entity as an average.
+Relation IsAverage(entity);
+// Classifies entity as a median.
+Relation IsMedian(entity);
+// Classifies entity as a minimum.
+Relation IsMinimum(entity);
+// Classifies entity as a maximum.
+Relation IsMaximum(entity);
+// Classifies entity as a total.
+Relation IsTotal(entity);
+// Classifies entity as a sample size.
+Relation IsSampleSize(entity);
+// Classifies entity as a confidence interval.
+Relation IsConfidenceInterval(entity);
+// Classifies entity as a probability.
+Relation IsProbability(entity);
+// Relates entity to a structured classification code, not an arbitrary string payload.
+Relation Code(entity,code);
+// In timing, event starts at time.
+Relation StartsAt(timing,event,time);
+// In timing, event ends at time.
+Relation EndsAt(timing,event,time);
+// In timing, activity has deadline time without implying completion.
+Relation HasDeadline(timing,activity,time);
+// In boundary, firstTerritory shares a border with secondTerritory.
+Relation Borders(boundary,firstTerritory,secondTerritory);
+// In location, entity is north of landmark.
+Relation NorthOf(location,entity,landmark);
+// In location, entity is south of landmark.
+Relation SouthOf(location,entity,landmark);
+// In location, entity is east of landmark.
+Relation EastOf(location,entity,landmark);
+// In location, entity is west of landmark.
+Relation WestOf(location,entity,landmark);
+// In position, place has coordinates.
+Relation HasCoordinates(position,place,coordinates);
+// In measurement, quantity is expressed in unit.
+Relation MeasuredIn(measurement,quantity,unit);
+// In measurement, value applies to period.
+Relation AppliesToPeriod(measurement,value,period);
+// In comparison, metric is compared with baseline.
+Relation HasBaseline(comparison,metric,baseline);
+// In change, subject changes by amount, not necessarily to that amount.
+Relation ChangesBy(change,subject,amount);
+// In change, subject changes to value, not by that amount.
+Relation ChangesTo(change,subject,value);
+// In proportion, part is quantity percent of whole.
+Relation PercentageOf(proportion,part,whole,quantity);
+// In ratio, numerator divided by denominator is expressed as value.
+Relation RatioOf(ratio,numerator,denominator,value);
+// In comparison, greater exceeds lesser in the intended measure.
+Relation GreaterThan(comparison,greater,lesser);
+// In comparison, first and second are equal in the intended measure.
+Relation EqualTo(comparison,first,second);
+// In range, quantity lies between lower and upper.
+Relation RangesFromTo(range,quantity,lower,upper);
+// In qualification, quantity is approximate rather than exact.
+Relation Approximately(qualification,quantity);
+// In qualification, quantity is a lower bound.
+Relation AtLeast(qualification,quantity);
+// In qualification, quantity is an upper bound.
+Relation AtMost(qualification,quantity);
+// In normalization, quantity is expressed per member of population.
+Relation PerCapita(normalization,quantity,population);
+// In adjustment, value is seasonally adjusted using method.
+Relation SeasonallyAdjusted(adjustment,value,method);
+// In adjustment, value is adjusted for prices relative to basePeriod.
+Relation InflationAdjusted(adjustment,value,basePeriod);
+// In comparison, value is compared with the corresponding prior-year referencePeriod.
+Relation YearOnYear(comparison,value,referencePeriod);
+// In comparison, value is compared with the preceding monthly referencePeriod.
+Relation MonthOnMonth(comparison,value,referencePeriod);
+// In uncertainty, estimate has uncertainty interval.
+Relation HasUncertainty(uncertainty,estimate,interval);
+// In confidence, estimate is reported with confidence level.
+Relation HasConfidence(confidence,estimate,level);
+// In contribution, factor is presented as contributing to outcome.
+Relation ContributesTo(contribution,factor,outcome);

@@ -1,0 +1,130 @@
+import merge;
+
+global {
+    node x1 @merge_IsCountry @merge_IsCity @merge_CountryName("Singapore") @merge_CityName("Singapore");
+    node x2 @merge_IsGroup @merge_IsMinistry @merge_OrganizationName("Ministry of Home Affairs");
+    node x3 @merge_IsGroup @merge_IsMinistry @merge_OrganizationName("Ministry of Digital Development and Information");
+    node x4 @merge_IsGroup;
+    node x5 @merge_IsGroup;
+    node x6 @merge_IsGlasses;
+    node x7 @merge_IsGroup;
+    node x8 @merge_IsGroup @merge_IsDanger;
+    node x9 @merge_IsGroup;
+    node x10 @merge_IsGroup;
+    node x11 @merge_IsDay @merge_IsWednesday;
+    node x77 @merge_OrganizationName("MHA");
+    node x78 @merge_OrganizationName("MDDI");
+    node x79 @merge_IsMonth @merge_IsDecember;
+    node x80 @merge_Number("9");
+
+    x81 @merge_Alias {
+        ref(global.x2) x82 @merge_Alias.entity;
+        ref(global.x77) x83 @merge_Alias.alternative;
+    }
+    x84 @merge_Alias {
+        ref(global.x3) x85 @merge_Alias.entity;
+        ref(global.x78) x86 @merge_Alias.alternative;
+    }
+    x87 @merge_DayOfMonth {
+        ref(global.x11) x88 @merge_DayOfMonth.day;
+        ref(global.x80) x89 @merge_DayOfMonth.number;
+    }
+    x90 @merge_MonthOf {
+        ref(global.x11) x91 @merge_MonthOf.day;
+        ref(global.x79) x92 @merge_MonthOf.month;
+    }
+
+    x12 @merge_MemberOf {
+        ref(global.x2) x13 @merge_MemberOf.member;
+        ref(global.x4) x14 @merge_MemberOf.group;
+    }
+    x15 @merge_MemberOf {
+        ref(global.x3) x16 @merge_MemberOf.member;
+        ref(global.x4) x17 @merge_MemberOf.group;
+    }
+    x18 @merge_LocatedIn {
+        ref(global.x2) x19 @merge_LocatedIn.entity;
+        ref(global.x1) x20 @merge_LocatedIn.container;
+    }
+    x21 @merge_LocatedIn {
+        ref(global.x3) x22 @merge_LocatedIn.entity;
+        ref(global.x1) x23 @merge_LocatedIn.container;
+    }
+
+    x24 @merge_IsStory {
+        x25 @merge_IsState @merge_Ongoing {
+            x26 @merge_Worries {
+                ref(global.x5) x27 @merge_Worries.person;
+                x28 @merge_Worries.concern @merge_IsProposition {
+                    x29 @merge_Uses @merge_Hypothetical {
+                        ref(global.x6) x30 @merge_Uses.tool;
+                        node x69 @merge_Uses.user @merge_IsParticipant;
+                        x70 @merge_Uses.purpose @merge_IsAction {}
+                    }
+                }
+            }
+            x31 @merge_Grows {
+                ref(global.x24.x25.x26) x32 @merge_Grows.growingEntity;
+            }
+        }
+
+        x33 @merge_Says @merge_Together @merge_OccursWhen {
+            ref(global.x4) x34 @merge_Says.speaker;
+            ref(global.x11) x35 @merge_OccursWhen.time;
+            x36 @merge_Says.content @merge_IsProposition @merge_Quoted {
+                x37 @merge_Plans {
+                    ref(global.x4) x38 @merge_Plans.planner;
+                    x39 @merge_Plans.plan @merge_IsPlan @merge_Future @merge_Hypothetical {
+                        x40 @merge_Examines @merge_Future {
+                            ref(global.x4) x41 @merge_Examines.examiner;
+                            ref(global.x10) x42 @merge_Examines.item;
+                        }
+                        x43 @merge_Every {
+                            node x44 @merge_Every.variable @merge_BoundVariable;
+                            x45 @merge_Every.restriction {
+                                x46 @merge_MemberOf {
+                                    ref(global.x24.x33.x36.x37.x39.x43.x44) x47 @merge_MemberOf.member;
+                                    ref(global.x10) x48 @merge_MemberOf.group;
+                                }
+                            }
+                            x49 @merge_Every.body {
+                                ref(global.x24.x33.x36.x37.x39.x43.x44) x50 @merge_IsRule;
+                            }
+                        }
+                        x51 @merge_ChangesFromTo @merge_Ongoing {
+                            ref(global.x7) x52 @merge_ChangesFromTo.subject;
+                            x71 @merge_ChangesFromTo.before @merge_IsState {}
+                            x72 @merge_ChangesFromTo.after @merge_IsState {}
+                        }
+                        x53 @merge_ChangesFromTo @merge_Ongoing {
+                            ref(global.x8) x54 @merge_ChangesFromTo.subject;
+                            x73 @merge_ChangesFromTo.before @merge_IsState {}
+                            x74 @merge_ChangesFromTo.after @merge_IsState {}
+                        }
+                        x55 @merge_ChangesFromTo @merge_Ongoing {
+                            ref(global.x9) x56 @merge_ChangesFromTo.subject;
+                            x75 @merge_ChangesFromTo.before @merge_IsState {}
+                            x76 @merge_ChangesFromTo.after @merge_IsState {}
+                        }
+                        x57 @merge_During {
+                            ref(global.x24.x33.x36.x37.x39.x40) x58 @merge_During.event;
+                            ref(global.x24.x33.x36.x37.x39.x51) x59 @merge_During.interval;
+                        }
+                        x60 @merge_During {
+                            ref(global.x24.x33.x36.x37.x39.x40) x61 @merge_During.event;
+                            ref(global.x24.x33.x36.x37.x39.x53) x62 @merge_During.interval;
+                        }
+                        x63 @merge_During {
+                            ref(global.x24.x33.x36.x37.x39.x40) x64 @merge_During.event;
+                            ref(global.x24.x33.x36.x37.x39.x55) x65 @merge_During.interval;
+                        }
+                    }
+                }
+            }
+        }
+        x66 @merge_During {
+            ref(global.x24.x33) x67 @merge_During.event;
+            ref(global.x24.x25) x68 @merge_During.interval;
+        }
+    }
+}

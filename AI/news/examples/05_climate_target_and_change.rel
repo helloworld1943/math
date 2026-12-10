@@ -1,0 +1,27 @@
+// Original fictional example: a future target differs from a measured change.
+import merge;
+
+global {
+    node actor @merge_IsGovernment @merge_OrganizationName("Example government");
+    node metric @merge_IsEmission;
+    node gas @merge_IsCarbonDioxide;
+    targetValue @merge_IsPercentage @merge_Number("40") @merge_IsReduction @merge_Unit {
+        node unit @merge_Unit.unit @merge_IsPercentUnit;
+    }
+    actualChange @merge_IsQuantity @merge_Number("1000") @merge_Unit {
+        node unit @merge_Unit.unit @merge_IsTonne;
+    }
+
+    target @merge_SetsClimateTarget {
+        ref(global.actor) actor @merge_SetsClimateTarget.actor;
+        ref(global.metric) metric @merge_SetsClimateTarget.metric;
+        value @merge_SetsClimateTarget.value @merge_Hypothetical {
+            ref(global.targetValue) desired;
+        }
+    }
+    reduction @merge_ReducesEmissions {
+        ref(global.actor) actor @merge_ReducesEmissions.actor;
+        ref(global.gas) pollutant @merge_ReducesEmissions.pollutant;
+        ref(global.actualChange) quantity @merge_ReducesEmissions.quantity;
+    }
+}

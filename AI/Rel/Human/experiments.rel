@@ -1,0 +1,37 @@
+// Experimental logical/discourse profile, not a natural-language parser.
+Relation Person(entity);
+Relation Student(entity);
+Relation Book(entity);
+Relation Telescope(entity);
+Relation BoundVariable(variable);
+Relation Sees(event,observer,target);
+Relation Gives(event,giver,recipient,theme);
+Relation Reads(event,reader,book);
+Relation Instrument(link,event,instrument);
+Relation HasAttribute(link,entity,attribute);
+Relation Carries(event,carrier,object);
+Relation AssociatedWith(association,entity,associate);
+Relation Claim(proposition);
+Relation Asserted(proposition);
+Relation Negative(proposition);
+Relation Past(event);
+Relation Says(report,speaker,content);
+Relation Believes(report,believer,content);
+Relation Every(quantifier,variable,restriction,body);
+Relation Some(quantifier,variable,restriction,body);
+Relation Alternatives(ambiguity,choices);
+Relation Unresolved(ambiguity);
+Relation Arrives(event,traveler,place);
+Relation Leaves(event,traveler,place);
+Relation Before(order,earlier,later);
+Relation Narrative(description);
+Relation Evidence(link,claim,source);
+Relation SourceText(val|source);
+// Claim contents are formulas, NOT automatically asserted outer-world facts.
+// Negative applies to its one proposition, not to all mentioned entities.
+// BoundVariable is a logical binder, not an asserted existential individual.
+// Every/Some own restrictions and bodies. Some nested under Every permits
+// a dependent witness; Some outside Every requires a shared witness.
+// Alternatives are mutually alternative readings, not an asserted conjunction.
+// A ref supplies identity explicitly; no predicate is automatically copied.
+// Narrative sequence is presentation order; Before explicitly states event time.

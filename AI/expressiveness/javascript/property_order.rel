@@ -1,0 +1,46 @@
+import JavaScript;
+
+// Source: Object.create(proto).method(obj.input).
+// Preserve prototype method lookup, getter side effects, receiver identity,
+// then argument evaluation. A method inherited from proto still receives obj.
+global {
+    proto @JavaScript_Object {}
+    obj @JavaScript_Object {}
+    getter @JavaScript_Getter {
+        body @JavaScript_Getter.body [
+            node message @JavaScript_Log; JavaScript_Text("getter"|message);
+            node result @JavaScript_Return; JavaScript_Number("7"|result);
+        ]
+    }
+    method @JavaScript_Function {
+        body @JavaScript_Function.body [
+            node message @JavaScript_Log; JavaScript_Text("method"|message);
+        ]
+    }
+    program @JavaScript_Sequence [
+        prototype @JavaScript_Prototype {
+            ref(global.obj) object @JavaScript_Prototype.object;
+            ref(global.proto) prototype @JavaScript_Prototype.prototype;
+        }
+        install_method @JavaScript_DefineProperty {
+            ref(global.proto) object @JavaScript_DefineProperty.object;
+            node key @JavaScript_DefineProperty.key; JavaScript_Text("method"|key);
+            ref(global.method) value @JavaScript_DefineProperty.value;
+        }
+        install_getter @JavaScript_DefineGetter {
+            ref(global.obj) object @JavaScript_DefineGetter.object;
+            node key @JavaScript_DefineGetter.key; JavaScript_Text("input"|key);
+            ref(global.getter) getter @JavaScript_DefineGetter.getter;
+        }
+        call @JavaScript_InvokeMethod {
+            ref(global.obj) receiver @JavaScript_InvokeMethod.receiver;
+            node key @JavaScript_InvokeMethod.key; JavaScript_Text("method"|key);
+            args @JavaScript_InvokeMethod.args [
+                input @JavaScript_ReadProperty {
+                    ref(global.obj) object @JavaScript_ReadProperty.object;
+                    node key @JavaScript_ReadProperty.key; JavaScript_Text("input"|key);
+                }
+            ]
+        }
+    ]
+}

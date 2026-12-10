@@ -1,0 +1,37 @@
+// Original fictional example: a forecast differs from a later measured value.
+import merge;
+
+global {
+    node source @merge_IsSource @merge_OrganizationName("Example statistical office");
+    node indicator @merge_IsInflation;
+    node period @merge_IsQuarter;
+    forecastValue @merge_IsPercentage @merge_Number("3.2") @merge_Unit {
+        node unit @merge_Unit.unit @merge_IsPercentUnit;
+    }
+    measuredValue @merge_IsPercentage @merge_Number("3.0") @merge_Unit {
+        node unit @merge_Unit.unit @merge_IsPercentUnit;
+    }
+    node region @merge_IsRegion @merge_PlaceName("Example region");
+
+    forecast @merge_ForecastsIndicator @merge_OccursAt {
+        ref(global.source) source @merge_ForecastsIndicator.source;
+        ref(global.indicator) indicator @merge_ForecastsIndicator.indicator;
+        ref(global.region) place @merge_OccursAt.place;
+        value @merge_ForecastsIndicator.value @merge_Possible {
+            ref(global.forecastValue) estimate;
+        }
+    }
+    forecastPeriod @merge_AppliesToPeriod {
+        ref(global.forecastValue) value @merge_AppliesToPeriod.value;
+        ref(global.period) period @merge_AppliesToPeriod.period;
+    }
+    measurement @merge_ReportsIndicator {
+        ref(global.source) source @merge_ReportsIndicator.source;
+        ref(global.indicator) indicator @merge_ReportsIndicator.indicator;
+        ref(global.measuredValue) value @merge_ReportsIndicator.value;
+    }
+    measuredPeriod @merge_AppliesToPeriod {
+        ref(global.measuredValue) value @merge_AppliesToPeriod.value;
+        ref(global.period) period @merge_AppliesToPeriod.period;
+    }
+}

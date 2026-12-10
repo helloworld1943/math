@@ -1,0 +1,238 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Identifies entity as a person.
+Relation IsPerson(entity);
+// Identifies entity as a child.
+Relation IsChild(entity);
+// Identifies entity as a baby.
+Relation IsInfant(entity);
+// Identifies entity as a toddler.
+Relation IsToddler(entity);
+// Identifies entity as a boy.
+Relation IsBoy(entity);
+// Identifies entity as a girl.
+Relation IsGirl(entity);
+// Identifies entity as an adult.
+Relation IsAdult(entity);
+// Identifies entity as a woman.
+Relation IsWoman(entity);
+// Identifies entity as a man.
+Relation IsMan(entity);
+// Identifies entity as a parent.
+Relation IsParent(entity);
+// Identifies entity as a mother.
+Relation IsMother(entity);
+// Identifies entity as a father.
+Relation IsFather(entity);
+// Identifies entity as a daughter.
+Relation IsDaughter(entity);
+// Identifies entity as a son.
+Relation IsSon(entity);
+// Identifies entity as a sister.
+Relation IsSister(entity);
+// Identifies entity as a brother.
+Relation IsBrother(entity);
+// Identifies entity as a sibling.
+Relation IsSibling(entity);
+// Identifies entity as a grandparent.
+Relation IsGrandparent(entity);
+// Identifies entity as a grandmother.
+Relation IsGrandmother(entity);
+// Identifies entity as a grandfather.
+Relation IsGrandfather(entity);
+// Identifies entity as a grandchild.
+Relation IsGrandchild(entity);
+// Identifies entity as an aunt.
+Relation IsAunt(entity);
+// Identifies entity as an uncle.
+Relation IsUncle(entity);
+// Identifies entity as a cousin.
+Relation IsCousin(entity);
+// Identifies entity as a family member.
+Relation IsFamilyMember(entity);
+// Identifies entity as a friend.
+Relation IsFriend(entity);
+// Identifies entity as a neighbor.
+Relation IsNeighbor(entity);
+// Identifies entity as a stranger.
+Relation IsStranger(entity);
+// Identifies entity as a guest.
+Relation IsGuest(entity);
+// Identifies entity as a host.
+Relation IsHost(entity);
+// Identifies entity as a visitor.
+Relation IsVisitor(entity);
+// Identifies entity as a teacher.
+Relation IsTeacher(entity);
+// Identifies entity as a student.
+Relation IsStudent(entity);
+// Identifies entity as a classmate.
+Relation IsClassmate(entity);
+// Identifies entity as a doctor.
+Relation IsPhysician(entity);
+// Identifies entity as a nurse.
+Relation IsNurse(entity);
+// Identifies entity as a dentist.
+Relation IsDentist(entity);
+// Identifies entity as a farmer.
+Relation IsFarmer(entity);
+// Identifies entity as a gardener.
+Relation IsGardener(entity);
+// Identifies entity as a baker.
+Relation IsBaker(entity);
+// Identifies entity as a cook.
+Relation IsCook(entity);
+// Identifies entity as a chef.
+Relation IsChef(entity);
+// Identifies entity as a shopkeeper.
+Relation IsShopkeeper(entity);
+// Identifies entity as a customer.
+Relation IsCustomer(entity);
+// Identifies entity as a seller.
+Relation IsSeller(entity);
+// Identifies entity as a buyer.
+Relation IsBuyer(entity);
+// Identifies entity as a worker.
+Relation IsWorker(entity);
+// Identifies entity as a builder.
+Relation IsBuilder(entity);
+// Identifies entity as a carpenter.
+Relation IsCarpenter(entity);
+// Identifies entity as a painter.
+Relation IsPainter(entity);
+// Identifies entity as an artist.
+Relation IsArtist(entity);
+// Identifies entity as a musician.
+Relation IsMusician(entity);
+// Identifies entity as a singer.
+Relation IsSinger(entity);
+// Identifies entity as a dancer.
+Relation IsDancer(entity);
+// Identifies entity as a driver.
+Relation IsDriver(entity);
+// Identifies entity as a pilot.
+Relation IsPilot(entity);
+// Identifies entity as a sailor.
+Relation IsSailor(entity);
+// Classifies entity as a ship captain, not a sports team captain.
+Relation IsShipCaptain(entity);
+// Identifies entity as a firefighter.
+Relation IsFirefighter(entity);
+// Identifies entity as a police officer.
+Relation IsPoliceOfficer(entity);
+// Identifies entity as a mail carrier.
+Relation IsMailCarrier(entity);
+// Identifies entity as a librarian.
+Relation IsLibrarian(entity);
+// Identifies entity as a scientist.
+Relation IsScientist(entity);
+// Identifies entity as an inventor.
+Relation IsInventor(entity);
+// Identifies entity as an explorer.
+Relation IsExplorer(entity);
+// Identifies entity as an astronaut.
+Relation IsAstronaut(entity);
+// Identifies entity as a coach.
+Relation IsCoach(entity);
+// Identifies entity as a player.
+Relation IsPlayer(entity);
+// Identifies entity as a teammate.
+Relation IsTeammate(entity);
+// Identifies entity as a leader.
+Relation IsLeader(entity);
+// Identifies entity as a helper.
+Relation IsHelper(entity);
+// Identifies entity as a volunteer.
+Relation IsVolunteer(entity);
+// Identifies entity as an owner.
+Relation IsOwner(entity);
+// Identifies entity as a caretaker.
+Relation IsCaretaker(entity);
+// Identifies entity as a babysitter.
+Relation IsBabysitter(entity);
+// Identifies entity as a lifeguard.
+Relation IsLifeguard(entity);
+// Identifies entity as a veterinarian.
+Relation IsVet(entity);
+// Identifies entity as a zookeeper.
+Relation IsZookeeper(entity);
+// Identifies entity as a person who catches fish.
+Relation IsFisher(entity);
+// Identifies entity as a king.
+Relation IsKing(entity);
+// Identifies entity as a queen.
+Relation IsQueen(entity);
+// Identifies entity as a prince.
+Relation IsPrince(entity);
+// Identifies entity as a princess.
+Relation IsPrincess(entity);
+// Identifies entity as a knight.
+Relation IsKnight(entity);
+// Identifies entity as a wizard.
+Relation IsWizard(entity);
+// Identifies entity as a witch.
+Relation IsWitch(entity);
+// Identifies entity as a fairy.
+Relation IsFairy(entity);
+// Identifies entity as a giant character in the fantasy vocabulary.
+Relation IsGiant(entity);
+// Identifies entity as an elf.
+Relation IsElf(entity);
+// Identifies entity as a dwarf character in the fantasy vocabulary.
+Relation IsDwarf(entity);
+// Identifies entity as a pirate.
+Relation IsPirate(entity);
+// Identifies entity as a mermaid.
+Relation IsMermaid(entity);
+// Identifies entity as a robot.
+Relation IsRobot(entity);
+// Identifies entity as a monster.
+Relation IsMonster(entity);
+// Identifies entity as a ghost.
+Relation IsGhost(entity);
+// Identifies entity as an alien.
+Relation IsAlien(entity);
+// Identifies entity as a hero.
+Relation IsHero(entity);
+// Identifies entity as a villain.
+Relation IsVillain(entity);
+// Identifies entity as an audience member.
+Relation IsAudienceMember(entity);
+// In kinship, parent is a parent of child.
+Relation ParentOf(kinship,parent,child);
+// In kinship, mother is a mother of child.
+Relation MotherOf(kinship,mother,child);
+// In kinship, father is a father of child.
+Relation FatherOf(kinship,father,child);
+// In kinship, first and second are siblings.
+Relation SiblingOf(kinship,first,second);
+// In kinship, grandparent is a grandparent of grandchild.
+Relation GrandparentOf(kinship,grandparent,grandchild);
+// In kinship, first and second are cousins.
+Relation CousinOf(kinship,first,second);
+// In partnership, first and second are married.
+Relation MarriedTo(partnership,first,second);
+// In friendship, first and second are friends.
+Relation FriendOf(friendship,first,second);
+// In neighborhood, first and second are neighbors.
+Relation NeighborOf(neighborhood,first,second);
+// In classmates, first and second share a class.
+Relation ClassmateOf(classmates,first,second);
+// In teamwork, first and second belong to the same team.
+Relation TeammateOf(teamwork,first,second);
+// In membership, member belongs to group, including an organization.
+Relation MemberOf(membership,member,group);
+// In leadership, leader leads group, including an organization.
+Relation Leads(leadership,leader,group);
+// In care, carer looks after dependent.
+Relation CaresFor(care,carer,dependent);
+// In ownership, owner owns owned within the stated scope.
+Relation Owns(ownership,owner,owned);
+// In acquaintance, first knows second as a person, not as propositional content.
+Relation KnowsPerson(acquaintance,first,second);
+// In trust, person trusts trusted.
+Relation Trusts(trust,person,trusted);
+// In respect, person respects respected.
+Relation Respects(respect,person,respected);
+// In dependence, subject relies on condition or a supporting participant.
+Relation DependsOn(dependence,subject,condition);

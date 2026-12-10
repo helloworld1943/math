@@ -1,0 +1,348 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Identifies entity as an object.
+Relation IsObject(entity);
+// Identifies entity as a toy.
+Relation IsToy(entity);
+// Identifies entity as a ball.
+Relation IsBall(entity);
+// Identifies entity as a doll.
+Relation IsDoll(entity);
+// Identifies entity as a teddy bear.
+Relation IsTeddyBear(entity);
+// Identifies entity as a block.
+Relation IsBlock(entity);
+// Identifies entity as a puzzle.
+Relation IsPuzzle(entity);
+// Identifies entity as a game.
+Relation IsGame(entity);
+// Identifies entity as a marble.
+Relation IsMarble(entity);
+// Identifies entity as a kite.
+Relation IsKite(entity);
+// Identifies entity as a balloon.
+Relation IsBalloon(entity);
+// Identifies entity as a bubble.
+Relation IsBubble(entity);
+// Identifies entity as a yo-yo toy.
+Relation IsYoYo(entity);
+// Identifies entity as a spinning-top toy, not an uppermost position.
+Relation IsTop(entity);
+// Identifies entity as a robot toy.
+Relation IsRobotToy(entity);
+// Identifies entity as a toy car.
+Relation IsToyCar(entity);
+// Identifies entity as a train set.
+Relation IsTrainSet(entity);
+// Identifies entity as a bucket.
+Relation IsBucket(entity);
+// Identifies entity as a shovel.
+Relation IsShovel(entity);
+// Identifies entity as a rake.
+Relation IsRake(entity);
+// Identifies entity as a spade.
+Relation IsSpade(entity);
+// Identifies entity as a wheelbarrow.
+Relation IsWheelbarrow(entity);
+// Identifies entity as a watering can.
+Relation IsWateringCan(entity);
+// Identifies entity as a hose.
+Relation IsHose(entity);
+// Identifies entity as a broom.
+Relation IsBroom(entity);
+// Identifies entity as a mop.
+Relation IsMop(entity);
+// Identifies entity as a brush.
+Relation IsBrush(entity);
+// Identifies entity as a sponge.
+Relation IsSponge(entity);
+// Identifies entity as cloth.
+Relation IsCloth(entity);
+// Identifies entity as a towel.
+Relation IsTowel(entity);
+// Identifies entity as soap.
+Relation IsSoap(entity);
+// Identifies entity as a toothbrush.
+Relation IsToothbrush(entity);
+// Identifies entity as toothpaste.
+Relation IsToothpaste(entity);
+// Identifies entity as a comb.
+Relation IsComb(entity);
+// Identifies entity as a mirror.
+Relation IsMirror(entity);
+// Identifies entity as a bathtub.
+Relation IsBathtub(entity);
+// Identifies entity as a sink.
+Relation IsSink(entity);
+// Identifies entity as a toilet.
+Relation IsToilet(entity);
+// Identifies entity as a bed.
+Relation IsBed(entity);
+// Identifies entity as a blanket.
+Relation IsBlanket(entity);
+// Identifies entity as a pillow.
+Relation IsPillow(entity);
+// Identifies entity as a mattress.
+Relation IsMattress(entity);
+// Identifies entity as a chair.
+Relation IsChair(entity);
+// Identifies entity as a table.
+Relation IsTable(entity);
+// Identifies entity as a desk.
+Relation IsDesk(entity);
+// Identifies entity as a sofa.
+Relation IsSofa(entity);
+// Identifies entity as a bench.
+Relation IsBench(entity);
+// Identifies entity as a stool.
+Relation IsStool(entity);
+// Identifies entity as a shelf.
+Relation IsShelf(entity);
+// Identifies entity as a cupboard.
+Relation IsCupboard(entity);
+// Identifies entity as a drawer.
+Relation IsDrawer(entity);
+// Identifies entity as a wardrobe.
+Relation IsWardrobe(entity);
+// Identifies entity as a carpet.
+Relation IsCarpet(entity);
+// Identifies entity as a curtain.
+Relation IsCurtain(entity);
+// Identifies entity as a lamp.
+Relation IsLamp(entity);
+// Identifies entity as a candle.
+Relation IsCandle(entity);
+// Identifies entity as a lantern.
+Relation IsLantern(entity);
+// Identifies entity as a flashlight.
+Relation IsFlashlight(entity);
+// Identifies entity as a clock.
+Relation IsClock(entity);
+// Identifies entity as a timepiece worn or carried, not an act of watching.
+Relation IsWatch(entity);
+// Identifies entity as a calendar.
+Relation IsCalendar(entity);
+// Identifies entity as a picture.
+Relation IsPicture(entity);
+// Identifies entity as a picture frame, not a narrative state frame.
+Relation IsFrame(entity);
+// Identifies entity as a vase.
+Relation IsVase(entity);
+// Identifies entity as a pot.
+Relation IsPot(entity);
+// Identifies entity as a pan.
+Relation IsPan(entity);
+// Identifies entity as a kettle.
+Relation IsKettle(entity);
+// Identifies entity as a stove.
+Relation IsStove(entity);
+// Identifies entity as an oven.
+Relation IsOven(entity);
+// Identifies entity as a refrigerator.
+Relation IsRefrigerator(entity);
+// Identifies entity as a plate.
+Relation IsPlate(entity);
+// Identifies entity as a bowl.
+Relation IsBowl(entity);
+// Identifies entity as a cup.
+Relation IsCup(entity);
+// Identifies entity as a mug.
+Relation IsMug(entity);
+// Identifies entity as a drinking glass, not the material glass.
+Relation IsGlass(entity);
+// Identifies entity as a bottle.
+Relation IsBottle(entity);
+// Identifies entity as a jug.
+Relation IsJug(entity);
+// Identifies entity as a spoon.
+Relation IsSpoon(entity);
+// Identifies entity as a fork.
+Relation IsFork(entity);
+// Identifies entity as a knife.
+Relation IsKnife(entity);
+// Identifies entity as a tray.
+Relation IsTray(entity);
+// Identifies entity as a napkin.
+Relation IsNapkin(entity);
+// Identifies entity as a lunchbox.
+Relation IsLunchbox(entity);
+// Identifies entity as a basket.
+Relation IsBasket(entity);
+// Identifies entity as a bag.
+Relation IsBag(entity);
+// Identifies entity as a backpack.
+Relation IsBackpack(entity);
+// Identifies entity as a suitcase.
+Relation IsSuitcase(entity);
+// Identifies entity as a box.
+Relation IsBox(entity);
+// Identifies entity as a storage chest, not a body part.
+Relation IsChest(entity);
+// Identifies entity as a jar.
+Relation IsJar(entity);
+// Identifies entity as a container such as a tin can, not an ability.
+Relation IsCan(entity);
+// Identifies entity as an envelope.
+Relation IsEnvelope(entity);
+// Identifies entity as a written message, not an alphabetic character.
+Relation IsLetter(entity);
+// Classifies entity as a mailed package, not a parcel of land.
+Relation IsParcel(entity);
+// Identifies entity as a gift, not the present time.
+Relation IsGift(entity);
+// Identifies entity as a ribbon.
+Relation IsRibbon(entity);
+// Identifies entity as wrapping paper.
+Relation IsWrappingPaper(entity);
+// Identifies entity as a book.
+Relation IsBook(entity);
+// Identifies entity as a storybook.
+Relation IsStorybook(entity);
+// Identifies entity as a notebook.
+Relation IsNotebook(entity);
+// Identifies entity as paper.
+Relation IsPaper(entity);
+// Identifies entity as a pencil.
+Relation IsPencil(entity);
+// Identifies entity as a writing instrument, not an animal enclosure.
+Relation IsPen(entity);
+// Identifies entity as a crayon.
+Relation IsCrayon(entity);
+// Identifies entity as a marker.
+Relation IsMarker(entity);
+// Identifies entity as paint.
+Relation IsPaint(entity);
+// Identifies entity as a paintbrush.
+Relation IsPaintbrush(entity);
+// Identifies entity as an eraser.
+Relation IsEraser(entity);
+// Identifies entity as a ruler.
+Relation IsRuler(entity);
+// Identifies entity as scissors.
+Relation IsScissors(entity);
+// Identifies entity as glue.
+Relation IsGlue(entity);
+// Identifies entity as a sticker.
+Relation IsSticker(entity);
+// Identifies entity as chalk.
+Relation IsChalk(entity);
+// Identifies entity as a blackboard.
+Relation IsBlackboard(entity);
+// Identifies entity as a map.
+Relation IsMap(entity);
+// Identifies entity as a ticket.
+Relation IsTicket(entity);
+// Identifies entity as a coin.
+Relation IsCoin(entity);
+// Identifies entity as money.
+Relation IsMoney(entity);
+// Identifies entity as a wallet.
+Relation IsWallet(entity);
+// Identifies entity as a key.
+Relation IsKey(entity);
+// Identifies entity as a lock.
+Relation IsLock(entity);
+// Identifies entity as a door.
+Relation IsDoor(entity);
+// Identifies entity as a window.
+Relation IsWindow(entity);
+// Identifies entity as a gate.
+Relation IsGate(entity);
+// Identifies entity as a fence.
+Relation IsFence(entity);
+// Identifies entity as a ladder.
+Relation IsLadder(entity);
+// Identifies entity as a stair.
+Relation IsStair(entity);
+// Identifies entity as a roof.
+Relation IsRoof(entity);
+// Identifies entity as a wall.
+Relation IsWall(entity);
+// Identifies entity as a floor.
+Relation IsFloor(entity);
+// Identifies entity as a ceiling.
+Relation IsCeiling(entity);
+// Identifies entity as a chimney.
+Relation IsChimney(entity);
+// Identifies entity as a brick.
+Relation IsBrick(entity);
+// Identifies entity as a board or plank, not a governing committee.
+Relation IsBoard(entity);
+// Identifies entity as a nail.
+Relation IsNail(entity);
+// Identifies entity as a screw.
+Relation IsScrew(entity);
+// Identifies entity as a hammer.
+Relation IsHammer(entity);
+// Identifies entity as a cutting tool, not a seeing event.
+Relation IsSaw(entity);
+// Identifies entity as a tool.
+Relation IsTool(entity);
+// Identifies entity as a rope.
+Relation IsRope(entity);
+// Identifies entity as a string.
+Relation IsString(entity);
+// Identifies entity as a thread.
+Relation IsThread(entity);
+// Identifies entity as a needle.
+Relation IsNeedle(entity);
+// Identifies entity as a button.
+Relation IsButton(entity);
+// Identifies entity as a zipper.
+Relation IsZipper(entity);
+// Identifies entity as a bell.
+Relation IsBell(entity);
+// Identifies entity as a whistle.
+Relation IsWhistle(entity);
+// Identifies entity as a drum.
+Relation IsDrum(entity);
+// Identifies entity as a piano.
+Relation IsPiano(entity);
+// Identifies entity as a guitar.
+Relation IsGuitar(entity);
+// Identifies entity as a flute.
+Relation IsFlute(entity);
+// Identifies entity as a trumpet.
+Relation IsTrumpet(entity);
+// Identifies entity as a violin.
+Relation IsViolin(entity);
+// Identifies entity as a microphone.
+Relation IsMicrophone(entity);
+// Classifies entity as a radio receiver, not radio broadcasting as a medium.
+Relation IsRadio(entity);
+// Classifies entity as a television device, not broadcasting as a medium.
+Relation IsTelevision(entity);
+// Identifies entity as a telephone.
+Relation IsTelephone(entity);
+// Identifies entity as a computer.
+Relation IsComputer(entity);
+// Identifies entity as a camera.
+Relation IsCamera(entity);
+// Identifies entity as binoculars.
+Relation IsBinoculars(entity);
+// Identifies entity as a telescope.
+Relation IsTelescope(entity);
+// Identifies entity as an umbrella.
+Relation IsUmbrella(entity);
+// Identifies entity as a tent.
+Relation IsTent(entity);
+// Identifies entity as a sleeping bag.
+Relation IsSleepingBag(entity);
+// Identifies entity as a flag.
+Relation IsFlag(entity);
+// Identifies entity as a sign.
+Relation IsSign(entity);
+// Identifies entity as a crown.
+Relation IsCrown(entity);
+// Identifies entity as a wand.
+Relation IsWand(entity);
+// Identifies entity as treasure.
+Relation IsTreasure(entity);
+// Identifies entity as a gem.
+Relation IsGem(entity);
+// Identifies entity as a necklace.
+Relation IsNecklace(entity);
+// Identifies entity as a ring of jewelry, not a ringing sound.
+Relation IsRing(entity);
+// Identifies entity as a bracelet.
+Relation IsBracelet(entity);

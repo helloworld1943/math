@@ -1,0 +1,27 @@
+import Human;
+
+// Reading 2 of "Every student read a book":
+// exists book y, forall student x, Read(x,y). One shared witness is outside
+// the universal scope; it is not equivalent to every_some.rel.
+global {
+    a_book @Human_Some@Human_Asserted {
+        node y @Human_Some.variable@Human_BoundVariable;
+        restriction @Human_Some.restriction {
+            ref(global.a_book.y) book @Human_Book;
+        }
+        body @Human_Some.body {
+            every_student @Human_Every {
+                node x @Human_Every.variable@Human_BoundVariable;
+                restriction @Human_Every.restriction {
+                    ref(global.a_book.body.every_student.x) student @Human_Student;
+                }
+                body @Human_Every.body {
+                    reading @Human_Reads@Human_Past {
+                        ref(global.a_book.body.every_student.x) reader @Human_Reads.reader;
+                        ref(global.a_book.y) book @Human_Reads.book;
+                    }
+                }
+            }
+        }
+    }
+}

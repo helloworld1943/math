@@ -1,153 +1,254 @@
 import unittest
-from unittest.mock import patch
+from pathlib import Path
 
-from nod.language import LanguageError, run_source
+from nod.language import LanguageError
 
-from .converter import from_req, round_trip, to_req
 from .meta_rules import compile_rule
-from .semantic_graph import SemanticGraph, catalogue, parse_req
+from .semantic_graph import MAX_TEXT, Signature, parse_rel, signatures
 
 
-class MetaRuleTests(unittest.TestCase):
-    def rule(self, source):
-        return compile_rule(source, catalogue()[0])
+def schema(**relations):
+    return {name: Signature(name, tuple(roles.split(",")), payload)
+            for name, (roles, payload) in relations.items()}
 
-    def classified(self, graph, predicate):
-        return any(fact.predicate == predicate for fact in graph.facts)
 
-    def test_ordered_pattern_matches_subsequence_not_adjacency_or_exact_coverage(self):
-        rule = self.rule("""<! g{Req_IsArgumentList(s);} <=
-g{s[node a;node b;Req_IsInt(a);Req_IsBool(b);]} !>""")
-        for members, matches in (
-            ("node a;node b;", True),
-            ("node extra;node a;node gap;node b;node after;", True),
-            ("node b;node a;", False),
+FAMILY_SCHEMA = schema(
+    Core_Family3=("family,father,mother,child", True), Core_Couple=("couple,husband,wife", False),
+    Core_Human=("person", False), Core_Number=("number", True), Core_A=("entity", False),
+    Core_B=("entity", False), Core_C=("entity", False),
+)
+FAMILY = """import Core; global{
+family@Core_Family3@Core_Couple{
+node father@Core_Family3.father@Core_Couple.husband@Core_Human;
+node mother@Core_Family3.mother@Core_Couple.wife@Core_Human;
+node child@Core_Family3.child;
+}
+}"""
+
+
+class GraphGrammarTests(unittest.TestCase):
+    def test_multiple_relations_independently_share_one_context(self):
+        graph = parse_rel(FAMILY, schema=FAMILY_SCHEMA)
+        applications = [rel for rel in graph.relations if len(rel.arguments) > 1]
+        self.assertEqual({rel.name for rel in applications}, {"Core_Family3", "Core_Couple"})
+        self.assertEqual(len(graph.entities), 5)
+        for text, notation in ((graph.render(annotated=False), "u+"), (graph.explicit_u(), "u")):
+            expanded = parse_rel(text, schema=FAMILY_SCHEMA, notation=notation)
+            self.assertEqual(graph.entities, expanded.entities)
+            self.assertEqual(graph.members, expanded.members)
+            self.assertEqual(set(graph.relations), set(expanded.relations))
+        graph.snapshot()
+
+    def test_examples_are_taken_from_the_actual_current_meta_grammar(self):
+        text = (Path(__file__).resolve().parents[1] / "grammar-meta.txt").read_text()
+        def block(start, end):
+            return text.split(start, 1)[1].split(end, 1)[0].strip()
+        shared = block("Sharing one context among multi-argument relations:\n", "\nexpands to u+:")
+        explicit = block("The equivalent u is:\n", "\nEach header binds")
+        graph = parse_rel(shared)
+        expanded = parse_rel(explicit, notation="u")
+        self.assertEqual(graph.entities, expanded.entities)
+        self.assertEqual(set(graph.relations), set(expanded.relations))
+
+    def test_annotation_order_duplicates_and_unary_grouping(self):
+        original = parse_rel(FAMILY, schema=FAMILY_SCHEMA)
+        changed = FAMILY.replace("@Core_Family3@Core_Couple", "@Core_Couple@Core_Family3@Core_Couple")
+        changed = changed.replace("@Core_Human;", "@Core_Human@Core_Human;")
+        self.assertEqual(set(original.relations), set(parse_rel(changed, schema=FAMILY_SCHEMA).relations))
+        unary = parse_rel("import Core; global{node a@Core_A@Core_B;}", schema=FAMILY_SCHEMA)
+        self.assertEqual(len(unary.relations), 2)
+
+    def test_fixed_signatures_have_no_global_arity_ceiling(self):
+        role_names = tuple("member" + str(index) for index in range(1, 13))
+        custom = {"Core_Many": Signature("Core_Many", ("group", *role_names))}
+        source = "import Core; global{g@Core_Many{" + "".join(f"node {role}@Core_Many.{role};" for role in role_names) + "}}"
+        graph = parse_rel(source, schema=custom)
+        self.assertEqual(len(next(iter(graph.relations)).arguments), 13)
+        graph.snapshot()
+
+    def test_missing_duplicate_unknown_and_same_application_role_reuse_fail(self):
+        cases = [
+            FAMILY.replace("node child@Core_Family3.child;", ""),
+            FAMILY.replace("Core_Family3.mother", "Core_Family3.father"),
+            FAMILY.replace("Core_Family3.mother", "Core_Family3.monther"),
+            FAMILY.replace("@Core_Family3.father", "@Core_Family3.father@Core_Family3.father"),
+            FAMILY.replace("@Core_Family3.father", "@Core_Family3.father@Core_Family3.mother").replace("@Core_Family3.mother@Core_Couple.wife", "@Core_Couple.wife"),
+            FAMILY.replace("@Core_Couple", ""),
+        ]
+        for source in cases:
+            with self.subTest(source=source[:90]), self.assertRaises(LanguageError):
+                parse_rel(source, schema=FAMILY_SCHEMA)
+
+    def test_nested_relation_bindings_are_independent_and_need_local_refs(self):
+        source = """import Core; global{
+outer@Core_Family3{
+node dad@Core_Family3.father;node mum@Core_Family3.mother;
+inner@Core_Family3{
+node dad@Core_Family3.father;node mum@Core_Family3.mother;node kid@Core_Family3.child;
+}
+ref(global.outer.inner.dad) kid@Core_Family3.child;
+}
+}"""
+        graph = parse_rel(source, schema=FAMILY_SCHEMA)
+        self.assertEqual(len(graph.relations), 2)
+        graph.snapshot()
+        for bad in (
+            source.replace("inner@Core_Family3", "inner"),
+            source.replace("ref(global.outer.inner.dad) kid@Core_Family3.child;", ""),
         ):
-            with self.subTest(members=members):
-                graph = parse_req("global{s[" + members + "Req_IsBool(b);Req_IsInt(a);]}")
-                before = graph.entities["global.s"].children.copy()
-                graph.apply_rules((rule,))
-                self.assertEqual(self.classified(graph, "Req_IsArgumentList"), matches)
-                self.assertEqual(graph.entities["global.s"].children, before)
+            with self.assertRaises(LanguageError):
+                parse_rel(bad, schema=FAMILY_SCHEMA)
 
-    def test_explicit_context_kinds_and_implicit_compact_owner(self):
-        rule = self.rule("<! g{Req_IsArgumentList(s);}<=g{s[node a;Req_IsInt(a);]} !>")
-        graph = parse_req("global{s{node a;Req_IsInt(a);}}")
-        graph.apply_rules((rule,))
-        self.assertFalse(self.classified(graph, "Req_IsArgumentList"))
-        for opening, closing in (("{", "}"), ("[", "]")):
-            graph = parse_req("global{s" + opening + "node a;Req_IsInt(a);" + closing + "}")
-            graph.decorate()
-            self.assertTrue(self.classified(graph, "Req_IsScalarBinding"))
-
-    def test_nested_context_counts_as_one_member_not_flattened_children(self):
-        rule = self.rule("<! g{Req_IsArgumentList(s);}<=g{s[node a;node b;Req_IsInt(a);Req_IsBool(b);]} !>")
-        graph = parse_req("global{s[node a;nested{node b;Req_IsBool(b);}Req_IsInt(a);]}")
-        graph.apply_rules((rule,))
-        self.assertFalse(self.classified(graph, "Req_IsArgumentList"))
-
-    def test_ordinary_node_pattern_does_not_match_ref(self):
-        rule = self.rule("<! g{Req_IsArgumentList(s);}<=g{s[node a;Req_IsInt(a);]} !>")
-        graph = parse_req("global{node target;s[ref(global.target) a;Req_IsInt(a);]}")
-        graph.apply_rules((rule,))
-        self.assertFalse(self.classified(graph, "Req_IsArgumentList"))
-
-    def test_req_premises_are_local_not_ancestor_or_descendant_searches(self):
-        graph = parse_req("global{outside{node x;}inside{Req_IsInt(global.outside.x);}}")
-        graph.decorate()
-        self.assertFalse(self.classified(graph, "Req_IsScalarBinding"))
-        graph = parse_req("global{node x;inside{node x;Req_IsInt(x);}}")
-        graph.decorate()
-        targets = {fact.targets[0] for fact in graph.facts if fact.predicate == "Req_IsScalarBinding"}
-        self.assertEqual(targets, {"global.inside.x"})
-
-    def test_conjunction_has_consistent_bindings_and_missing_premise_is_no_match(self):
-        rule = self.rule("<! Req_IsTypedBinding(x)<=Req_IsInt(x) && Req_IsConst(x) !>")
-        graph = parse_req("global{node a;node b;Req_IsInt(a);Req_IsConst(b);}")
-        graph.apply_rules((rule,))
-        self.assertFalse(self.classified(graph, "Req_IsTypedBinding"))
-        graph.add("global", "Req_IsConst", "global.a")
-        graph.apply_rules((rule,))
-        self.assertTrue(self.classified(graph, "Req_IsTypedBinding"))
-
-    def test_failed_checks_publish_no_partial_conclusions(self):
-        rule = self.rule("<! Req_IsBinding(x);CheckCtx(x);<=Req_IsInt(x) !>")
-        graph = parse_req("global{node a;Req_IsInt(a);}")
-        before = set(graph.facts)
-        with self.assertRaises(LanguageError):
-            graph.apply_rules((rule,))
-        self.assertEqual(set(graph.facts), before)
-        self.assertFalse(graph.derived)
-
-    def test_check_same_ref_dereferences_without_merging_or_copying_facts(self):
-        rule = self.rule("<! CheckSameRef(x,y)<=Req_HasType(x,y) !>")
-        graph = parse_req("global{node target;ref(target) a;ref(a) b;Req_HasType(a,b);}")
-        graph.apply_rules((rule,))
-        self.assertEqual(len(graph.entities), 4)
-        graph = parse_req("global{node a;node b;Req_HasType(a,b);}")
-        with self.assertRaises(LanguageError):
-            graph.apply_rules((rule,))
-
-    def test_unsafe_joins_new_entities_and_unbound_literals_are_rejected(self):
+    def test_explicit_multinode_calls_enforce_context_directness_and_owner(self):
         for source in (
-            "<! Req_HasType(x,y)<=Req_IsInt(x);Req_IsBool(y); !>",
-            "<! g{node x;}<=g{node x;} !>",
-            "<! Req_IntValue(x,v)<=Req_IsInt(x) !>",
-            "<! g[Req_IsBinding(x);]<=g{node x;Req_IsInt(x);} !>",
-            "<! Req_IsBinding(x)<=CheckCtx(x) !>",
+            "import Core; global{node a;node b;Core_Couple(a,b,b);}",
+            "import Core; global{g{node a;node b;}Core_Couple(g,global.g.a,global.g.a);}",
+            "import Core; global{node outside;g{node a;}Core_Couple(g,global.g.a,outside);}",
+            "import Core; global{g{node a;nested{node b;}}Core_Couple(g,global.g.a,global.g.nested.b);}",
+            "import Core; global{g{node a;node b;Core_Couple(global.g,a,b);}}",
         ):
             with self.subTest(source=source), self.assertRaises(LanguageError):
-                self.rule(source)
+                parse_rel(source, schema=FAMILY_SCHEMA)
 
-    def test_literal_presence_uses_v_required_and_braced_v_optional(self):
+    def test_optional_payload_absence_empty_and_value_are_distinct(self):
+        graph = parse_rel('import Core; global{node x;Core_Number(x);Core_Number(""|x);Core_Number("3"|x);}', schema=FAMILY_SCHEMA)
+        self.assertEqual({rel.payload for rel in graph.relations}, {None, "", "3"})
+        expanded = parse_rel(graph.explicit_u(), schema=FAMILY_SCHEMA, notation="u")
+        self.assertEqual(set(graph.relations), set(expanded.relations))
         with self.assertRaises(LanguageError):
-            parse_req("global{node x;Req_IntValue(x);}")
-        self.assertEqual(len(parse_req('global{node x;Req_StringValue(x,"");}').facts), 1)
-        signatures = {**catalogue()[0], "Req_OptionalTag": ("x", "{v}")}
-        with patch("AI.nod_lan.semantic_graph.catalogue", return_value=(signatures, ())):
-            graph = SemanticGraph()
-            identity = graph.entity("global", "x")
-            graph.add("global", "Req_OptionalTag", identity)
-            graph.add("global", "Req_OptionalTag", identity, literal="")
-            self.assertEqual(len(graph.facts), 2)
+            parse_rel('import Core; global{node x;Core_A("bad"|x);}', schema=FAMILY_SCHEMA)
 
-    def test_graph_sequence_round_trip_and_global_kind(self):
-        text = "global{s[node first;inner{node child;}ref(first) duplicate;]}"
-        graph = parse_req(text)
-        self.assertTrue(graph.entities["global.s"].ordered)
-        self.assertFalse(graph.entities["global.s.inner"].ordered)
-        rebuilt = parse_req(graph.render())
-        self.assertEqual(rebuilt.entities, graph.entities)
+    def test_local_reference_positions_and_forward_link_errors(self):
+        graph = parse_rel("import Core; global{node x;g[ref(global.x) a;ref(global.x) b;]}")
+        self.assertNotEqual("global.g.a", "global.g.b")
+        self.assertEqual(graph.entities["global.g.a"].target, graph.entities["global.g.b"].target)
+        graph.snapshot()
+        for source in ("import Core; global{ref(later) r;node later;}", "import Core; global{g{ref(global.g) self;}}",
+                       "import Core; global{node x;g{ref(x) r;}}", "import Core; global{node x;node x;}"):
+            with self.assertRaises(LanguageError):
+                parse_rel(source)
+
+    def test_invalid_syntax_unknown_legacy_relations_and_budgets(self):
+        for source in (
+            "global[]", "import Core; global{node x;Req_IsInt(x);}", "import Core; global{node x;Core_Unknown(x);}",
+            "import Core; global{node x;Core_Int(x)}", "import Core; global{node x(Core_Int;}","import Core; global{}node x;",
+            'import Core; global{node x;Core_Text("\\ud800"|x);}', "import Core; global{/* unterminated",
+        ):
+            with self.subTest(source=source), self.assertRaises(LanguageError):
+                parse_rel(source)
+        with self.assertRaises(LanguageError):
+            parse_rel(" " * (MAX_TEXT + 1))
+        with self.assertRaises(LanguageError):
+            Signature("Core_Empty", ())
+        with self.assertRaises(LanguageError):
+            Signature("Core_Repeat", ("group", "same", "same"))
+
+    def test_sequences_count_direct_entities_not_relations(self):
+        graph = parse_rel("import Core; global{s[node a@Core_Int;nested{node child;}ref(a) b;]}")
+        before = graph.members["global.s"].copy()
+        graph.decorate()
+        self.assertEqual(graph.members["global.s"], before)
+        self.assertEqual(len(before), 3)
         self.assertEqual(graph.snapshot()["orderedContexts"], 1)
+
+
+class ComputationTests(unittest.TestCase):
+    def compile(self, text):
+        return compile_rule(text, signatures())
+
+    def marked(self, graph, name):
+        return any(rel.name == name for rel in graph.relations)
+
+    def test_compact_unary_and_context_grouped_multiargument_locality(self):
+        graph = parse_rel("import Core; global{outside{node x;}inside{Core_Int(global.outside.x);}}")
+        graph.decorate()
+        self.assertFalse(self.marked(graph, "Core_Binding"))
+        graph = parse_rel("import Core; global{expr@Core_Add{node a@Core_Add.left;node b@Core_Add.right;}}")
+        graph.decorate()
+        self.assertTrue(self.marked(graph, "Core_Operation"))
+
+    def test_connected_tuple_projection_can_reduce_arity(self):
+        custom = schema(Core_Family3=("family,father,mother,child", True), Core_Parents=("family,father,mother", False))
+        graph = parse_rel(FAMILY.replace("@Core_Couple.husband", "").replace("@Core_Couple.wife", "").replace("@Core_Couple", "").replace("@Core_Human", ""), schema=custom)
+        rule = compile_rule("<! Core_Parents(f,d,m)<=Core_Family3(f,d,m,c) !>", custom)
+        graph.decorate((rule,))
+        self.assertTrue(self.marked(graph, "Core_Parents"))
+
+    def test_structural_patterns_are_subsequences_not_adjacency(self):
+        rule = self.compile("<! g{Core_Operation(s);}<=g{s[node a@Core_Int;node b@Core_Bool;]} !>")
+        for members, expected in (("node a@Core_Int;node b@Core_Bool;", True),
+                                  ("node before;node a@Core_Int;node gap;node b@Core_Bool;node after;", True),
+                                  ("node b@Core_Bool;node a@Core_Int;", False)):
+            graph = parse_rel("import Core; global{s[" + members + "]}")
+            graph.decorate((rule,))
+            self.assertEqual(self.marked(graph, "Core_Operation"), expected)
+        graph = parse_rel("import Core; global{s{node a@Core_Int;node b@Core_Bool;}}")
+        graph.decorate((rule,))
+        self.assertFalse(self.marked(graph, "Core_Operation"))
+
+    def test_nodes_refs_and_nested_contexts_match_different_member_kinds(self):
+        rule = self.compile("<! g{Core_Operation(s);}<=g{s[node a@Core_Int;node b@Core_Bool;]} !>")
+        for source in (
+            "import Core; global{node target;s[ref(global.target) a@Core_Int;node b@Core_Bool;]}",
+            "import Core; global{s[node a@Core_Int;nested{node b@Core_Bool;}]}",
+        ):
+            graph = parse_rel(source)
+            graph.decorate((rule,))
+            self.assertFalse(self.marked(graph, "Core_Operation"))
+
+    def test_repeated_variables_unify_in_unordered_but_not_two_sequence_positions(self):
+        graph = parse_rel("import Core; global{s{node x@Core_Int;}}")
+        unordered = self.compile("<! g{Core_Operation(s);}<=g{s{node x@Core_Int;node x@Core_Int;}} !>")
+        graph.decorate((unordered,))
+        self.assertTrue(self.marked(graph, "Core_Operation"))
+        graph = parse_rel("import Core; global{s[node x@Core_Int;]}")
+        ordered = self.compile("<! g{Core_Operation(s);}<=g{s[node x@Core_Int;node x@Core_Int;]} !>")
+        graph.decorate((ordered,))
+        self.assertFalse(self.marked(graph, "Core_Operation"))
+
+    def test_conjunction_and_ref_identity_check(self):
+        graph = parse_rel("import Core; global{node a@Core_Int;node b@Core_Const;}")
+        rule = self.compile("<! Core_Binding(x)<=Core_Int(x) && Core_Const(x) !>")
+        graph.decorate((rule,))
+        self.assertFalse(self.marked(graph, "Core_Binding"))
+        graph.add("global", "Core_Const", "global.a")
+        graph.decorate((rule,))
+        self.assertTrue(self.marked(graph, "Core_Binding"))
+        graph = parse_rel("import Core; global{node base;g{ref(global.base) a;ref(global.base) b;}Core_Assign(g,global.g.a,global.g.b);}")
+        check = self.compile("<! CheckSameRef(a,b)<=Core_Assign(g,a,b) !>")
+        graph.decorate((check,))
+
+    def test_failed_checks_roll_back_all_additions(self):
+        graph = parse_rel("import Core; global{node x@Core_Int;}")
+        before = set(graph.relations)
+        rule = self.compile("<! Core_Binding(x);CheckCtx(x);<=Core_Int(x) !>")
         with self.assertRaises(LanguageError):
-            parse_req("global[]")
+            graph.decorate((rule,))
+        self.assertEqual(set(graph.relations), before)
+        self.assertFalse(graph.derived)
 
-    def test_statement_order_and_repeated_effects_survive_compaction(self):
-        source = 'package main {print(1);print(1);print(2);}'
-        result = round_trip(source)
-        self.assertIn("program[", result["req"])
-        self.assertNotIn("Req_After", result["req"])
-        self.assertNotIn("Req_IsPrint", result["req"])
-        self.assertEqual(result["req"].count("Req_PrintExpr"), 3)
-        self.assertEqual(run_source(result["source"])["output"], ["1", "1", "2"])
-        self.assertEqual(from_req(result["decorated"])["main.nod"], result["source"])
-        with self.assertRaisesRegex(LanguageError, "ordered"):
-            from_req(result["req"].replace("program[", "program{").replace("    ]", "    }"))
+    def test_unbound_values_unsafe_joins_and_context_kind_changes_fail(self):
+        for source in (
+            "<! Core_Assign(g,a,b)<=Core_Int(a);Core_Bool(b);Core_Main(g); !>",
+            "<! Core_Integer(value|x)<=Core_Int(x) !>",
+            "<! g{node x;}<=g{node x;} !>",
+            "<! g[Core_Binding(x);]<=g{node x@Core_Int;} !>",
+            "<! Core_Binding(x)<=CheckCtx(x) !>",
+        ):
+            with self.subTest(source=source), self.assertRaises(LanguageError):
+                self.compile(source)
 
-    def test_compact_output_is_structurally_smaller_not_just_minified(self):
-        source = 'package main {class C{Int value;}C c=C{value:3};print(c.value);}'
-        req = to_req(source)
-        self.assertNotIn("Req_HasType", req)
-        self.assertNotIn("Req_IsStorageDeclaration", req)
-        self.assertNotIn("Req_Arguments", req)
-        self.assertIn('Req_HasNamedType(c,"C")', req)
-        self.assertLess(len(req), 900)
-        self.assertLess(req.count("node "), 6)
+    def test_positive_cycles_terminate_without_allocating_or_reordering(self):
+        graph = parse_rel("import Core; global{node x@Core_Int;}")
+        rules = (
+            self.compile("<! Core_Binding(x)<=Core_Int(x) !>"),
+            self.compile("<! Core_Int(x)<=Core_Binding(x) !>"),
+        )
+        entities = graph.entities.copy()
+        graph.decorate(rules)
+        self.assertEqual(len(graph.derived), 1)
+        self.assertEqual(graph.entities, entities)
 
-    def test_single_literal_effect_uses_one_entity_and_two_facts(self):
-        result = round_trip("package main{print(1);}")
-        self.assertEqual(result["baseStats"]["entities"], 1)
-        self.assertEqual(result["baseStats"]["facts"], 2)
-        self.assertNotIn("Req_IsPrint", result["req"])
-        self.assertFalse(any(row["production"] in {"name", "path", "postfix", "atom"}
-                             for row in result["reductions"]))
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,208 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as a court.
+Relation IsCourt(entity);
+// Classifies entity as a supreme court.
+Relation IsSupremeCourt(entity);
+// Classifies entity as an appeal court.
+Relation IsAppealCourt(entity);
+// Classifies entity as a trial court.
+Relation IsTrialCourt(entity);
+// Classifies entity as a tribunal.
+Relation IsTribunal(entity);
+// Classifies entity as a prosecutor.
+Relation IsProsecutor(entity);
+// Classifies entity as a defendant.
+Relation IsDefendant(entity);
+// Classifies entity as a plaintiff.
+Relation IsPlaintiff(entity);
+// Classifies entity as a suspect; suspicion does not establish guilt.
+Relation IsSuspect(entity);
+// Classifies entity as an accused person; accusation does not establish guilt.
+Relation IsAccusedPerson(entity);
+// Classifies entity as convicted within a specified legal case, not as a timeless identity.
+Relation IsConvictedPerson(entity);
+// Classifies entity as a witness.
+Relation IsWitness(entity);
+// Classifies entity as a victim within the containing report or allegation.
+Relation IsVictim(entity);
+// Classifies entity as a complainant.
+Relation IsComplainant(entity);
+// Classifies entity as a jury.
+Relation IsJury(entity);
+// Classifies entity as a verdict.
+Relation IsVerdict(entity);
+// Classifies entity as a judgment.
+Relation IsJudgment(entity);
+// Classifies entity as a ruling.
+Relation IsRuling(entity);
+// Classifies entity as a legal sentence imposed by a court, not a linguistic sentence.
+Relation IsLegalSentence(entity);
+// Classifies entity as a trial.
+Relation IsTrial(entity);
+// Classifies entity as a hearing.
+Relation IsHearing(entity);
+// Classifies entity as an appeal.
+Relation IsAppeal(entity);
+// Classifies entity as a lawsuit.
+Relation IsLawsuit(entity);
+// Classifies entity as litigation.
+Relation IsLitigation(entity);
+// Classifies entity as prosecution.
+Relation IsProsecution(entity);
+// Classifies entity as an investigation.
+Relation IsInvestigation(entity);
+// Classifies entity as an arrest.
+Relation IsArrest(entity);
+// Classifies entity as a warrant.
+Relation IsWarrant(entity);
+// Classifies entity as a search warrant.
+Relation IsSearchWarrant(entity);
+// Classifies entity as an indictment.
+Relation IsIndictment(entity);
+// Classifies entity as a charge.
+Relation IsCharge(entity);
+// Classifies entity as a plea.
+Relation IsPlea(entity);
+// Classifies entity as bail.
+Relation IsBail(entity);
+// Classifies entity as custody.
+Relation IsCustody(entity);
+// Classifies entity as detention.
+Relation IsDetention(entity);
+// Classifies entity as a prison.
+Relation IsPrison(entity);
+// Classifies entity as a jail.
+Relation IsJail(entity);
+// Classifies entity as probation.
+Relation IsProbation(entity);
+// Classifies entity as parole.
+Relation IsParole(entity);
+// Classifies entity as a fine.
+Relation IsFine(entity);
+// Classifies entity as compensation.
+Relation IsCompensation(entity);
+// Classifies entity as a settlement.
+Relation IsSettlement(entity);
+// Classifies entity as an injunction.
+Relation IsInjunction(entity);
+// Classifies entity as liability.
+Relation IsLiability(entity);
+// Classifies entity as negligence.
+Relation IsNegligence(entity);
+// Classifies entity as fraud.
+Relation IsFraud(entity);
+// Classifies entity as theft.
+Relation IsTheft(entity);
+// Classifies entity as robbery.
+Relation IsRobbery(entity);
+// Classifies entity as burglary.
+Relation IsBurglary(entity);
+// Classifies entity as assault.
+Relation IsAssault(entity);
+// Classifies entity as homicide.
+Relation IsHomicide(entity);
+// Classifies entity as a kidnapping.
+Relation IsKidnapping(entity);
+// Classifies entity as harassment.
+Relation IsHarassment(entity);
+// Classifies entity as discrimination.
+Relation IsDiscrimination(entity);
+// Classifies entity as bribery.
+Relation IsBribery(entity);
+// Classifies entity as money laundering.
+Relation IsMoneyLaundering(entity);
+// Classifies entity as tax evasion.
+Relation IsTaxEvasion(entity);
+// Classifies entity as cybercrime.
+Relation IsCybercrime(entity);
+// Classifies entity as a drug offense.
+Relation IsDrugOffense(entity);
+// Classifies entity as a traffic offense.
+Relation IsTrafficOffense(entity);
+// Classifies entity as a contract.
+Relation IsContract(entity);
+// Classifies entity as intellectual property.
+Relation IsIntellectualProperty(entity);
+// Classifies entity as a patent.
+Relation IsPatent(entity);
+// Classifies entity as copyright.
+Relation IsCopyright(entity);
+// Classifies entity as a privacy right.
+Relation IsPrivacyRight(entity);
+// Classifies entity as due process.
+Relation IsDueProcess(entity);
+// Classifies entity as legal aid.
+Relation IsLegalAid(entity);
+// Classifies entity as a whistleblower.
+Relation IsWhistleblower(entity);
+// In investigation, investigator investigates subject without establishing wrongdoing.
+Relation Investigates(investigation,investigator,subject);
+// In suspicion, authority suspects person of offense without establishing guilt.
+Relation Suspects(suspicion,authority,person,offense);
+// In accusation, accuser accuses accused of offense without establishing guilt.
+Relation Accuses(accusation,accuser,accused,offense);
+// In arrest, authority arrests person on grounds; arrest is not conviction.
+Relation Arrests(arrest,authority,person,grounds);
+// In charge, prosecutor charges defendant with offense without establishing guilt.
+Relation Charges(charge,prosecutor,defendant,offense);
+// In indictment, authority formally indicts defendant for offense.
+Relation Indicts(indictment,authority,defendant,offense);
+// In detention, authority detains person without implying conviction.
+Relation Detains(detention,authority,person);
+// In release, authority releases person under condition.
+Relation Releases(release,authority,person,condition);
+// In order, court grants defendant bail under terms.
+Relation GrantsBail(order,court,defendant,terms);
+// In order, court denies bail to defendant.
+Relation DeniesBail(order,court,defendant);
+// In order, court issues warrant concerning target.
+Relation IssuesWarrant(order,court,warrant,target);
+// In search, authority searches premises under warrant.
+Relation SearchesPremises(search,authority,premises,warrant);
+// In seizure, authority seizes asset from owner.
+Relation Seizes(seizure,authority,asset,owner);
+// In filing, plaintiff sues defendant over claim.
+Relation FilesLawsuit(filing,plaintiff,defendant,claim);
+// In hearing, court hears case.
+Relation HearsCase(hearing,court,case);
+// In testimony, witness gives content to court without independently endorsing it.
+Relation Testifies(testimony,witness,court,content);
+// In presentation, party presents evidence to court.
+Relation PresentsEvidence(presentation,party,court,evidence);
+// In plea, defendant enters response to charge.
+Relation Pleads(plea,defendant,charge,response);
+// In conviction, court finds defendant guilty of offense within the reported case.
+Relation Convicts(conviction,court,defendant,offense);
+// In acquittal, court acquits defendant of offense.
+Relation Acquits(acquittal,court,defendant,offense);
+// In sentencing, court imposes sentence on defendant.
+Relation Sentences(sentencing,court,defendant,sentence);
+// In penalty, authority imposes amount as a fine on recipient.
+Relation ImposesFine(penalty,authority,recipient,amount);
+// In award, court awards amount in damages to recipient.
+Relation AwardsDamages(award,court,recipient,amount);
+// In appeal, appellant asks court to review ruling.
+Relation Appeals(appeal,appellant,ruling,court);
+// In reversal, court overturns ruling.
+Relation OverturnsRuling(reversal,court,ruling);
+// In affirmation, court upholds ruling.
+Relation UpholdsRuling(affirmation,court,ruling);
+// In dismissal, court dismisses case without necessarily deciding every factual issue.
+Relation DismissesCase(dismissal,court,case);
+// In settlement, firstParty and secondParty resolve a case under terms.
+Relation SettlesCase(settlement,firstParty,secondParty,terms);
+// In order, court imposes restriction on respondent.
+Relation GrantsInjunction(order,court,respondent,restriction);
+// In judgment, court finds party civilly liable for claim, not necessarily criminally guilty.
+Relation FindsLiable(judgment,court,party,claim);
+// In extradition, authority transfers person to destination for legal proceedings.
+Relation Extradites(extradition,authority,person,destination);
+// In pardon, authority pardons person for offense.
+Relation Pardons(pardon,authority,person,offense);
+// In expungement, authority clears record under the relevant legal process.
+Relation Expunges(expungement,authority,record);
+// In enforcement, authority enforces law against or in relation to target.
+Relation Enforces(enforcement,authority,law,target);
+// In violation, actor violates rule within the containing assertion or allegation.
+Relation Violates(violation,actor,rule);

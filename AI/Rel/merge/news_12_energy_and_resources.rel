@@ -1,0 +1,178 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as energy.
+Relation IsEnergy(entity);
+// Classifies entity as electricity.
+Relation IsElectricity(entity);
+// Classifies entity as a power grid.
+Relation IsPowerGrid(entity);
+// Classifies entity as a power plant.
+Relation IsPowerPlant(entity);
+// Classifies entity as solar power.
+Relation IsSolarPower(entity);
+// Classifies entity as wind power.
+Relation IsWindPower(entity);
+// Classifies entity as hydropower.
+Relation IsHydropower(entity);
+// Classifies entity as nuclear power.
+Relation IsNuclearPower(entity);
+// Classifies entity as renewable energy.
+Relation IsRenewableEnergy(entity);
+// Classifies entity as a fossil fuel.
+Relation IsFossilFuel(entity);
+// Classifies entity as coal.
+Relation IsCoal(entity);
+// Classifies entity as petroleum, not cooking oil.
+Relation IsPetroleum(entity);
+// Classifies entity as natural gas.
+Relation IsNaturalGas(entity);
+// Classifies entity as hydrogen.
+Relation IsHydrogen(entity);
+// Classifies entity as biofuel.
+Relation IsBiofuel(entity);
+// Classifies entity as a battery.
+Relation IsBattery(entity);
+// Classifies entity as energy storage.
+Relation IsEnergyStorage(entity);
+// Classifies entity as a solar panel.
+Relation IsSolarPanel(entity);
+// Classifies entity as a wind turbine.
+Relation IsWindTurbine(entity);
+// Classifies entity as a reactor.
+Relation IsReactor(entity);
+// Classifies entity as a generator.
+Relation IsGenerator(entity);
+// Classifies entity as a transmission line.
+Relation IsTransmissionLine(entity);
+// Classifies entity as a substation.
+Relation IsSubstation(entity);
+// Classifies entity as an utility.
+Relation IsUtility(entity);
+// Classifies entity as a grid operator.
+Relation IsGridOperator(entity);
+// Classifies entity as energy demand.
+Relation IsEnergyDemand(entity);
+// Classifies entity as energy supply.
+Relation IsEnergySupply(entity);
+// Classifies entity as a power outage.
+Relation IsPowerOutage(entity);
+// Classifies entity as a blackout.
+Relation IsBlackout(entity);
+// Classifies entity as a brownout.
+Relation IsBrownout(entity);
+// Classifies entity as an energy price.
+Relation IsEnergyPrice(entity);
+// Classifies entity as a fuel price.
+Relation IsFuelPrice(entity);
+// Classifies entity as an oil field.
+Relation IsOilField(entity);
+// Classifies entity as a gas field.
+Relation IsGasField(entity);
+// Classifies entity as a mine.
+Relation IsMine(entity);
+// Classifies entity as a mineral.
+Relation IsMineral(entity);
+// Classifies entity as an ore.
+Relation IsOre(entity);
+// Classifies entity as lithium.
+Relation IsLithium(entity);
+// Classifies entity as cobalt.
+Relation IsCobalt(entity);
+// Classifies entity as copper.
+Relation IsCopper(entity);
+// Classifies entity as iron.
+Relation IsIron(entity);
+// Classifies entity as steel.
+Relation IsSteel(entity);
+// Classifies entity as aluminum.
+Relation IsAluminum(entity);
+// Classifies entity as a rare earth.
+Relation IsRareEarth(entity);
+// Classifies entity as uranium.
+Relation IsUranium(entity);
+// Classifies entity as a reservoir.
+Relation IsReservoir(entity);
+// Classifies entity as an aquifer.
+Relation IsAquifer(entity);
+// Classifies entity as drinking water.
+Relation IsDrinkingWater(entity);
+// Classifies entity as wastewater.
+Relation IsWastewater(entity);
+// Classifies entity as desalination.
+Relation IsDesalination(entity);
+// Classifies entity as water treatment.
+Relation IsWaterTreatment(entity);
+// Classifies entity as a pipeline.
+Relation IsPipeline(entity);
+// Classifies entity as a refinery.
+Relation IsRefinery(entity);
+// Classifies entity as drilling.
+Relation IsDrilling(entity);
+// Classifies entity as extraction.
+Relation IsExtraction(entity);
+// Classifies entity as exploration.
+Relation IsExploration(entity);
+// Classifies entity as a resource reserve.
+Relation IsResourceReserve(entity);
+// Classifies entity as energy efficiency.
+Relation IsEnergyEfficiency(entity);
+// In generation, operator generates quantity electricity at facility.
+Relation GeneratesPower(generation,operator,facility,quantity);
+// In consumption, consumer uses quantity of resource.
+Relation ConsumesEnergy(consumption,consumer,resource,quantity);
+// In supply, utility supplies customer with quantity electricity.
+Relation SuppliesPower(supply,utility,customer,quantity);
+// In storage, operator stores quantity energy at facility.
+Relation StoresEnergy(storage,operator,facility,quantity);
+// In installation, developer adds quantity capacity at facility, not necessarily actual output.
+Relation InstallsCapacity(installation,developer,facility,quantity);
+// In connection, operator connects facility to grid.
+Relation ConnectsToGrid(connection,operator,facility,grid);
+// In disconnection, operator disconnects facility from grid.
+Relation DisconnectsFromGrid(disconnection,operator,facility,grid);
+// In shutdown, operator shuts reactor for reason.
+Relation ShutsReactor(shutdown,operator,reactor,reason);
+// In restart, operator restarts reactor.
+Relation RestartsReactor(restart,operator,reactor);
+// In interruption, operator cuts power to area for reason.
+Relation CutsPower(interruption,operator,area,reason);
+// In restoration, utility restores power to area.
+Relation RestoresPower(restoration,utility,area);
+// In rationing, authority limits users to quantity energy.
+Relation RationsEnergy(rationing,authority,users,quantity);
+// In extraction, producer extracts resource from site.
+Relation ExtractsResource(extraction,producer,resource,site);
+// In discovery, explorer finds a resource deposit at site.
+Relation DiscoversDeposit(discovery,explorer,resource,site);
+// In report, company reports quantity reserves of resource.
+Relation ReportsReserves(report,company,resource,quantity);
+// In drilling, operator drills well at site.
+Relation Drills(drilling,operator,well,site);
+// In refining, refiner converts resource into product.
+Relation Refines(refining,refiner,resource,product);
+// In transport, operator moves fuel along route.
+Relation TransportsFuel(transport,operator,fuel,route);
+// In spill, source releases resource unintentionally at place.
+Relation SpillsResource(spill,source,resource,place);
+// In quota, authority sets producer's production limit to quantity.
+Relation SetsProductionQuota(quota,authority,producer,quantity);
+// In reduction, producer reduces resource output by quantity.
+Relation CutsProduction(reduction,producer,resource,quantity);
+// In increase, producer raises resource output by quantity.
+Relation BoostsProduction(increase,producer,resource,quantity);
+// In construction, developer builds facility at place.
+Relation BuildsEnergyFacility(construction,developer,facility,place);
+// In retirement, operator permanently withdraws facility from service.
+Relation RetiresEnergyFacility(retirement,operator,facility);
+// In improvement, actor improves system's efficiency by quantity.
+Relation ImprovesEfficiency(improvement,actor,system,quantity);
+// In treatment, operator treats water using method.
+Relation TreatsWater(treatment,operator,water,method);
+// In supply, utility provides population with quantity water.
+Relation SuppliesWater(supply,utility,population,quantity);
+// In withdrawal, user takes quantity water from source.
+Relation DrawsWater(withdrawal,user,source,quantity);
+// In desalination, operator removes salt from quantity water.
+Relation Desalinates(desalination,operator,water,quantity);
+// In leak, quantity resource escapes from facility.
+Relation LeaksResource(leak,facility,resource,quantity);

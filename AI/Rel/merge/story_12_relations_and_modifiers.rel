@@ -1,0 +1,216 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// In location, entity is inside container.
+Relation LocatedIn(location,entity,container);
+// In location, entity is on support.
+Relation LocatedOn(location,entity,support);
+// In location, entity is below landmark.
+Relation Under(location,entity,landmark);
+// In location, entity is above landmark.
+Relation Above(location,entity,landmark);
+// In location, entity is next to landmark.
+Relation Beside(location,entity,landmark);
+// In location, entity is behind landmark.
+Relation Behind(location,entity,landmark);
+// In location, entity is in front of landmark.
+Relation InFrontOf(location,entity,landmark);
+// In location, entity is between firstLandmark and secondLandmark.
+Relation Between(location,entity,firstLandmark,secondLandmark);
+// In location, first and second are near each other.
+Relation Near(location,first,second);
+// In location, first and second are far apart.
+Relation FarFrom(location,first,second);
+// In location, entity surrounds or lies around landmark.
+Relation Around(location,entity,landmark);
+// In location, entity is outside enclosure.
+Relation Outside(location,entity,enclosure);
+// In location, entity is at the edge of region.
+Relation AtEdgeOf(location,entity,region);
+// In location, entity is at the center of region.
+Relation AtCenterOf(location,entity,region);
+// In location, entity is to the left of landmark.
+Relation LeftOf(location,entity,landmark);
+// In location, entity is to the right of landmark.
+Relation RightOf(location,entity,landmark);
+// In orientation, entity faces landmark.
+Relation Faces(orientation,entity,landmark);
+// In connection, first is connected to second.
+Relation ConnectedTo(connection,first,second);
+// In attachment, item is attached to support.
+Relation AttachedTo(attachment,item,support);
+// In containment, container contains contents.
+Relation Contains(containment,container,contents);
+// In composition, part is a component of whole.
+Relation PartOf(composition,part,whole);
+// In material, item is made of substance.
+Relation MadeOf(material,item,substance);
+// In quality, item has color.
+Relation HasColor(quality,item,color);
+// In quality, item has shape.
+Relation HasShape(quality,item,shape);
+// In quality, item has size.
+Relation HasSize(quality,item,size);
+// In quality, item has texture.
+Relation HasTexture(quality,item,texture);
+// In quality, item has temperature.
+Relation HasTemperature(quality,item,temperature);
+// In quality, item has weight.
+Relation HasWeight(quality,item,weight);
+// In quality, item has length.
+Relation HasLength(quality,item,length);
+// In quality, entity has age.
+Relation HasAge(quality,entity,age);
+// In measurement, subject has quantity; the measure and its unit remain explicit.
+Relation HasQuantity(measurement,subject,quantity);
+// In price, item costs amount.
+Relation HasPrice(price,item,amount);
+// In capacity, container can hold amount.
+Relation HasCapacity(capacity,container,amount);
+// In speed, mover moves at amount.
+Relation HasSpeed(speed,mover,amount);
+// In wearing, wearer is wearing garment.
+Relation Wears(wearing,wearer,garment);
+// In holding, holder holds item over an interval, not a separate holding event.
+Relation HoldsState(holding,holder,item);
+// In residence, resident lives at place.
+Relation LivesAt(residence,resident,place);
+// In employment, worker works at workplace.
+Relation WorksAt(employment,worker,workplace);
+// In education, student studies at school.
+Relation StudiesAt(education,student,school);
+// In habit, sleeper habitually sleeps at place.
+Relation SleepsAt(habit,sleeper,place);
+// In use, user uses tool for purpose.
+Relation Uses(use,user,tool,purpose);
+// In ability, actor can perform action without implying its occurrence.
+Relation CanPerform(ability,actor,action);
+// In inability, actor cannot perform action.
+Relation CannotPerform(inability,actor,action);
+// In permission, actor is allowed to perform action without implying its occurrence.
+Relation AllowedTo(permission,actor,action);
+// In prohibition, actor is forbidden to perform action.
+Relation ForbiddenTo(prohibition,actor,action);
+// In responsibility, actor is responsible for task, not necessarily to blame for an incident.
+Relation ResponsibleFor(responsibility,actor,task);
+// In purpose, item is intended for beneficiary.
+Relation IntendedFor(purpose,item,beneficiary);
+// In purpose, item serves function.
+Relation ServesPurpose(purpose,item,function);
+// In comparison, first and second are of the same kind.
+Relation SameKind(comparison,first,second);
+// In comparison, first and second are of different kinds.
+Relation DifferentKind(comparison,first,second);
+// In comparison, larger is bigger than smaller.
+Relation BiggerThan(comparison,larger,smaller);
+// In comparison, taller is taller than shorter.
+Relation TallerThan(comparison,taller,shorter);
+// In comparison, older is older than younger.
+Relation OlderThan(comparison,older,younger);
+// In comparison, faster is faster than slower.
+Relation FasterThan(comparison,faster,slower);
+// In comparison, heavier is heavier than lighter.
+Relation HeavierThan(comparison,heavier,lighter);
+// In similarity, first resembles second in the intended respect.
+Relation SimilarTo(similarity,first,second);
+// Locates event at place.
+Relation OccursAt(event,place);
+// Places event at time.
+Relation OccursWhen(event,time);
+// Identifies actor as the agent of event.
+Relation HasActor(event,actor);
+// Identifies theme as the participant moved, affected or described by event.
+Relation HasTheme(event,theme);
+// Identifies recipient as the receiver in event.
+Relation HasRecipient(event,recipient);
+// Identifies instrument as a tool used in event.
+Relation HasInstrument(event,instrument);
+// Identifies material as a substance used in event.
+Relation HasMaterial(event,material);
+// Identifies surface as a surface involved in event.
+Relation HasSurface(event,surface);
+// Identifies companion as accompanying a participant in event.
+Relation HasCompanion(event,companion);
+// Identifies beneficiary as the party benefiting from event.
+Relation HasBeneficiary(event,beneficiary);
+// Describes how event occurs through manner.
+Relation HasManner(event,manner);
+// Associates event with its stated reason.
+Relation HasReason(event,reason);
+// Associates event with its intended purpose, not necessarily an achieved result.
+Relation HasPurpose(event,purpose);
+// Identifies origin as the starting point of event.
+Relation HasOrigin(event,origin);
+// Identifies destination as the endpoint toward which event is directed.
+Relation HasDestination(event,destination);
+// Identifies path as the route of event.
+Relation HasPath(event,path);
+// Associates event with result within the same scope.
+Relation HasResult(event,result);
+// Associates event with distance.
+Relation HasDistance(event,distance);
+// Associates event with duration.
+Relation HasDuration(event,duration);
+// Associates event with frequency.
+Relation HasFrequency(event,frequency);
+// Associates event with intensity.
+Relation HasIntensity(event,intensity);
+// Marks event as occurring loudly.
+Relation Loudly(event);
+// Marks event as occurring quietly.
+Relation Quietly(event);
+// Marks event as occurring quickly.
+Relation Quickly(event);
+// Marks event as occurring slowly.
+Relation Slowly(event);
+// Marks event as performed carefully.
+Relation Carefully(event);
+// Marks event as performed gently.
+Relation Gently(event);
+// Marks event as occurring suddenly.
+Relation Suddenly(event);
+// Marks event as performed together by its participants.
+Relation Together(event);
+// Marks event as performed without a companion.
+Relation Alone(event);
+// Marks event as performed willingly.
+Relation Willingly(event);
+// Marks event as performed reluctantly.
+Relation Reluctantly(event);
+// Marks event as performed playfully.
+Relation Playfully(event);
+// Marks event as performed in secret.
+Relation Secretly(event);
+// Marks event as performed angrily.
+Relation Angrily(event);
+// Marks event as performed happily.
+Relation Happily(event);
+// Marks event as performed sadly.
+Relation Sadly(event);
+// Marks event as performed eagerly.
+Relation Eagerly(event);
+// Marks event as performed patiently.
+Relation Patiently(event);
+// Marks event as occurring once.
+Relation Once(event);
+// Marks event as occurring twice.
+Relation Twice(event);
+// Marks event as another occurrence of a previous action or happening.
+Relation Again(event);
+// Marks event as nearly occurring or completing, without asserting full realization.
+Relation Almost(event);
+// Marks event as carried out completely.
+Relation Completely(event);
+// Marks event as carried out only in part.
+Relation Partly(event);
+// Marks event as occurring without delay relative to its reference.
+Relation Immediately(event);
+// Marks event as occurring after an intervening delay or sequence.
+Relation Eventually(event);
+// Marks event as occurring earlier than the intended reference or expectation.
+Relation Early(event);
+// Marks event as occurring later than the intended reference or expectation.
+Relation Late(event);
+// Marks event as first in the intended sequence.
+Relation First(event);
+// Marks event as last in the intended sequence.
+Relation Last(event);

@@ -1,0 +1,28 @@
+// Original example: Ivo is sad in the morning and happy in the evening.
+import merge;
+
+global {
+    node ivo @merge_IsChild @merge_PersonName("Ivo");
+    node morning @merge_IsMorning;
+    node evening @merge_IsEvening;
+
+    before @merge_StateFrame {
+        ref(global.ivo) subject @merge_StateFrame.subject;
+        ref(global.morning) time @merge_StateFrame.time;
+        content @merge_StateFrame.content @merge_IsProposition {
+            ref(global.ivo) feeling @merge_IsSad;
+        }
+    }
+    after @merge_StateFrame {
+        ref(global.ivo) subject @merge_StateFrame.subject;
+        ref(global.evening) time @merge_StateFrame.time;
+        content @merge_StateFrame.content @merge_IsProposition {
+            ref(global.ivo) feeling @merge_IsHappy;
+        }
+    }
+    change @merge_ChangesFromTo {
+        ref(global.ivo) subject @merge_ChangesFromTo.subject;
+        ref(global.before) before @merge_ChangesFromTo.before;
+        ref(global.after) after @merge_ChangesFromTo.after;
+    }
+}

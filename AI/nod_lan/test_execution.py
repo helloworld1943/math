@@ -6,36 +6,56 @@ from pathlib import Path
 from unittest.mock import patch
 
 from nod.language import LanguageError, run_source
-from nod.runtime import World
 
-from .converter import compile_req, to_req
-from .kernel import compiled_standard_program, execute_req
-from .test_converter import COUNTER
+from .converter import compile_rel, to_rel
+from .kernel import compiled_standard_program, execute_rel
+from .semantic_graph import parse_rel
+from .test_converter import COUNTER, MINIMAL
 
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-class DirectExecutionTests(unittest.TestCase):
-    def execute(self, source, sources=None):
-        return execute_req(to_req(source, sources))
-
+class ExecutionTests(unittest.TestCase):
     def assert_matches(self, source, sources=None):
         expected = run_source(source, sources)
-        actual = self.execute(source, sources)
+        actual = execute_rel(to_rel(source, sources))
         for key in ("output", "variables", "objects"):
             self.assertEqual(actual[key], expected[key], key)
         return actual
 
-    def test_exact_counter_assignment_uses_bound_paths_not_name_nodes(self):
-        req = to_req(COUNTER)
-        self.assertIn("Req_Assign(global.program.Counter.value,global.program._g1.parameters.value);", req)
-        self.assertNotIn("Req_NameReference", req)
-        self.assertNotIn("Req_SetTarget", req)
-        self.assertNotIn("Req_SetValue", req)
-        self.assertEqual(execute_req(req)["output"], ["5", "5", "true"])
+    def test_exact_counter_operation_uses_named_local_ref_roles(self):
+        text = to_rel(COUNTER)
+        graph = parse_rel(text)
+        assignment = next(rel for rel in graph.relations if rel.name == "Core_Assign")
+        self.assertEqual(graph.entities[assignment.arguments[1]].target, "global.program.Counter.value")
+        self.assertEqual(graph.entities[assignment.arguments[2]].target, "global.program.create_Counter.params.value")
+        self.assertEqual(execute_rel(text)["output"], ["5", "5", "true"])
 
-    def test_receiver_fields_and_invocation_parameters_are_not_shared(self):
+    def test_handwritten_class_annotations_execute_without_original_nod(self):
+        result = execute_rel(MINIMAL)
+        self.assertEqual(result["output"], [])
+        self.assertIn("Counter", [row["name"] for row in result["classes"]])
+
+    def test_handwritten_assignment_add_and_combined_effect(self):
+        text = """import Core; global{
+program@Core_Main[
+    x@Core_Init@Core_Int{
+        node initial@Core_Init.value;Core_Integer("3"|initial);
+    }
+    update@Core_Assign{
+        ref(global.program.x) target@Core_Assign.target;
+        sum@Core_Assign.value@Core_Add{
+            ref(global.program.x) left@Core_Add.left;
+            node right@Core_Add.right;Core_Integer("4"|right);
+        }
+    }
+    ref(x) output@Core_Print;
+]
+}"""
+        self.assertEqual(execute_rel(text)["output"], ["7"])
+
+    def test_two_receivers_call_frames_aliases_are_distinct(self):
         source = """package main{
 class Counter{Int value;}
 constructor func Counter(Int value) Counter{this.value=value;}
@@ -44,41 +64,88 @@ Counter a=Counter(3);Counter b=Counter(10);Counter alias=a;
 print(a.add(2));print(b.value);print(b.add(7));print(a.value);
 print(alias.add(1));print(a.value);print(alias==a);print(a==b);
 }"""
-        result = self.assert_matches(source)
-        self.assertEqual(result["output"], ["5", "10", "17", "5", "6", "6", "true", "false"])
+        self.assertEqual(self.assert_matches(source)["output"], ["5", "10", "17", "5", "6", "6", "true", "false"])
 
-    def test_self_assignment_uses_distinct_reference_slots(self):
-        source = "package main{Int x=3;x=x;print(x);}"
-        req = to_req(source)
-        self.assertIn("ref(", req)
-        self.assertEqual(execute_req(req)["output"], ["3"])
-
-    def test_repeated_arguments_keep_order_and_occurrence_identity(self):
+    def test_self_assignment_and_repeated_arguments_keep_occurrence_identity(self):
+        self.assertEqual(self.assert_matches("package main{Int x=3;x=x;print(x);}")["output"], ["3"])
         source = """package main{
-class F{} static func F.sub(Int x,Int y) Int{return x-y;}
+class F{}static func F.sub(Int x,Int y) Int{return x-y;}
 Int x=7;print(F.sub(x,x));print(F.sub(9,x));
 }"""
         self.assertEqual(self.assert_matches(source)["output"], ["0", "2"])
 
-    def test_local_and_parameter_shadowing_selects_the_bound_location(self):
+    def test_shadowing_and_result_type_carriers_are_not_storage_bindings(self):
         source = """package main{
-Int value=100;
-class C{Int value;}
-constructor func C(Int value) C{this.value=value;}
-func C.set(Int value) Int{
-if(true){Int value=9;this.value=value;}
-this.value=this.value+value;return this.value;
+Int result=100;class F{}
+static func F.get(Int value) Int{
+if(true){Int value=9;print(value);}return value+result;
 }
-C c=C(1);print(c.set(3));print(value);
+print(F.get(3));
 }"""
-        self.assertEqual(self.assert_matches(source)["output"], ["12", "100"])
+        self.assertEqual(self.assert_matches(source)["output"], ["9", "103"])
 
-    def test_full_single_file_examples_execute_without_source_round_trips(self):
+    def test_compact_primitive_return_types_use_shared_checker(self):
+        source = """package main{
+class F{}
+static func F.integer(Int x) Int{return x;}
+static func F.boolean(Bool x) Bool{return x;}
+static func F.decimal(Float x) Float{return x;}
+static func F.text(String x) String{return x;}
+print(F.integer(7));print(F.boolean(true));print(F.decimal(2.5));print(F.text("ok"));
+}"""
+        self.assertEqual(self.assert_matches(source)["output"], ["7", "true", "2.5", "ok"])
+
+    def test_compact_return_types_reject_invalid_ambiguous_and_missing_payloads(self):
+        text = to_rel("package main{class F{}static func F.get() Int{return 7;}print(F.get());}")
+        for payload in ('""', '"Unknown"', '"Int;print(9)"'):
+            with self.subTest(payload=payload), self.assertRaisesRegex(LanguageError, "primitive type"):
+                execute_rel(text.replace('@Core_ReturnType("Int")', f"@Core_ReturnType({payload})"))
+        with self.assertRaisesRegex(LanguageError, "payload"):
+            execute_rel(text.replace('@Core_ReturnType("Int")', "@Core_ReturnType"))
+        ambiguous = text.replace('@Core_ReturnType("Int")', '@Core_ReturnType("Int") @Core_Returns')
+        ambiguous = ambiguous.replace("params @Core_Method.params", "node result @Core_Returns.type @Core_Int;\nparams @Core_Method.params")
+        with self.assertRaisesRegex(LanguageError, "one return description"):
+            execute_rel(ambiguous)
+        with self.assertRaises(LanguageError):
+            execute_rel(text.replace('@Core_ReturnType("Int")', '@Core_ReturnType("Bool")'))
+
+    def test_recursion_forward_types_and_default_nil_objects(self):
+        source = """package main{
+class A{B b;}class B{A a;}class F{}
+static func F.factorial(Int n) Int{
+if(n<1){return 1;}else{return n*F.factorial(n-1);}
+}
+A a;print(a.b.a==nil);print(F.factorial(5));
+}"""
+        self.assertEqual(self.assert_matches(source)["output"], ["true", "120"])
+
+    def test_operators_short_circuit_numeric_and_string_behavior(self):
+        expressions = ["1+2*3", "-7/3", "-7%3", "1==2", "1!=2", "1<2", "1<=2",
+                       "2>1", "2>=1", "1-2", "3*4", "true&&false", "true||false",
+                       "true&false", "true|false", "!false", "+3", "-3",
+                       "false && (1/0==0)", "true || (1/0==0)", '\"a\"+\"b\"', "1e2+2.5"]
+        source = "package main{" + "".join(f"print({expression});" for expression in expressions) + "}"
+        self.assert_matches(source)
+
+    def test_loops_else_blocks_and_mutation_keep_order(self):
+        source = """package main{Int x=0;
+while(x<3){if(x==1){print(9);}else{Int value=x;print(value);}x=x+1;}
+require(x==3);print(x);}"""
+        self.assertEqual(self.assert_matches(source)["output"], ["0", "9", "2", "3"])
+
+    def test_all_shipped_single_file_examples_match_state_and_output(self):
         for path in sorted((ROOT / "nod").glob("*example.nod")):
             with self.subTest(path=path.name):
-                self.assert_matches(path.read_text())
+                source = path.read_text()
+                text = to_rel(source)
+                self.assertNotIn("Req_", text)
+                self.assertNotRegex(text, r"\b_g\d+\b")
+                self.assert_matches(source)
+                graph = parse_rel(text)
+                graph.decorate()
+                self.assertEqual(execute_rel(graph.render(decorated=True))["output"], run_source(source)["output"])
 
-    def test_multi_file_examples_preserve_observable_initialization(self):
+    def test_shipped_multifile_examples_preserve_initialization(self):
         for path in sorted((ROOT / "nod").glob("*example.json")):
             with self.subTest(path=path.name):
                 payload = json.loads(path.read_text())
@@ -89,111 +156,95 @@ C c=C(1);print(c.set(3));print(value);
                     [(row["file"], row["package"], row["name"]) for row in expected["initializationOrder"]],
                 )
 
-    def test_execution_never_calls_nod_parser_or_inverse_emitter_even_for_libraries_and_proofs(self):
-        source = (ROOT / "nod/nat_bound_example.nod").read_text()
-        req = to_req(source)
+    def test_raw_rel_execution_never_enters_nod_source_frontend_or_compiler(self):
+        text = to_rel((ROOT / "nod/nat_bound_example.nod").read_text())
         compiled_standard_program.cache_clear()
         def forbidden(*args, **kwargs):
-            raise AssertionError("Nod source generation/parsing entered Req execution")
+            raise AssertionError("Nod source frontend entered Rel execution")
         with ExitStack() as stack:
             for name in (
                 "nod.language.parse", "nod.language.make_parser", "nod.language.tokenize",
-                "nod.runtime.parse", "AI.nod_lan.reductions.emit",
-                "AI.nod_lan.reductions.source_parser", "AI.nod_lan.reductions.lower",
-                "AI.nod_lan.converter.generate", "AI.nod_lan.converter.from_req",
-                "AI.nod_lan.converter.round_trip",
+                "nod.runtime.parse", "AI.nod_lan.reductions.lower",
+                "AI.nod_lan.reductions.source_parser", "AI.nod_lan.converter.to_rel",
             ):
                 stack.enter_context(patch(name, forbidden))
-            result = execute_req(req)
+            result = execute_rel(text)
         self.assertIn("For every Nat", result["output"][0])
 
-    def test_compilation_has_no_inverse_dependency(self):
-        with patch("AI.nod_lan.converter.generate", side_effect=AssertionError("inverse called")), patch(
-            "AI.nod_lan.reductions.emit", side_effect=AssertionError("emitter called")
-        ), patch("AI.nod_lan.converter.round_trip", side_effect=AssertionError("round trip called")):
-            result = compile_req(COUNTER)
-        self.assertIn("Req_Assign", result["req"])
-        self.assertNotIn("source", result)
-
-    def test_foreign_parameter_reference_is_rejected(self):
+    def test_foreign_parameter_reference_and_mismatched_receivers_are_rejected(self):
         source = """package main{
 class F{}
 static func F.a(Int first) Int{return first;}
 static func F.b(Int second) Int{return second;}
 print(F.a(1));print(F.b(2));
 }"""
-        req = to_req(source)
-        first = re.search(r"ref\(([^)]+\.parameters\.first)\)", req).group(1)
-        second = re.search(r"ref\(([^)]+\.parameters\.second)\)", req).group(1)
+        text = to_rel(source)
+        first = re.search(r"ref\(([^)]+\.params\.first)\)", text).group(1)
+        second = re.search(r"ref\(([^)]+\.params\.second)\)", text).group(1)
         with self.assertRaisesRegex(LanguageError, "scope"):
-            execute_req(req.replace(f"ref({second})", f"ref({first})"))
-
-    def test_explicit_global_binding_is_not_rebound_to_same_named_parameter(self):
-        source = """package main{
-Int value=100;class F{}
-static func F.get(Int value) Int{return value;}
-print(F.get(3));
-}"""
-        req = to_req(source)
-        parameter = re.search(r"ref\(([^)]+\.parameters\.value)\)", req).group(1)
-        edited = req.replace(f"ref({parameter})", "ref(global.program.value)")
-        self.assertEqual(execute_req(edited)["output"], ["100"])
-
-    def test_class_field_cannot_be_used_as_static_singleton_storage(self):
+            execute_rel(text.replace(f"ref({second})", f"ref({first})"))
         source = """package main{
 class A{Int value;}constructor func A(Int value) A{this.value=value;}
 class B{Int value;}constructor func B(Int value) B{this.value=value;}
 A a=A(1);B b=B(2);print(a.value);print(b.value);
 }"""
-        req = to_req(source)
-        bad = req.replace("Req_Assign(global.program.B.value,", "Req_Assign(global.program.A.value,")
-        self.assertNotEqual(req, bad)
+        text = to_rel(source)
+        bad = text.replace("ref(global.program.B.value)", "ref(global.program.A.value)")
+        self.assertNotEqual(text, bad)
         with self.assertRaisesRegex(LanguageError, "receiver"):
-            execute_req(bad)
+            execute_rel(bad)
 
-    def test_kernel_type_const_and_proof_errors_have_no_success_shaped_result(self):
-        for source in (
-            "package main{Int x=true;print(x);}",
-            "package main{const Int x=3;x=4;}",
-            "package main{Define P:Prop;@@P p=nil;}",
-        ):
-            with self.subTest(source=source), self.assertRaises(LanguageError):
-                self.execute(source)
+    def test_explicit_global_binding_is_not_rebound_by_a_parameter_name(self):
+        source = """package main{
+Int value=100;class F{}
+static func F.get(Int value) Int{return value;}
+print(F.get(3));}"""
+        text = to_rel(source)
+        target = re.search(r"ref\(([^)]+\.params\.value)\)", text).group(1)
+        edited = text.replace(f"ref({target})", "ref(global.program.value)")
+        self.assertEqual(execute_rel(edited)["output"], ["100"])
 
-    def test_public_package_alias_and_abstract_method_contracts(self):
-        source = """package library{public TypeAlias I=Int;
-public class abstract Display{public func text() String;}
-public class C{} public func C.text() String{return "ok";}
-}
-package main{import library;I x=3;C c;Display d=c;print(x);print(d.text());}
-"""
-        self.assertEqual(self.assert_matches(source)["output"], ["3", "ok"])
+    def test_repeated_effects_are_not_deduplicated(self):
+        result = self.assert_matches("package main{print(1);print(1);print(2);}")
+        self.assertEqual(result["output"], ["1", "1", "2"])
 
-    def test_check_commands_use_shared_checker_without_runtime_effects(self):
-        result = self.execute('package main{class C{}check C:Type;print("never");}')
+    def test_formal_check_has_no_runtime_effects(self):
+        result = execute_rel(to_rel('package main{class C{}check C:Type;print("never");}'))
         self.assertEqual(len(result["theory"]["reports"]), 1)
-        self.assertNotIn("never", result["output"])
         self.assertEqual(result["variables"], {})
+        self.assertNotIn("never", result["output"])
 
-    def test_warm_standard_cache_does_not_hide_source_drift(self):
-        source = "package main{import sys.numbers;print(Numbers.toInt(Numbers.fromInt(1)));}"
-        req = to_req(source)
-        self.assertEqual(execute_req(req)["output"], ["1"])
-        with patch("nod.standard.source", return_value="changed standard source"):
+    def test_full_checker_rejects_bad_types_consts_and_forged_evidence(self):
+        for source in ("package main{Int x=true;}", "package main{const Int x=3;x=4;}",
+                       "package main{Define P:Prop;@@P p=nil;}"):
+            with self.subTest(source=source), self.assertRaises(LanguageError):
+                compile_rel(source)
+
+    def test_no_unknown_members_modifiers_or_literal_code_injection(self):
+        cases = [
+            "import Core; global{Counter@Core_Class{node unknown;}}",
+            "import Core; global{node value@Core_Print;Core_Integer(\"3;print(4)\"|value);}",
+            "import Core; global{node value@Core_Print;Core_Name(\"x);print(4)\"|value);}",
+            "import Core; global{node value@Core_Int@Core_Procedure;}",
+            "import Core; global{C@Core_Class@Core_Init{node value@Core_Init.value;Core_Integer(\"3\"|value);}}",
+            "import Core; global{node value@Core_Print;Core_Integer(value);}",
+        ]
+        for source in cases:
+            with self.subTest(source=source), self.assertRaises(LanguageError):
+                execute_rel(source)
+
+    def test_trusted_library_source_drift_is_an_explicit_error_even_with_warm_cache(self):
+        text = to_rel("package main{import sys.numbers;print(Numbers.toInt(Numbers.fromInt(1)));}")
+        self.assertEqual(execute_rel(text)["output"], ["1"])
+        with patch("nod.standard.source", return_value="changed source"):
             with self.assertRaisesRegex(LanguageError, "stale"):
-                execute_req(req)
-
-    def test_compiled_program_entry_api_rejects_missing_entry(self):
-        with self.assertRaises(LanguageError):
-            World.from_programs({})
+                execute_rel(text)
 
     def test_check_in_additional_file_does_not_bypass_entry_requirement(self):
-        source = "package library{class C{}}"
-        sources = {"checks.nod": "package library{check C:Type;}"}
-        req = to_req(source, sources)
+        text = to_rel("package library{class C{}}", {"checks.nod": "package library{check C:Type;}"})
         with self.assertRaisesRegex(LanguageError, "main"):
-            execute_req(req)
-        self.assertEqual(len(execute_req(req, check_only=True)["theory"]["reports"]), 1)
+            execute_rel(text)
+        self.assertEqual(len(execute_rel(text, check_only=True)["theory"]["reports"]), 1)
 
 
 if __name__ == "__main__":

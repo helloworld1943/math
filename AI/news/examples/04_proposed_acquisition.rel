@@ -1,0 +1,16 @@
+// Original fictional example: a proposed acquisition is not a completed acquisition.
+import merge;
+
+global {
+    node buyer @merge_IsCompany @merge_OrganizationName("Example Buyer");
+    node target @merge_IsCompany @merge_OrganizationName("Example Target");
+    amount @merge_IsAmount @merge_Number("2500000") @merge_Unit {
+        node unit @merge_Unit.unit @merge_IsUsDollar;
+    }
+
+    proposal @merge_ProposesAcquisition @merge_Planned {
+        ref(global.buyer) buyer @merge_ProposesAcquisition.buyer;
+        ref(global.target) target @merge_ProposesAcquisition.target;
+        ref(global.amount) amount @merge_ProposesAcquisition.amount;
+    }
+}

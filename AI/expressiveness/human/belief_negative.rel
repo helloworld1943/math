@@ -1,0 +1,20 @@
+import Human;
+
+// "Alice believes Bob did not give Carol the book."
+// What is asserted is Alice's belief, not the truth of the negative content.
+global {
+    node Alice @Human_Person;
+    node Bob @Human_Person;
+    node Carol @Human_Person;
+    node book @Human_Book;
+    belief @Human_Believes@Human_Asserted {
+        ref(global.Alice) believer @Human_Believes.believer;
+        content @Human_Believes.content@Human_Claim@Human_Negative {
+            giving @Human_Gives@Human_Past {
+                ref(global.Bob) giver @Human_Gives.giver;
+                ref(global.Carol) recipient @Human_Gives.recipient;
+                ref(global.book) theme @Human_Gives.theme;
+            }
+        }
+    }
+}

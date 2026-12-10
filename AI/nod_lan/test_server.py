@@ -34,7 +34,7 @@ class ServerTests(unittest.TestCase):
         return status, response_headers, data
 
     def test_assets_and_no_path_traversal(self):
-        for path in ("/", "/app.js", "/style.css", "/grammar-rules-nod.text"):
+        for path in ("/", "/app.js", "/graph-viewer.js", "/style.css", "/grammar-rules-nod.text", "/grammar-meta.txt", "/grammar-meta.md", "/grammar-computation.txt"):
             with self.subTest(path=path):
                 status, headers, body = self.request(path)
                 self.assertEqual(status, 200)
@@ -42,18 +42,38 @@ class ServerTests(unittest.TestCase):
                 self.assertIn("Content-Security-Policy", headers)
         self.assertEqual(self.request("/../../nod/runtime.py")[0], 404)
 
+    def test_page_explains_compact_returns_and_current_world_syntax(self):
+        status, _, body = self.request("/")
+        self.assertEqual(status, 200)
+        html = body.decode()
+        self.assertIn('value="returns"', html)
+        self.assertIn('@Core_ReturnType("Int")', html)
+        self.assertIn("import Core;", html)
+        self.assertIn('href="/grammar-meta.md"', html)
+        self.assertNotIn("(Rel_Class)", html)
+        self.assertNotIn("(Rel_Int)", html)
+        source = "package main{class Functions{}static func Functions.identity(Int value) Int{return value;}print(Functions.identity(7));}"
+        status, _, body = self.request("/api/compile", {"source": source})
+        self.assertEqual(status, 200)
+        text = json.loads(body)["rel"]
+        self.assertIn('@Core_ReturnType("Int")', text)
+        self.assertNotIn("node result", text)
+        status, _, body = self.request("/api/execute", {"rel": text})
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["output"], ["7"])
+
     def test_conversion_and_reference_routes(self):
         source = "package main {print(7);}"
         status, _, body = self.request("/api/compile", {"source": source})
         self.assertEqual(status, 200)
-        req = json.loads(body)["req"]
-        status, _, body = self.request("/api/check", {"req": req})
+        rel = json.loads(body)["rel"]
+        status, _, body = self.request("/api/check", {"rel": rel})
         self.assertEqual(status, 200)
         self.assertNotIn("source", json.loads(body))
-        status, _, body = self.request("/api/execute", {"req": req})
+        status, _, body = self.request("/api/execute", {"rel": rel})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["output"], ["7"])
-        status, _, body = self.request("/api/compare", {"source": source, "req": req})
+        status, _, body = self.request("/api/compare", {"source": source, "rel": rel})
         self.assertEqual(status, 200)
         self.assertTrue(json.loads(body)["matches"])
 
@@ -61,36 +81,55 @@ class ServerTests(unittest.TestCase):
         status, _, body = self.request("/api/compile", {"source": "class Counter {Int value;}"})
         self.assertEqual(status, 200)
         result = json.loads(body)
-        self.assertEqual(result["req"], MINIMAL)
+        self.assertEqual(result["rel"], MINIMAL)
         self.assertNotIn("source", result)
         self.assertTrue(any(row["production"] == "class_decl" and row["meaning"] == "class"
                             for row in result["reductions"]))
-        self.assertTrue(any(row["predicate"] == "Req_IsScalarBinding" for row in result["inferences"]))
-        status, _, body = self.request("/api/check", {"req": MINIMAL})
+        self.assertTrue(any(row["relation"] == "Core_ViewDescription" for row in result["inferences"]))
+        self.assertIn("Core_Class(Counter)", result["expanded"])
+        self.assertIn("Core_Class(global|global.Counter)", result["explicitU"])
+        status, _, body = self.request("/api/check", {"rel": MINIMAL})
         self.assertEqual(status, 200)
         inverse = json.loads(body)
         self.assertNotIn("source", inverse)
-        self.assertIn("Req_IsScalarBinding", inverse["decorated"])
+        self.assertIn("Core_ViewDescription", inverse["decorated"])
         self.assertGreater(inverse["stats"]["physicalNodes"], 0)
+        self.assertEqual(len(result["diagram"]["nodes"]), result["baseStats"]["physicalNodes"])
+
+    def test_graph_route_is_composition_only_and_requires_no_kernel_execution(self):
+        from unittest.mock import patch
+        # Structurally valid but not a type-correct Nod program.
+        text = "import Core; global{node x@Core_Int@Core_Bool;}"
+        with patch("AI.nod_lan.server.execute_rel", side_effect=AssertionError("kernel called")):
+            status, _, body = self.request("/api/graph", {"rel": text})
+        self.assertEqual(status, 200)
+        result = json.loads(body)
+        self.assertIn("composition only", result["validation"])
+        self.assertEqual(len(result["diagram"]["nodes"]), 4)
+        self.assertNotIn("output", result)
+        status, _, body = self.request("/api/graph", {"rel": "import Core; global{node x@Core_Missing;}"})
+        self.assertEqual(status, 400)
+        self.assertNotIn("diagram", json.loads(body))
 
     def test_execution_endpoint_does_not_accept_original_source_or_reverse_it(self):
         status, _, body = self.request("/api/compile", {"source": "package main{print(7);}"})
         self.assertEqual(status, 200)
-        req = json.loads(body)["req"].replace(',"7")', ',"8")')
-        status, _, body = self.request("/api/execute", {"req": req})
+        rel = json.loads(body)["rel"].replace('@Core_Integer("7")', '@Core_Integer("8")')
+        status, _, body = self.request("/api/execute", {"rel": rel})
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(body)["output"], ["8"])
-        self.assertEqual(self.request("/api/execute", {"req": req, "source": "anything"})[0], 400)
-        self.assertEqual(self.request("/api/from-req", {"req": req})[0], 404)
-        status, _, body = self.request("/api/compare", {"source": "package main{print(7);}", "req": req})
+        self.assertEqual(self.request("/api/execute", {"rel": rel, "source": "anything"})[0], 400)
+        self.assertEqual(self.request("/api/from-req", {"rel": rel})[0], 404)
+        self.assertEqual(self.request("/api/execute", {"req": rel})[0], 400)
+        status, _, body = self.request("/api/compare", {"source": "package main{print(7);}", "rel": rel})
         self.assertEqual(status, 200)
         self.assertFalse(json.loads(body)["matches"])
 
     def test_failed_runtime_does_not_publish_buffered_output_or_objects(self):
         status, _, body = self.request("/api/compile", {"source": "package main{print(1);require(false);}"})
         self.assertEqual(status, 200)
-        req = json.loads(body)["req"]
-        status, _, body = self.request("/api/execute", {"req": req})
+        rel = json.loads(body)["rel"]
+        status, _, body = self.request("/api/execute", {"rel": rel})
         self.assertEqual(status, 400)
         result = json.loads(body)
         self.assertFalse(result["ok"])
@@ -103,10 +142,10 @@ class ServerTests(unittest.TestCase):
             ("/api/compile", {"source": 3}),
             ("/api/compile", {"source": "", "sources": []}),
             ("/api/compile", {"source": "", "packages": {}}),
-            ("/api/check", {"req": "bad graph"}),
-            ("/api/check", {"req": None}),
-            ("/api/execute", {"req": ""}),
-            ("/api/check", {"req": "global{node x;Req_IsClass(x);}"}),
+            ("/api/check", {"rel": "bad graph"}),
+            ("/api/check", {"rel": None}),
+            ("/api/execute", {"rel": ""}),
+            ("/api/check", {"rel": "import Core; global{node x;Req_IsClass(x);}"}),
             ("/api/compile", []),
         ):
             with self.subTest(payload=payload):

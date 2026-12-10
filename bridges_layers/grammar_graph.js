@@ -1,9 +1,11 @@
 "use strict";
 
 class FrozenGraphViewer {
-  constructor({svg, status, details, count, onSelect}) {
+  constructor({svg, status, details, count, onSelect,
+    relationKind = "requirement", relationLabel = "Req", graphLabel = "frozen"}) {
     this.svg = svg; this.status = status; this.details = details; this.count = count;
     this.onSelect = onSelect; this.data = null; this.selected = null;
+    this.relationKind = relationKind; this.relationLabel = relationLabel; this.graphLabel = graphLabel;
     this.isStale = false;
     this.byId = new Map(); this.incoming = new Map(); this.focused = false;
     this.view = {x: 0, y: 0, width: 1100, height: 500}; this.bounds = {...this.view};
@@ -51,8 +53,10 @@ class FrozenGraphViewer {
 
   clear(message = "No accepted grammar/build graph yet.") {
     this.data = null; this.selected = null; this.byId.clear(); this.incoming.clear();
+    this.drag = null;
+    this.svg.dataset.visibleNodes = "0"; this.svg.dataset.totalNodes = "0"; this.svg.dataset.mode = "empty";
     this.svg.replaceChildren(); this.details.textContent = "Select a graph node.";
-    this.count.textContent = "No frozen graph"; this.status.textContent = message;
+    this.count.textContent = `No ${this.graphLabel} graph`; this.status.textContent = message;
   }
 
   stale() {
@@ -60,18 +64,18 @@ class FrozenGraphViewer {
     if (this.data) this.status.textContent = "Previous frozen graph — NOT current. Check composition again after your edits.";
   }
 
-  load(data) {
+  load(data, initialSelection = null) {
     this.data = data; this.byId = new Map(data.nodes.map(node => [node.id, node]));
     this.isStale = false;
     this.incoming = new Map(data.nodes.map(node => [node.id, []]));
     for (const node of data.nodes) for (const target of node.outputs) this.incoming.get(target).push(node.id);
-    this.selected = data.nodes.find(node => node.kind === "entity")?.id ?? data.root;
+    this.selected = initialSelection ?? data.nodes.find(node => node.kind === "entity")?.id ?? data.root;
     this.focused = data.nodes.length > 300;
-    this.status.textContent = `${data.nodes.length} frozen nodes, ${data.edges} physical links. `
+    this.status.textContent = `${data.nodes.length} ${this.graphLabel} nodes, ${data.edges} physical links. `
       + (this.focused ? "Large graph: selected-node neighborhood shown; use Show all for the complete graph." : "Complete grammar/build output shown.")
       + " No semantic judgments or runtime calls are included.";
     this.count.textContent = `${data.nodes.filter(node => node.kind === "entity").length} entities / `
-      + `${data.nodes.filter(node => node.kind === "requirement").length} Req facts / 1 root`;
+      + `${data.nodes.filter(node => node.kind === this.relationKind).length} ${this.relationLabel} facts / 1 root`;
     this.render(); this.inspect(this.selected); this.fit();
   }
 
@@ -114,14 +118,15 @@ class FrozenGraphViewer {
 
   layout(nodes) {
     const positions = new Map(), boxes = [];
+    const relationKind = this.relationKind || "requirement";
     if (!nodes.some(node => node.isContext)) {
-      const columns = [["root", 70], ["entity", 360], ["requirement", 850]];
+      const columns = [["root", 70], ["entity", 360], [relationKind, 850]];
       const height = Math.max(420, ...columns.map(([kind]) =>
         nodes.filter(node => node.kind === kind).length * 64 + 80));
       for (const [kind, x] of columns) {
         const items = nodes.filter(node => node.kind === kind);
         items.forEach((node, index) => positions.set(node.id,
-          {x, y: height / 2 + (index - (items.length - 1) / 2) * 64, width: kind === "requirement" ? 350 : 230}));
+          {x, y: height / 2 + (index - (items.length - 1) / 2) * 64, width: kind === relationKind ? 350 : 230}));
       }
       return {positions, boxes, bounds: {x: 25, y: 0, width: 1210, height}};
     }
@@ -134,8 +139,8 @@ class FrozenGraphViewer {
     const measure = id => {
       const members = children.get(id) || [];
       const ordinary = members.filter(node => !node.isContext);
-      const left = ordinary.filter(node => node.kind !== "requirement");
-      const right = ordinary.filter(node => node.kind === "requirement");
+      const left = ordinary.filter(node => node.kind !== relationKind);
+      const right = ordinary.filter(node => node.kind === relationKind);
       const nested = members.filter(node => node.isContext).map(node => ({node, size: measure(node.id)}));
       const rows = Math.max(left.length, right.length);
       return {left, right, nested, width: Math.max(740, ...nested.map(child => child.size.width + 48)),
@@ -207,18 +212,18 @@ class FrozenGraphViewer {
           class: `grammar-edge ${target === this.data.root ? "root-link" : ""}`,
           "marker-end": "url(#grammar-arrow)", "data-source": node.id, "data-target": target, "data-slot": slot,
         });
-        path.append(this.element("title", {}, `n${node.id} output slot ${slot} → n${target}`));
+        path.append(this.element("title", {}, `n${node.id} slot ${slot} (${node.outputRoles?.[slot] || "output"}) → n${target}`));
         this.svg.append(path);
       });
     }
     for (const node of nodes) {
       const p = positions.get(node.id);
-      const group = this.element("g", {class: `grammar-node ${node.kind}${node.isContext ? " context" : ""}`,
+      const group = this.element("g", {class: `grammar-node ${node.kind}${node.isContext ? " context" : ""}${node.entityKind === "ref" ? " reference" : ""}`,
         transform: `translate(${p.x},${p.y - 22})`, "data-graph-node": node.id,
         tabindex: 0, role: "button", "aria-pressed": String(node.id === this.selected),
         "aria-label": `Inspect ${node.kind} n${node.id} ${node.label}`});
       group.append(this.element("rect", {width: p.width, height: 44, rx: 6}));
-      const label = node.kind === "requirement"
+      const label = node.kind === this.relationKind
         ? `${node.label}(${node.subject})` : node.label;
       group.append(this.element("text", {x: 10, y: 17}, `n${node.id} / ${node.kind}`),
         this.element("text", {x: 10, y: 33}, (node.isContext ? "context " : "") + (label.length > 43 ? label.slice(0, 40) + "..." : label)),
@@ -234,7 +239,7 @@ class FrozenGraphViewer {
     this.svg.dataset.mode = this.focused ? "neighborhood" : "all";
     this.highlight();
     this.status.textContent = `${this.isStale ? "Previous graph — NOT current. " : ""}`
-      + `${nodes.length}/${this.data.nodes.length} frozen nodes displayed (${this.focused ? "selected neighborhood" : "complete graph"}). `
+      + `${nodes.length}/${this.data.nodes.length} ${this.graphLabel} nodes displayed (${this.focused ? "selected neighborhood" : "complete graph"}). `
       + `${this.data.edges} physical links in the full snapshot. `
       + (boxes.length ? "Nested boxes are opaque source contexts. " : "")
       + "Arrows are graph links, not checker/RT calls.";

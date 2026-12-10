@@ -1,4 +1,4 @@
-"""Semantic reductions and inverse emission for the actual Nod Lark grammar."""
+"""Semantic reductions of the existing Nod grammar; no source reconstruction."""
 
 from __future__ import annotations
 
@@ -234,7 +234,7 @@ def normalized_input(source: str) -> str:
 
 def lower(source: str, filename: str = "main.nod") -> tuple[Meaning, list[dict[str, str]]]:
     # Nod's own parser enforces source limits; fragments are not an error fallback.
-    actual = normalized_input(source)
+    actual = normalized_input(source) if filename == "main.nod" else source
     try:
         parse(actual)
         tree = source_parser().parse(actual)
@@ -253,111 +253,6 @@ def lower(source: str, filename: str = "main.nod") -> tuple[Meaning, list[dict[s
     except LanguageError as error:
         error.file = filename
         raise
-
-
-def expression(value: Meaning) -> str:
-    kind = value.kind
-    e = lambda role: expression(value.need(role))
-    if kind in {"reference", "name"}:
-        return value.value
-    if kind == "family_reference":
-        return "class" + ("." + value.value if value.value else "")
-    if kind in {"integer", "float", "bool"}:
-        return value.value
-    if kind == "string":
-        return json.dumps(value.value, ensure_ascii=True)
-    if kind == "nil":
-        return "nil"
-    if kind == "sort":
-        return f"Sort({value.value})"
-    if kind == "view":
-        return f"@@{e('semantic')}" if "type_only" in value.flags else f"{e('layout')}@{e('semantic')}"
-    if kind == "annotation":
-        return f"({e('value')}:{e('view')})"
-    if kind == "arrow":
-        return f"({e('domain')}->{e('codomain')})"
-    if kind == "dependent_arrow":
-        binder = value.need("binder")
-        return f"(({binder.value}:{expression(binder.need('type'))})->{e('codomain')})"
-    if kind in BINARY.values():
-        operator = next(symbol for symbol, meaning in BINARY.items() if meaning == kind)
-        return f"({e('left')} {operator} {e('right')})"
-    if kind in UNARY.values():
-        operator = next(symbol for symbol, meaning in UNARY.items() if meaning == kind)
-        return f"({operator}{e('operand')})"
-    if kind == "member":
-        return f"{e('receiver')}.{value.value}"
-    if kind == "call":
-        return f"{e('callee')}({','.join(map(expression, value.need('arguments').members))})"
-    if kind == "record":
-        items = [f"{item.value}:{expression(item.need('value'))}" for item in value.need("initializers").members]
-        return f"{e('type')}{{{','.join(items)}}}"
-    raise LanguageError("req", f"{kind} is not an expression/type")
-
-
-def emit(value: Meaning, depth: int = 0) -> str:
-    kind = value.kind
-    prefix = ("public " if "public" in value.flags else "") + ("const " if "const" in value.flags else "")
-    e = lambda role: expression(value.need(role))
-    body = lambda role="body": emit(value.need(role), depth)
-    if kind in {"project", "unit"}:
-        return "\n".join(emit(member, depth) for member in value.members)
-    if kind == "package":
-        return f"package {value.value} {{\n" + "\n".join(emit(member, depth + 1) for member in value.members) + "\n}"
-    if kind == "import":
-        return f"import {value.value};"
-    if kind in {"field", "parameter", "variable"}:
-        declared_type = e("type")
-        # Formal signatures accept explicit view/type atoms, not arbitrary
-        # parenthesized wrapper expressions around those atoms.
-        binding_text = declared_type + (f" {value.value}" if value.value else "")
-        if value.role("initializer"):
-            binding_text += "=" + e("initializer")
-        return prefix + binding_text + ("" if kind == "parameter" else ";")
-    if kind == "alias":
-        return prefix + f"TypeAlias {value.value}={e('definition')};"
-    if kind == "define":
-        return prefix + f"Define {value.value}:{e('sort')};"
-    if kind in {"class", "abstract", "family", "owned_family", "family_case"}:
-        members = [emit(member, depth + 1) for member in value.members]
-        if kind == "family_case":
-            return prefix + value.value + ":{\n" + "\n".join(members) + "\n}"
-        header = "class " + ("abstract " if kind == "abstract" else "") + value.value
-        if value.role("sort"):
-            header += ("@" if kind == "family" else ":") + e("sort")
-        separator = ",\n" if kind == "family" else "\n"
-        return prefix + header + "{\n" + separator.join(members) + "\n}"
-    if kind in {"metadata", "payload"}:
-        return "[\n" + "\n".join(emit(member, depth + 1) for member in value.members) + "\n]"
-    if kind in {"function", "constructor", "contract", "required", "formation", "introduction", "case_function"}:
-        static = "static " if "static" in value.flags else ""
-        if kind == "contract":
-            return prefix + static + f"func {e('contract')} {value.value} " + body()
-        constructor = "constructor " if kind == "constructor" else ""
-        parameters = ",".join(emit(member) for member in value.need("parameters").members)
-        function_name = ("constructor " if kind == "introduction" else "") + value.value
-        result = " " + e("returns") if value.role("returns") else ""
-        ending = ";" if kind == "required" else " " + body()
-        return prefix + static + constructor + f"func {function_name}({parameters}){result}{ending}"
-    if kind == "block":
-        return "{\n" + "\n".join(emit(member, depth + 1) for member in value.members) + "\n}"
-    if kind == "assign":
-        return e("target") + "=" + e("value") + ";"
-    if kind in {"print", "require"}:
-        return kind + "(" + e("value") + ");"
-    if kind in {"return", "check"}:
-        return kind + " " + e("value") + ";"
-    if kind == "evaluate":
-        return e("value") + ";"
-    if kind == "if":
-        return f"if({e('condition')})" + body("then") + ("else" + body("else") if value.role("else") else "")
-    if kind == "while":
-        return f"while({e('condition')})" + body()
-    if kind == "match":
-        return f"match ({e('subject')}) {{\n" + "\n".join(emit(member, depth + 1) for member in value.members) + "\n}"
-    if kind == "match_case":
-        return f"case {e('layout')} {value.value} " + body()
-    raise LanguageError("req", f"Cannot emit {kind} as a declaration/statement")
 
 
 def grammar_coverage() -> dict[str, object]:

@@ -1,0 +1,34 @@
+// Experimental JavaScript meanings. A schema is not an implemented executor.
+// Payload-carrying relations below require their payload in this profile.
+Relation Number(val|value);
+Relation Text(val|value);
+Relation Undefined(value);
+Relation Null(value);
+Relation Cell(binding,initial);
+Relation Closure(closure,captures,body);
+Relation Increment(operation,location);
+Relation Return(value);
+Relation Invoke(invocation,callee,args);
+Relation DefineProperty(definition,object,key,value);
+Relation DefineGetter(definition,object,key,getter);
+Relation ReadProperty(access,object,key);
+Relation HasOwnProperty(test,object,key);
+Relation Prototype(link,object,prototype);
+Relation Object(object);
+Relation Getter(getter,body);
+Relation InvokeMethod(invocation,receiver,key,args);
+Relation Log(value);
+Relation Sequence(program);
+Relation AsyncFunction(function,body);
+Relation Await(suspension,promise);
+Relation Resolved(value);
+Relation TryFinally(region,body,cleanup);
+Relation QueueMicrotask(schedule,callback);
+Relation Function(function,body);
+// Contract notes:
+// Cell is a mutable binding, not a copied value; capture refs select that cell.
+// Object identity, own properties and prototype lookup are separate.
+// DefineProperty is an operation, not a mutable physical graph output slot.
+// Await always suspends even for an already resolved promise. Sequence member
+// order is source/evaluation order, not a complete asynchronous schedule.
+// Return/Log qualify one occurrence. Repeated calls/logs need distinct members.

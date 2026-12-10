@@ -1,0 +1,29 @@
+import JavaScript;
+
+// Missing property and present undefined read alike, but have different
+// own-property membership. Null is a third, explicit value.
+global {
+    object @JavaScript_Object {}
+    node undefined_value @JavaScript_Undefined;
+    node null_value @JavaScript_Null;
+    program @JavaScript_Sequence [
+        present_undefined @JavaScript_DefineProperty {
+            ref(global.object) object @JavaScript_DefineProperty.object;
+            node key @JavaScript_DefineProperty.key; JavaScript_Text("present"|key);
+            ref(global.undefined_value) value @JavaScript_DefineProperty.value;
+        }
+        present_null @JavaScript_DefineProperty {
+            ref(global.object) object @JavaScript_DefineProperty.object;
+            node key @JavaScript_DefineProperty.key; JavaScript_Text("nullable"|key);
+            ref(global.null_value) value @JavaScript_DefineProperty.value;
+        }
+        absent @JavaScript_HasOwnProperty {
+            ref(global.object) object @JavaScript_HasOwnProperty.object;
+            node key @JavaScript_HasOwnProperty.key; JavaScript_Text("missing"|key);
+        }
+        present @JavaScript_HasOwnProperty {
+            ref(global.object) object @JavaScript_HasOwnProperty.object;
+            node key @JavaScript_HasOwnProperty.key; JavaScript_Text("present"|key);
+        }
+    ]
+}

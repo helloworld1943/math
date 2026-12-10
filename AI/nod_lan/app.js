@@ -3,6 +3,13 @@
 const $ = (id) => document.getElementById(id);
 const examples = {
   class: { "main.nod": "class Counter { Int value; }" },
+  returns: { "main.nod": `package main {
+class Functions {}
+static func Functions.identity(Int value) Int {
+    return value;
+}
+print(Functions.identity(7));
+}` },
   sequence: { "main.nod": "package main { print(1); print(1); print(2); }" },
   counter: { "main.nod": `package main {
 class Counter { Int value; }
@@ -64,6 +71,48 @@ public static func Functions.add(Int a,Int b) Int {return a+b;}
 let files = { ...examples.counter };
 let selectedFile = "main.nod";
 let busy = false;
+const diagram = new FrozenGraphViewer({
+  svg: $("rel-diagram"), status: $("diagram-status"), details: $("node-details"),
+  count: $("diagram-count"), relationKind: "relation", relationLabel: "Rel", graphLabel: "source",
+});
+
+function showDiagram(data) {
+  if (data.nodes.length > 10000) {
+    diagram.clear(`This graph has ${data.nodes.length.toLocaleString()} nodes. Diagram rendering is limited to 10,000; inspect a smaller u+ input.`);
+    return;
+  }
+  const firstClass = data.nodes.find(node => node.kind === "relation" && node.label === "Core_Class");
+  const fallback = data.nodes.find(node => node.kind === "entity" && !node.isContext)
+    ?? data.nodes.filter(node => node.kind === "entity").slice(-1)[0];
+  const initial = firstClass?.arguments[0].target ?? fallback?.id ?? data.root;
+  diagram.load(data, initial);
+  if (data.nodes.length > 60) {
+    diagram.focused = true;
+    diagram.inspect(initial);
+  }
+}
+
+function selectView(view) {
+  const drawing = view === "diagram";
+  $("code-panel").hidden = drawing;
+  $("diagram-panel").hidden = !drawing;
+  $("code-tab").setAttribute("aria-selected", String(!drawing));
+  $("diagram-tab").setAttribute("aria-selected", String(drawing));
+  $("code-tab").tabIndex = drawing ? -1 : 0;
+  $("diagram-tab").tabIndex = drawing ? 0 : -1;
+  document.querySelector(".editors").classList.toggle("diagram-mode", drawing);
+  if (drawing) diagram.fit();
+}
+
+async function drawDiagram() {
+  await action(async () => {
+    const result = await request("/api/graph", { rel: $("rel").value });
+    showDiagram(result.diagram);
+    $("output").textContent = result.validation;
+    $("state").textContent = "Composition-only diagram; no semantic checks or runtime effects.";
+    status(result.validation);
+  });
+}
 
 function status(message, error = false) {
   $("status").textContent = message;
@@ -80,21 +129,27 @@ function options(element, names) {
 }
 
 function invalidate(message) {
+  diagram.clear("Diagram invalidated by edits. Draw, compile or check the current u+ again.");
   $("output").textContent = "Previous results invalidated. No current run.";
   $("state").textContent = "No current execution state.";
   $("reductions").textContent = "No current Nod reduction trace.";
   $("inferences").textContent = "No current inference results.";
   $("decorated").value = "";
+  $("expanded").value = "";
+  $("explicit-u").value = "";
   status(message);
 }
 
 function showGraph(result) {
+  showDiagram(result.diagram);
   $("decorated").value = result.decorated;
+  $("expanded").value = result.expanded;
+  $("explicit-u").value = result.explicitU;
   $("reductions").textContent = result.reductions
     ? [...new Set(result.reductions.map((row) => `${row.file}: ${row.production} → ${row.meaning}`))].join("\n")
-    : "Req checked directly: no Nod source parser or source generator was used.";
+    : "Rel graph checked directly: no Nod source parser or source generator was used.";
   $("inferences").textContent = result.inferences.map((row) =>
-    `${row.rule}\n  derived ${row.predicate}(${row.targets.join(", ")})`).join("\n\n") || "No additional facts derived.";
+    `${row.rule}\n  derived ${row.relation}(${row.arguments.join(", ")})`).join("\n\n") || "No additional facts derived.";
 }
 
 async function request(path, payload) {
@@ -117,13 +172,16 @@ async function action(work) {
   const controls = [...document.querySelectorAll("button, select, input")];
   controls.forEach((element) => { element.disabled = true; });
   $("source").readOnly = true;
-  $("req").readOnly = true;
+  $("rel").readOnly = true;
   status("Working locally…");
   try {
     await work();
   } catch (error) {
+    diagram.clear("No accepted graph for this request. Correct the input and draw again.");
     $("state").textContent = "No accepted execution state.";
     $("decorated").value = "";
+    $("expanded").value = "";
+    $("explicit-u").value = "";
     $("reductions").textContent = "No accepted result.";
     $("inferences").textContent = "No accepted result.";
     $("output").textContent = error.message;
@@ -132,16 +190,16 @@ async function action(work) {
     busy = false;
     controls.forEach((element) => { element.disabled = false; });
     $("source").readOnly = false;
-    $("req").readOnly = false;
+    $("rel").readOnly = false;
   }
 }
 
 $("source").addEventListener("input", () => {
   files[selectedFile] = $("source").value;
-  $("req").value = "";
-  invalidate("Nod changed. Compile again to create a current Req graph.");
+  $("rel").value = "";
+  invalidate("Nod changed. Compile again to create a current annotated u+ program.");
 });
-$("req").addEventListener("input", () => invalidate("Req changed. Check or run the edited graph directly."));
+$("rel").addEventListener("input", () => invalidate("u+ changed. Check or run the edited graph directly."));
 $("source-file").addEventListener("change", () => {
   selectedFile = $("source-file").value;
   $("source").value = files[selectedFile];
@@ -151,27 +209,28 @@ $("load").addEventListener("click", () => {
   selectedFile = "main.nod";
   options($("source-file"), Object.keys(files));
   $("source").value = files[selectedFile];
-  $("req").value = "";
-  invalidate("Example loaded. Compile Nod to executable Req.");
+  $("rel").value = "";
+  invalidate("Example loaded. Compile Nod to annotated u+.");
 });
 $("compile").addEventListener("click", () => action(async () => {
   const { "main.nod": source, ...sources } = files;
   const result = await request("/api/compile", { source, sources });
-  $("req").value = result.req;
+  $("rel").value = result.rel;
   showGraph(result);
-  $("output").textContent = `Compiled and checked. ${result.inferences.length} facts derived by <= rules.\nRun Req to execute; no source reconstruction is needed.`;
+  $("output").textContent = `Compiled and checked. ${result.inferences.length} relations derived by <= rules.\nRun u+ to execute; no source reconstruction is needed.`;
   $("state").textContent = "Checked graph ready. No runtime effects executed.";
-  status(`${result.validation} ${result.reqCharacters.toLocaleString()} characters; ${result.baseStats.entities} entities, ${result.baseStats.facts} base facts; ordered contexts: ${result.baseStats.orderedContexts}; ${result.inferences.length} inferences.`);
+  status(`${result.validation} ${result.characters.toLocaleString()} characters; ${result.baseStats.entities} entities, ${result.baseStats.relations} relations; ordered contexts: ${result.baseStats.orderedContexts}.`);
 }));
 $("check").addEventListener("click", () => action(async () => {
-  const result = await request("/api/check", { req: $("req").value });
+  const result = await request("/api/check", { rel: $("rel").value });
   showGraph(result);
-  $("output").textContent = "Req type/proof checks passed directly through the shared kernel. No runtime effects executed.";
+  $("output").textContent = "Rel type/proof checks passed directly through the shared kernel. No runtime effects executed.";
   $("state").textContent = "Check-only result; no runtime variables or objects.";
   status(result.validation);
 }));
 $("run").addEventListener("click", () => action(async () => {
-  const result = await request("/api/execute", { req: $("req").value });
+  const result = await request("/api/execute", { rel: $("rel").value });
+  showDiagram(result.diagram);
   $("output").textContent = [
     result.engine,
     result.execution,
@@ -183,34 +242,67 @@ $("run").addEventListener("click", () => action(async () => {
     variables: result.variables, objects: result.objects, inputGraph: result.inputGraph,
     initializationOrder: result.initializationOrder, executionOrder: result.executionOrder,
   }, null, 2);
-  status("Req execution succeeded. Shared semantic kernel; no Nod source generation or parsing.");
+  status("Rel execution succeeded. Shared semantic kernel; no Nod source generation or parsing.");
 }));
 $("compare").addEventListener("click", () => action(async () => {
   const { "main.nod": source, ...sources } = files;
-  const result = await request("/api/compare", { req: $("req").value, source, sources });
+  const result = await request("/api/compare", { rel: $("rel").value, source, sources });
+  showDiagram(result.relExecution.diagram);
   $("output").textContent = [
     result.matches ? "MATCH" : "MISMATCH",
-    "Req output:", ...result.req.output, "", "Original Nod output:", ...result.nodOutput,
+    "Rel output:", ...result.relExecution.output, "", "Original Nod output:", ...result.nodOutput,
   ].join("\n");
   $("state").textContent = JSON.stringify(result.comparisons, null, 2);
-  status(result.matches ? "Req output, variables and objects match original Nod." : "Req and original Nod differ.", !result.matches);
+  status(result.matches ? "Rel output, variables and objects match original Nod." : "Rel and original Nod differ.", !result.matches);
 }));
+$("code-tab").addEventListener("click", () => selectView("code"));
+$("diagram-tab").addEventListener("click", async () => {
+  selectView("diagram");
+  if (!diagram.data && $("rel").value.trim()) await drawDiagram();
+});
+for (const tab of [$("code-tab"), $("diagram-tab")]) {
+  tab.addEventListener("keydown", event => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? $("code-tab") : event.key === "End" ? $("diagram-tab")
+      : tab === $("code-tab") ? $("diagram-tab") : $("code-tab");
+    next.focus();
+    next.click();
+  });
+}
+$("draw-diagram").addEventListener("click", drawDiagram);
+$("diagram-fit").addEventListener("click", () => diagram.fit());
+$("diagram-in").addEventListener("click", () => diagram.zoom(1.3));
+$("diagram-out").addEventListener("click", () => diagram.zoom(1 / 1.3));
+$("diagram-neighborhood").addEventListener("click", () => diagram.neighborhood());
+$("diagram-all").addEventListener("click", () => {
+  if (diagram.data?.nodes.length > 2000) {
+    $("diagram-status").textContent = "Show all is limited to 2,000 nodes. Use Find node and Neighborhood for this large graph.";
+    return;
+  }
+  diagram.showAll();
+});
+const findNode = () => diagram.find($("diagram-search").value);
+$("diagram-find").addEventListener("click", findNode);
+$("diagram-search").addEventListener("keydown", event => {
+  if (event.key === "Enter") { event.preventDefault(); findNode(); }
+});
 $("download").addEventListener("click", () => {
-  if (!$("req").value) { status("Convert or open a Req graph before downloading.", true); return; }
-  const url = URL.createObjectURL(new Blob([$("req").value], { type: "text/plain;charset=utf-8" }));
+  if (!$("rel").value) { status("Compile or open a u+ graph before downloading.", true); return; }
+  const url = URL.createObjectURL(new Blob([$("rel").value], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "program.req";
+  link.download = "program.rel";
   link.click();
   URL.revokeObjectURL(url);
 });
 $("upload").addEventListener("change", () => action(async () => {
   const file = $("upload").files[0];
   if (!file) return;
-  if (file.size > 12000000) throw new Error("Req file exceeds 12 MB.");
-  $("req").value = await file.text();
+  if (file.size > 12000000) throw new Error("Rel file exceeds 12 MB.");
+  $("rel").value = await file.text();
   $("upload").value = "";
-  invalidate("Req file opened. Check or run it without an original Nod source.");
+  invalidate("u+ file opened. Check or run it without an original Nod source.");
 }));
 
 $("example").value = "counter";

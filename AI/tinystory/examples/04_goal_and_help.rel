@@ -1,0 +1,26 @@
+// Original example: A child wants to build a boat; a friend helps with that task.
+// A goal is not a completed building event.
+import merge;
+
+global {
+    node ari @merge_IsChild @merge_PersonName("Ari");
+    node bo @merge_IsChild @merge_PersonName("Bo");
+    node paper @merge_IsPaper;
+
+    intention @merge_Wants {
+        ref(global.ari) person @merge_Wants.person;
+        desired @merge_Wants.desired @merge_IsGoal @merge_Hypothetical {
+            task @merge_Builds @merge_HasMaterial {
+                ref(global.ari) builder @merge_Builds.builder;
+                node construction @merge_Builds.construction @merge_IsBoat;
+                ref(global.paper) material @merge_HasMaterial.material;
+            }
+        }
+    }
+
+    help @merge_Helps {
+        ref(global.bo) helper @merge_Helps.helper;
+        ref(global.ari) beneficiary @merge_Helps.beneficiary;
+        ref(global.intention.desired.task) task @merge_Helps.task;
+    }
+}

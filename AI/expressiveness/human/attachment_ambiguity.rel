@@ -1,0 +1,34 @@
+import Human;
+
+// "I saw the man with a telescope."
+// Preserve both instrument and noun-attachment readings, without asserting
+// either or treating the readings as events that both happened.
+global {
+    node speaker @Human_Person;
+    node man @Human_Person;
+    node telescope @Human_Telescope;
+    ambiguity @Human_Alternatives@Human_Unresolved {
+        choices @Human_Alternatives.choices {
+            instrument_reading @Human_Claim {
+                seeing @Human_Sees@Human_Past {
+                    ref(global.speaker) observer @Human_Sees.observer;
+                    ref(global.man) target @Human_Sees.target;
+                }
+                using_telescope @Human_Instrument {
+                    ref(global.ambiguity.choices.instrument_reading.seeing) event @Human_Instrument.event;
+                    ref(global.telescope) instrument @Human_Instrument.instrument;
+                }
+            }
+            noun_reading @Human_Claim {
+                seeing @Human_Sees@Human_Past {
+                    ref(global.speaker) observer @Human_Sees.observer;
+                    ref(global.man) target @Human_Sees.target;
+                }
+                with_telescope @Human_AssociatedWith {
+                    ref(global.man) entity @Human_AssociatedWith.entity;
+                    ref(global.telescope) associate @Human_AssociatedWith.associate;
+                }
+            }
+        }
+    }
+}

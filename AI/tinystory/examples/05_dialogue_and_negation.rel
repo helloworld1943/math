@@ -1,0 +1,20 @@
+// Original example: A fox tells a rabbit it did not eat a berry.
+// The content is attributed and negated, not an asserted eating event.
+import merge;
+
+global {
+    node fox @merge_IsFox;
+    node rabbit @merge_IsRabbit;
+    node berry @merge_IsStrawberry;
+
+    report @merge_Tells {
+        ref(global.fox) speaker @merge_Tells.speaker;
+        ref(global.rabbit) listener @merge_Tells.listener;
+        content @merge_Tells.content @merge_IsProposition @merge_Quoted @merge_Negated {
+            eating @merge_Eats @merge_Past {
+                ref(global.fox) eater @merge_Eats.eater;
+                ref(global.berry) food @merge_Eats.food;
+            }
+        }
+    }
+}

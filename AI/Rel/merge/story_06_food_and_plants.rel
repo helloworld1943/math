@@ -1,0 +1,242 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Identifies entity as a plant.
+Relation IsPlant(entity);
+// Identifies entity as a tree.
+Relation IsTree(entity);
+// Identifies entity as a bush.
+Relation IsBush(entity);
+// Identifies entity as grass.
+Relation IsGrass(entity);
+// Identifies entity as a flower.
+Relation IsFlower(entity);
+// Identifies entity as a rose plant or flower.
+Relation IsRose(entity);
+// Identifies entity as a daisy plant or flower.
+Relation IsDaisy(entity);
+// Identifies entity as a sunflower plant or flower.
+Relation IsSunflower(entity);
+// Identifies entity as a tulip plant or flower.
+Relation IsTulip(entity);
+// Identifies entity as a dandelion plant or flower.
+Relation IsDandelion(entity);
+// Identifies entity as a lily plant or flower.
+Relation IsLily(entity);
+// Identifies entity as a vine.
+Relation IsVine(entity);
+// Identifies entity as a cactus.
+Relation IsCactus(entity);
+// Identifies entity as a fern.
+Relation IsFern(entity);
+// Identifies entity as moss.
+Relation IsMoss(entity);
+// Identifies entity as seaweed.
+Relation IsSeaweed(entity);
+// Identifies entity as an oak.
+Relation IsOak(entity);
+// Identifies entity as a pine.
+Relation IsPine(entity);
+// Identifies entity as a palm tree, not part of a hand.
+Relation IsPalm(entity);
+// Identifies entity as an apple tree.
+Relation IsAppleTree(entity);
+// Identifies entity as a seed.
+Relation IsSeed(entity);
+// Identifies entity as a leaf.
+Relation IsLeaf(entity);
+// Identifies entity as a branch.
+Relation IsBranch(entity);
+// Identifies entity as a twig.
+Relation IsTwig(entity);
+// Identifies entity as a root.
+Relation IsRoot(entity);
+// Identifies entity as a tree trunk, not luggage or an animal's nose.
+Relation IsTrunk(entity);
+// Identifies entity as tree bark, not a dog's vocalization.
+Relation IsBark(entity);
+// Identifies entity as a petal.
+Relation IsPetal(entity);
+// Identifies entity as a bud.
+Relation IsBud(entity);
+// Identifies entity as a thorn.
+Relation IsThorn(entity);
+// Identifies entity as an acorn.
+Relation IsAcorn(entity);
+// Identifies entity as a pinecone.
+Relation IsPinecone(entity);
+// Identifies entity as fruit.
+Relation IsFruit(entity);
+// Identifies entity as an apple.
+Relation IsApple(entity);
+// Identifies entity as a banana.
+Relation IsBanana(entity);
+// Identifies entity as an orange fruit, not a color.
+Relation IsOrange(entity);
+// Identifies entity as a pear.
+Relation IsPear(entity);
+// Identifies entity as a peach.
+Relation IsPeach(entity);
+// Identifies entity as a plum.
+Relation IsPlum(entity);
+// Identifies entity as a cherry.
+Relation IsCherry(entity);
+// Identifies entity as a grape.
+Relation IsGrape(entity);
+// Identifies entity as a strawberry.
+Relation IsStrawberry(entity);
+// Identifies entity as a blueberry.
+Relation IsBlueberry(entity);
+// Identifies entity as a raspberry.
+Relation IsRaspberry(entity);
+// Identifies entity as a blackberry.
+Relation IsBlackberry(entity);
+// Identifies entity as a watermelon.
+Relation IsWatermelon(entity);
+// Identifies entity as a melon.
+Relation IsMelon(entity);
+// Identifies entity as a pineapple.
+Relation IsPineapple(entity);
+// Identifies entity as a mango.
+Relation IsMango(entity);
+// Identifies entity as a lemon.
+Relation IsLemon(entity);
+// Identifies entity as a lime.
+Relation IsLime(entity);
+// Identifies entity as a coconut.
+Relation IsCoconut(entity);
+// Identifies entity as a vegetable.
+Relation IsVegetable(entity);
+// Identifies entity as a carrot.
+Relation IsCarrot(entity);
+// Identifies entity as a potato.
+Relation IsPotato(entity);
+// Identifies entity as a tomato.
+Relation IsTomato(entity);
+// Identifies entity as a cucumber.
+Relation IsCucumber(entity);
+// Identifies entity as a pea.
+Relation IsPea(entity);
+// Identifies entity as a bean.
+Relation IsBean(entity);
+// Identifies entity as a corn.
+Relation IsCorn(entity);
+// Identifies entity as a lettuce.
+Relation IsLettuce(entity);
+// Identifies entity as a cabbage.
+Relation IsCabbage(entity);
+// Identifies entity as a broccoli.
+Relation IsBroccoli(entity);
+// Identifies entity as a spinach.
+Relation IsSpinach(entity);
+// Identifies entity as a pumpkin.
+Relation IsPumpkin(entity);
+// Identifies entity as an onion.
+Relation IsOnion(entity);
+// Identifies entity as a pepper vegetable in the food vocabulary.
+Relation IsPepper(entity);
+// Identifies entity as a mushroom.
+Relation IsMushroom(entity);
+// Identifies entity as food.
+Relation IsFood(entity);
+// Identifies entity as a meal.
+Relation IsMeal(entity);
+// Identifies entity as a breakfast.
+Relation IsBreakfast(entity);
+// Identifies entity as a lunch.
+Relation IsLunch(entity);
+// Identifies entity as a dinner.
+Relation IsDinner(entity);
+// Identifies entity as a snack.
+Relation IsSnack(entity);
+// Identifies entity as a picnic.
+Relation IsPicnic(entity);
+// Identifies entity as bread.
+Relation IsBread(entity);
+// Identifies entity as toast.
+Relation IsToast(entity);
+// Identifies entity as a sandwich.
+Relation IsSandwich(entity);
+// Identifies entity as a cake.
+Relation IsCake(entity);
+// Identifies entity as a cupcake.
+Relation IsCupcake(entity);
+// Identifies entity as a cookie.
+Relation IsCookie(entity);
+// Identifies entity as a pie.
+Relation IsPie(entity);
+// Identifies entity as a muffin.
+Relation IsMuffin(entity);
+// Identifies entity as a pancake.
+Relation IsPancake(entity);
+// Identifies entity as a waffle.
+Relation IsWaffle(entity);
+// Identifies entity as cereal.
+Relation IsCereal(entity);
+// Identifies entity as porridge.
+Relation IsPorridge(entity);
+// Identifies entity as rice.
+Relation IsRice(entity);
+// Identifies entity as pasta.
+Relation IsPasta(entity);
+// Identifies entity as a noodle.
+Relation IsNoodle(entity);
+// Identifies entity as a pizza.
+Relation IsPizza(entity);
+// Identifies entity as a soup.
+Relation IsSoup(entity);
+// Identifies entity as a salad.
+Relation IsSalad(entity);
+// Identifies entity as cheese.
+Relation IsCheese(entity);
+// Identifies entity as butter.
+Relation IsButter(entity);
+// Identifies entity as yogurt.
+Relation IsYogurt(entity);
+// Identifies entity as an egg.
+Relation IsEgg(entity);
+// Identifies entity as meat.
+Relation IsMeat(entity);
+// Identifies entity as a sausage.
+Relation IsSausage(entity);
+// Identifies entity as honey.
+Relation IsHoney(entity);
+// Identifies entity as jam.
+Relation IsJam(entity);
+// Identifies entity as chocolate.
+Relation IsChocolate(entity);
+// Identifies entity as candy.
+Relation IsCandy(entity);
+// Identifies entity as a lollipop.
+Relation IsLollipop(entity);
+// Identifies entity as ice cream.
+Relation IsIceCream(entity);
+// Identifies entity as popcorn.
+Relation IsPopcorn(entity);
+// Identifies entity as a nut.
+Relation IsNut(entity);
+// Identifies entity as a peanut.
+Relation IsPeanut(entity);
+// Identifies entity as an almond.
+Relation IsAlmond(entity);
+// Identifies entity as flour.
+Relation IsFlour(entity);
+// Identifies entity as sugar.
+Relation IsSugar(entity);
+// Identifies entity as salt.
+Relation IsSalt(entity);
+// Classifies entity as cooking oil, not unrefined petroleum.
+Relation IsCookingOil(entity);
+// Identifies entity as a drink.
+Relation IsDrink(entity);
+// Identifies entity as milk.
+Relation IsMilk(entity);
+// Identifies entity as juice.
+Relation IsJuice(entity);
+// Identifies entity as tea.
+Relation IsTea(entity);
+// Identifies entity as coffee.
+Relation IsCoffee(entity);
+// Identifies entity as lemonade.
+Relation IsLemonade(entity);
+// Identifies entity as cocoa.
+Relation IsCocoa(entity);

@@ -1,0 +1,396 @@
+import merge;
+
+global {
+    node australia @merge_IsCountry @merge_CountryName("Australia");
+    node china @merge_IsCountry @merge_CountryName("China");
+    node fiji @merge_IsCountry @merge_CountryName("Fiji");
+    node southPacific @merge_IsRegion @merge_PlaceName("South Pacific");
+    node pacificOcean @merge_IsOcean @merge_PlaceName("Pacific Ocean");
+    node launchInternationalWaters @merge_IsPlace @merge_IsWater @merge_IsInternational;
+    node afp @merge_IsNewsAgency @merge_OrganizationName("AFP");
+    node australianGovernment @merge_IsGovernment;
+    node chineseGovernment @merge_IsGovernment;
+    node foreignAffairsDepartment @merge_IsDepartment;
+    node defenceSecurityDivision @merge_IsOrganization @merge_OrganizationName("Defence and National Security Division");
+    node divisionOfficials @merge_IsGroup;
+    node governmentDocuments @merge_IsGroup;
+    node internalDocument @merge_IsDocument @merge_IsPublicRecord;
+    node missile @merge_IsMissile;
+    node submarine @merge_IsSubmarine;
+    node dummyPayloadModel @merge_IsModel @merge_IsArtificial;
+    node disclosureLaw @merge_IsLaw;
+    node securityTreaty @merge_IsTreaty @merge_IsImportant;
+    node richardMarles @merge_IsPerson @merge_IsMinister @merge_PersonName("Richard Marles");
+    node pennyWong @merge_IsPerson @merge_IsMinister @merge_PersonName("Penny Wong");
+    node treatySignatories @merge_IsGroup;
+    node july @merge_IsMonth @merge_Time("--07");
+    node referenceYear @merge_IsYear @merge_Time("this year");
+    node treatySigningTime @merge_IsTime;
+    node launchTime @merge_IsTime;
+    node ninetyMinutes @merge_IsDuration @merge_Time("PT90M");
+    node fortyYears @merge_IsDuration @merge_Time("P40Y");
+    node historicalWindowDuration @merge_IsDuration;
+    historicalTestWindow @merge_IsInterval @merge_HasDuration {
+        ref(global.historicalWindowDuration) durationHistoricalWindowDuration @merge_HasDuration.duration;
+    }
+    signingToLaunchInterval @merge_IsInterval @merge_HasDuration {
+        ref(global.ninetyMinutes) durationNinetyMinutes @merge_HasDuration.duration;
+    }
+    node internationalWatersTests @merge_IsGroup;
+    twoTests @merge_IsQuantity @merge_Number("2") @merge_Unit {
+        node countUnit @merge_Unit.unit @merge_IsCountUnit;
+    }
+    node priorTestMissile @merge_IsMissile;
+    node priorTestInternationalWaters @merge_IsPlace @merge_IsWater @merge_IsInternational;
+    node pacificCommunity @merge_IsCommunity;
+    node pacificRegion @merge_IsRegion @merge_PlaceName("Pacific region");
+    longFlightDistance @merge_IsDistance @merge_IsLong @merge_Unit {
+        node distanceMeterUnit @merge_Unit.unit @merge_IsMeterUnit;
+    }
+    node limitedWarning @merge_IsWarning @merge_IsLimited;
+    thousandKilometerThreshold @merge_IsDistance @merge_Number("1000000") @merge_Unit {
+        node thresholdMeterUnit @merge_Unit.unit @merge_IsMeterUnit;
+    }
+
+    australianGovernance @merge_Governs {
+        ref(global.australianGovernment) governmentAustralianGovernment @merge_Governs.government;
+        ref(global.australia) territoryAustralia @merge_Governs.territory;
+    }
+    chineseGovernance @merge_Governs {
+        ref(global.chineseGovernment) governmentChineseGovernment @merge_Governs.government;
+        ref(global.china) territoryChina @merge_Governs.territory;
+    }
+    departmentStructure @merge_PartOf {
+        ref(global.foreignAffairsDepartment) partForeignAffairsDepartment @merge_PartOf.part;
+        ref(global.australianGovernment) wholeAustralianGovernment @merge_PartOf.whole;
+    }
+    divisionStructure @merge_PartOf {
+        ref(global.defenceSecurityDivision) partDefenceSecurityDivision @merge_PartOf.part;
+        ref(global.foreignAffairsDepartment) wholeForeignAffairsDepartment @merge_PartOf.whole;
+    }
+    documentMembership @merge_MemberOf {
+        ref(global.internalDocument) memberInternalDocument @merge_MemberOf.member;
+        ref(global.governmentDocuments) groupGovernmentDocuments @merge_MemberOf.group;
+    }
+    australiaSignatory @merge_MemberOf {
+        ref(global.australia) memberAustralia @merge_MemberOf.member;
+        ref(global.treatySignatories) groupTreatySignatories @merge_MemberOf.group;
+    }
+    fijiSignatory @merge_MemberOf {
+        ref(global.fiji) memberFiji @merge_MemberOf.member;
+        ref(global.treatySignatories) groupTreatySignatories2 @merge_MemberOf.group;
+    }
+    pacificRegionStructure @merge_PartOf {
+        ref(global.southPacific) partSouthPacific @merge_PartOf.part;
+        ref(global.pacificRegion) wholePacificRegion @merge_PartOf.whole;
+    }
+    launchWatersLocation @merge_LocatedIn {
+        ref(global.launchInternationalWaters) entityLaunchInternationalWaters @merge_LocatedIn.entity;
+        ref(global.pacificOcean) containerPacificOcean @merge_LocatedIn.container;
+    }
+    pacificCommunityLocation @merge_LocatedIn {
+        ref(global.pacificCommunity) entityPacificCommunity @merge_LocatedIn.entity;
+        ref(global.pacificRegion) containerPacificRegion @merge_LocatedIn.container;
+    }
+    julyInReferenceYear @merge_PartOf {
+        ref(global.july) partJuly @merge_PartOf.part;
+        ref(global.referenceYear) wholeReferenceYear @merge_PartOf.whole;
+    }
+    dummyPayloadAttachment @merge_PartOf {
+        ref(global.dummyPayloadModel) partDummyPayloadModel @merge_PartOf.part;
+        ref(global.missile) wholeMissile @merge_PartOf.whole;
+    }
+    marlesGovernmentMembership @merge_MemberOf {
+        ref(global.richardMarles) memberRichardMarles @merge_MemberOf.member;
+        ref(global.australianGovernment) groupAustralianGovernment @merge_MemberOf.group;
+    }
+    wongGovernmentMembership @merge_MemberOf {
+        ref(global.pennyWong) memberPennyWong @merge_MemberOf.member;
+        ref(global.australianGovernment) groupAustralianGovernment2 @merge_MemberOf.group;
+    }
+    officialsQuantifier @merge_Every {
+        node officialVariable @merge_Every.variable @merge_BoundVariable;
+        officialsRestriction @merge_Every.restriction {
+            quantifiedGroupMembership @merge_MemberOf {
+                ref(global.officialsQuantifier.officialVariable) memberOfficialVariable @merge_MemberOf.member;
+                ref(global.divisionOfficials) groupDivisionOfficials @merge_MemberOf.group;
+            }
+        }
+        officialsBody @merge_Every.body {
+            ref(global.officialsQuantifier.officialVariable) entityOfficialVariable @merge_IsOfficial;
+            officialDivisionMembership @merge_MemberOf {
+                ref(global.officialsQuantifier.officialVariable) memberOfficialVariable2 @merge_MemberOf.member;
+                ref(global.defenceSecurityDivision) groupDefenceSecurityDivision @merge_MemberOf.group;
+            }
+        }
+    }
+
+    article @merge_IsArticle {
+        missileLaunch @merge_FiresWeapon @merge_Tests @merge_HasActor
+            @merge_HasDestination @merge_OccursAt @merge_OccursWhen @merge_Past {
+            ref(global.submarine) actorSubmarine @merge_FiresWeapon.actor;
+            ref(global.missile) weaponMissile @merge_FiresWeapon.weapon @merge_Tests.item;
+            ref(global.southPacific) targetSouthPacific @merge_FiresWeapon.target @merge_HasDestination.destination;
+            ref(global.chineseGovernment) testerChineseGovernment @merge_Tests.tester @merge_HasActor.actor;
+            ref(global.launchInternationalWaters) placeLaunchInternationalWaters @merge_OccursAt.place;
+            ref(global.launchTime) timeLaunchTime @merge_OccursWhen.time;
+        }
+        launchInJuly @merge_During {
+            ref(global.article.missileLaunch) eventMissileLaunch @merge_During.event;
+            ref(global.july) intervalJuly @merge_During.interval;
+        }
+        warningBeforeLaunch @merge_Before {
+            ref(global.limitedWarning) earlierLimitedWarning @merge_Before.earlier;
+            ref(global.article.missileLaunch) laterMissileLaunch @merge_Before.later;
+        }
+        warningSubject @merge_About {
+            ref(global.limitedWarning) contentLimitedWarning @merge_About.content;
+            ref(global.article.missileLaunch) subjectMissileLaunch @merge_About.subject;
+        }
+        treatySigning @merge_SignsTreaty @merge_Together @merge_OccursWhen @merge_Past {
+            ref(global.treatySignatories) signatoryTreatySignatories @merge_SignsTreaty.signatory;
+            ref(global.securityTreaty) treatySecurityTreaty @merge_SignsTreaty.treaty;
+            ref(global.treatySigningTime) timeTreatySigningTime @merge_OccursWhen.time;
+        }
+        signingBeforeLaunch @merge_Before {
+            ref(global.article.treatySigning) earlierTreatySigning @merge_Before.earlier;
+            ref(global.article.missileLaunch) laterMissileLaunch2 @merge_Before.later;
+        }
+        intervalStart @merge_StartsAt {
+            ref(global.signingToLaunchInterval) eventSigningToLaunchInterval @merge_StartsAt.event;
+            ref(global.treatySigningTime) timeTreatySigningTime2 @merge_StartsAt.time;
+        }
+        intervalEnd @merge_EndsAt {
+            ref(global.signingToLaunchInterval) eventSigningToLaunchInterval2 @merge_EndsAt.event;
+            ref(global.launchTime) timeLaunchTime2 @merge_EndsAt.time;
+        }
+        approximateLaunchDelay @merge_Approximately {
+            ref(global.ninetyMinutes) quantityNinetyMinutes @merge_Approximately.quantity;
+        }
+        treatyPurpose @merge_ServesPurpose {
+            ref(global.securityTreaty) itemSecurityTreaty @merge_ServesPurpose.item;
+            node intendedSecurity @merge_ServesPurpose.function @merge_IsState @merge_IsSecure @merge_Hypothetical;
+        }
+        priorMissileTest @merge_Tests @merge_OccursAt @merge_Past {
+            ref(global.chineseGovernment) testerChineseGovernment2 @merge_Tests.tester;
+            ref(global.priorTestMissile) itemPriorTestMissile @merge_Tests.item;
+            ref(global.priorTestInternationalWaters) placePriorTestInternationalWaters @merge_OccursAt.place;
+        }
+        priorTestBeforeLaunch @merge_Before {
+            ref(global.article.priorMissileTest) earlierPriorMissileTest @merge_Before.earlier;
+            ref(global.article.missileLaunch) laterMissileLaunch3 @merge_Before.later;
+        }
+        priorTestMembership @merge_MemberOf {
+            ref(global.article.priorMissileTest) memberPriorMissileTest @merge_MemberOf.member;
+            ref(global.internationalWatersTests) groupInternationalWatersTests @merge_MemberOf.group;
+        }
+        launchTestMembership @merge_MemberOf {
+            ref(global.article.missileLaunch) memberMissileLaunch @merge_MemberOf.member;
+            ref(global.internationalWatersTests) groupInternationalWatersTests2 @merge_MemberOf.group;
+        }
+        historicalTestCount @merge_HasQuantity {
+            ref(global.internationalWatersTests) subjectInternationalWatersTests @merge_HasQuantity.subject;
+            ref(global.twoTests) quantityTwoTests @merge_HasQuantity.quantity;
+        }
+        priorTestInWindow @merge_During {
+            ref(global.article.priorMissileTest) eventPriorMissileTest @merge_During.event;
+            ref(global.historicalTestWindow) intervalHistoricalTestWindow @merge_During.interval;
+        }
+        launchInWindow @merge_During {
+            ref(global.article.missileLaunch) eventMissileLaunch2 @merge_During.event;
+            ref(global.historicalTestWindow) intervalHistoricalTestWindow2 @merge_During.interval;
+        }
+        historicalWindowEnd @merge_EndsAt {
+            ref(global.historicalTestWindow) eventHistoricalTestWindow @merge_EndsAt.event;
+            ref(global.launchTime) timeLaunchTime3 @merge_EndsAt.time;
+        }
+        moreThanFortyYears @merge_GreaterThan {
+            ref(global.historicalWindowDuration) greaterHistoricalWindowDuration @merge_GreaterThan.greater;
+            ref(global.fortyYears) lesserFortyYears @merge_GreaterThan.lesser;
+        }
+        documentPublication @merge_Publishes @merge_HasReason {
+            ref(global.australianGovernment) publisherAustralianGovernment @merge_Publishes.publisher;
+            ref(global.governmentDocuments) articleGovernmentDocuments @merge_Publishes.article;
+            ref(global.disclosureLaw) reasonDisclosureLaw @merge_HasReason.reason;
+        }
+        afpDocumentPossession @merge_HoldsState {
+            ref(global.afp) holderAfp @merge_HoldsState.holder;
+            ref(global.governmentDocuments) itemGovernmentDocuments @merge_HoldsState.item;
+        }
+        documentProvenance @merge_HasProvenance {
+            ref(global.governmentDocuments) contentGovernmentDocuments @merge_HasProvenance.content;
+            ref(global.australianGovernment) sourceAustralianGovernment @merge_HasProvenance.source;
+        }
+
+        documentReport @merge_Reports {
+            ref(global.governmentDocuments) reporterGovernmentDocuments @merge_Reports.reporter;
+            reportedAustralianAssessment @merge_Reports.content @merge_IsProposition {
+                australianBelief @merge_Believes {
+                    ref(global.australianGovernment) believerAustralianGovernment @merge_Believes.believer;
+                    suspectedTestingContent @merge_Believes.content @merge_IsProposition @merge_Uncertain {
+                        suspectedDeliverySystemTest @merge_Tests @merge_HasInstrument {
+                            ref(global.chineseGovernment) testerChineseGovernment3 @merge_Tests.tester;
+                            node suspectedDeliveryDevice @merge_Tests.item @merge_IsDevice;
+                            ref(global.missile) instrumentMissile @merge_HasInstrument.instrument;
+                        }
+                        suspectedDevicePurpose @merge_ServesPurpose {
+                            ref(global.article.documentReport.reportedAustralianAssessment.australianBelief.suspectedTestingContent.suspectedDeliverySystemTest.suspectedDeliveryDevice) itemSuspectedDeliveryDevice @merge_ServesPurpose.item;
+                            hypotheticalWeaponDelivery @merge_ServesPurpose.function @merge_IsDelivery @merge_Hypothetical @merge_HasTheme {
+                                node hypotheticalDeliveredWeapon @merge_HasTheme.theme @merge_IsWeapon @merge_IsDangerous;
+                            }
+                        }
+                        suspectedTestDuringLaunch @merge_During {
+                            ref(global.article.documentReport.reportedAustralianAssessment.australianBelief.suspectedTestingContent.suspectedDeliverySystemTest) eventSuspectedDeliverySystemTest @merge_During.event;
+                            ref(global.article.missileLaunch) intervalMissileLaunch @merge_During.interval;
+                        }
+                    }
+                }
+                australianConcern @merge_Worries {
+                    ref(global.australianGovernment) personAustralianGovernment @merge_Worries.person;
+                    uncertainChineseIntent @merge_Worries.concern @merge_IsProposition @merge_Uncertain {
+                        chineseIntention @merge_Intends {
+                            ref(global.chineseGovernment) actorChineseGovernment @merge_Intends.actor;
+                            node unresolvedAction @merge_Intends.action @merge_IsAction @merge_Unresolved;
+                        }
+                    }
+                }
+            }
+        }
+        documentEvidence @merge_SupportsClaim {
+            ref(global.governmentDocuments) evidenceGovernmentDocuments @merge_SupportsClaim.evidence;
+            ref(global.article.documentReport.reportedAustralianAssessment) claimReportedAustralianAssessment @merge_SupportsClaim.claim;
+        }
+
+        chineseStatement @merge_Says @merge_OccursWhen {
+            ref(global.chineseGovernment) speakerChineseGovernment @merge_Says.speaker;
+            ref(global.launchTime) timeLaunchTime4 @merge_OccursWhen.time;
+            chineseStatementContent @merge_Says.content @merge_IsProposition @merge_Quoted {
+                chineseClassification @merge_Classifies {
+                    ref(global.chineseGovernment) classifierChineseGovernment @merge_Classifies.classifier;
+                    ref(global.article.missileLaunch) subjectMissileLaunch2 @merge_Classifies.subject;
+                    node routineTrainingCategory @merge_Classifies.category @merge_IsTraining @merge_IsOrdinary;
+                }
+            }
+        }
+
+        internalDocumentReport @merge_Reports {
+            ref(global.internalDocument) reporterInternalDocument @merge_Reports.reporter;
+            internalCharacterization @merge_Reports.content @merge_IsProposition @merge_Quoted {
+                internallyDescribedTest @merge_Tests @merge_OccursAt {
+                    ref(global.chineseGovernment) testerChineseGovernment4 @merge_Tests.tester;
+                    ref(global.missile) entityMissile @merge_Tests.item @merge_IsWeapon @merge_IsDangerous;
+                    ref(global.pacificRegion) placePacificRegion @merge_OccursAt.place;
+                }
+                internalTestCoreference @merge_Corefers {
+                    ref(global.article.internalDocumentReport.internalCharacterization.internallyDescribedTest) mentionInternallyDescribedTest @merge_Corefers.mention;
+                    ref(global.article.missileLaunch) referentMissileLaunch @merge_Corefers.referent;
+                }
+                pacificCommunityWish @merge_Wants {
+                    ref(global.pacificCommunity) personPacificCommunity @merge_Wants.person;
+                    negatedDesiredLaunch @merge_Wants.desired @merge_IsProposition @merge_Negated @merge_Hypothetical {
+                        ref(global.article.missileLaunch) entityMissileLaunch @merge_IsEvent;
+                    }
+                }
+            }
+        }
+        departmentalAttribution @merge_Attributes {
+            ref(global.article.internalDocumentReport.internalCharacterization) contentInternalCharacterization @merge_Attributes.content;
+            ref(global.foreignAffairsDepartment) sourceForeignAffairsDepartment @merge_Attributes.source;
+        }
+
+        officialsWriting @merge_Writes {
+            ref(global.divisionOfficials) writerDivisionOfficials @merge_Writes.writer;
+            writtenStatement @merge_Writes.text @merge_IsProposition @merge_Quoted {
+                repeatedCommunication @merge_Tells @merge_Repeated {
+                    ref(global.divisionOfficials) speakerDivisionOfficials @merge_Tells.speaker;
+                    ref(global.chineseGovernment) listenerChineseGovernment @merge_Tells.listener;
+                    communicationContent @merge_Tells.content @merge_IsProposition {
+                        australianPreference @merge_Wants {
+                            ref(global.australianGovernment) personAustralianGovernment2 @merge_Wants.person;
+                            rejectedActions @merge_Wants.desired @merge_IsProposition @merge_Negated @merge_Hypothetical {
+                                hypotheticalMaritimeAction @merge_IsAction @merge_OccursAt {
+                                    node maritimeArea @merge_OccursAt.place @merge_IsSea;
+                                }
+                                regionalPeace @merge_IsState @merge_IsPeaceful @merge_HasTheme {
+                                    ref(global.pacificRegion) themePacificRegion @merge_HasTheme.theme;
+                                }
+                                regionalStability @merge_IsState @merge_IsStable @merge_HasTheme {
+                                    ref(global.pacificRegion) themePacificRegion2 @merge_HasTheme.theme;
+                                }
+                                peaceUndermining @merge_Prevents {
+                                    ref(global.article.officialsWriting.writtenStatement.repeatedCommunication.communicationContent.australianPreference.rejectedActions.hypotheticalMaritimeAction) obstacleHypotheticalMaritimeAction @merge_Prevents.obstacle;
+                                    ref(global.article.officialsWriting.writtenStatement.repeatedCommunication.communicationContent.australianPreference.rejectedActions.regionalPeace) eventRegionalPeace @merge_Prevents.event;
+                                }
+                                stabilityUndermining @merge_Prevents {
+                                    ref(global.article.officialsWriting.writtenStatement.repeatedCommunication.communicationContent.australianPreference.rejectedActions.hypotheticalMaritimeAction) obstacleHypotheticalMaritimeAction2 @merge_Prevents.obstacle;
+                                    ref(global.article.officialsWriting.writtenStatement.repeatedCommunication.communicationContent.australianPreference.rejectedActions.regionalStability) eventRegionalStability @merge_Prevents.event;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        writtenStatementMembership @merge_PartOf {
+            ref(global.article.officialsWriting.writtenStatement) partWrittenStatement @merge_PartOf.part;
+            ref(global.internalDocument) wholeInternalDocument @merge_PartOf.whole;
+        }
+
+        marlesStatement @merge_Says @merge_Carefully {
+            ref(global.richardMarles) speakerRichardMarles @merge_Says.speaker;
+            marlesStatementContent @merge_Says.content @merge_IsProposition @merge_Quoted @merge_IsPublic {
+                publiclyDescribedLongRangeTest @merge_Tests @merge_HasDistance {
+                    ref(global.chineseGovernment) testerChineseGovernment5 @merge_Tests.tester;
+                    ref(global.missile) itemMissile @merge_Tests.item;
+                    ref(global.longFlightDistance) distanceLongFlightDistance @merge_HasDistance.distance;
+                }
+                marlesTestCoreference @merge_Corefers {
+                    ref(global.article.marlesStatement.marlesStatementContent.publiclyDescribedLongRangeTest) mentionPubliclyDescribedLongRangeTest @merge_Corefers.mention;
+                    ref(global.article.missileLaunch) referentMissileLaunch2 @merge_Corefers.referent;
+                }
+            }
+        }
+        wongStatement @merge_Says @merge_Carefully {
+            ref(global.pennyWong) speakerPennyWong @merge_Says.speaker;
+            wongStatementContent @merge_Says.content @merge_IsProposition @merge_Quoted @merge_IsPublic {
+                publiclyDescribedSeaBasedTest @merge_Tests @merge_HasOrigin {
+                    ref(global.chineseGovernment) testerChineseGovernment6 @merge_Tests.tester;
+                    ref(global.missile) itemMissile2 @merge_Tests.item;
+                    node seaOrigin @merge_HasOrigin.origin @merge_IsSea;
+                }
+                wongTestCoreference @merge_Corefers {
+                    ref(global.article.wongStatement.wongStatementContent.publiclyDescribedSeaBasedTest) mentionPubliclyDescribedSeaBasedTest @merge_Corefers.mention;
+                    ref(global.article.missileLaunch) referentMissileLaunch3 @merge_Corefers.referent;
+                }
+            }
+        }
+        node publicStatements @merge_IsGroup;
+        marlesPublicMembership @merge_MemberOf {
+            ref(global.article.marlesStatement) memberMarlesStatement @merge_MemberOf.member;
+            ref(global.article.publicStatements) groupPublicStatements @merge_MemberOf.group;
+        }
+        wongPublicMembership @merge_MemberOf {
+            ref(global.article.wongStatement) memberWongStatement @merge_MemberOf.member;
+            ref(global.article.publicStatements) groupPublicStatements2 @merge_MemberOf.group;
+        }
+        internalPublicContrast @merge_Contrasts {
+            ref(global.article.internalDocumentReport) firstInternalDocumentReport @merge_Contrasts.first;
+            ref(global.article.publicStatements) secondPublicStatements @merge_Contrasts.second;
+        }
+
+        missilePurpose @merge_ServesPurpose {
+            ref(global.missile) itemMissile3 @merge_ServesPurpose.item;
+            hypotheticalCapability @merge_ServesPurpose.function @merge_IsAction @merge_Hypothetical {
+                hypotheticalPayloadFlight @merge_Flies @merge_Carries @merge_HasDistance {
+                    ref(global.missile) flyerMissile @merge_Flies.flyer @merge_Carries.carrier;
+                    node hypotheticalCarriedWeapon @merge_Carries.item @merge_IsWeapon @merge_IsDangerous;
+                    ref(global.longFlightDistance) distanceLongFlightDistance2 @merge_HasDistance.distance;
+                }
+                flightDistanceThreshold @merge_GreaterThan {
+                    ref(global.longFlightDistance) greaterLongFlightDistance @merge_GreaterThan.greater;
+                    ref(global.thousandKilometerThreshold) lesserThousandKilometerThreshold @merge_GreaterThan.lesser;
+                }
+            }
+        }
+    }
+}

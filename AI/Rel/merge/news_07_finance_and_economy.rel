@@ -1,0 +1,208 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Classifies entity as an economy.
+Relation IsEconomy(entity);
+// Classifies entity as an economic market, not a physical marketplace.
+Relation IsEconomicMarket(entity);
+// Classifies entity as a financial market.
+Relation IsFinancialMarket(entity);
+// Classifies entity as a stock exchange.
+Relation IsStockExchange(entity);
+// Classifies entity as a bank.
+Relation IsBank(entity);
+// Classifies entity as a central bank.
+Relation IsCentralBank(entity);
+// Classifies entity as a commercial bank.
+Relation IsCommercialBank(entity);
+// Classifies entity as an investment bank.
+Relation IsInvestmentBank(entity);
+// Classifies entity as a credit union.
+Relation IsCreditUnion(entity);
+// Classifies entity as an insurer.
+Relation IsInsurer(entity);
+// Classifies entity as a pension fund.
+Relation IsPensionFund(entity);
+// Classifies entity as a hedge fund.
+Relation IsHedgeFund(entity);
+// Classifies entity as a mutual fund.
+Relation IsMutualFund(entity);
+// Classifies entity as a sovereign fund.
+Relation IsSovereignFund(entity);
+// Classifies entity as an asset.
+Relation IsAsset(entity);
+// Classifies entity as a financial obligation, not a legal finding of liability.
+Relation IsFinancialLiability(entity);
+// Classifies entity as equity.
+Relation IsEquity(entity);
+// Classifies entity as a share.
+Relation IsShare(entity);
+// Classifies entity as a stock.
+Relation IsStock(entity);
+// Classifies entity as a bond.
+Relation IsBond(entity);
+// Classifies entity as a treasury bill.
+Relation IsTreasuryBill(entity);
+// Classifies entity as a commodity.
+Relation IsCommodity(entity);
+// Classifies entity as a currency.
+Relation IsCurrency(entity);
+// Classifies entity as an exchange rate.
+Relation IsExchangeRate(entity);
+// Classifies entity as a rate charged or paid on money, not a growth percentage.
+Relation IsInterestRate(entity);
+// Classifies entity as a policy rate.
+Relation IsPolicyRate(entity);
+// Classifies entity as a mortgage.
+Relation IsMortgage(entity);
+// Classifies entity as a loan.
+Relation IsLoan(entity);
+// Classifies entity as credit.
+Relation IsCredit(entity);
+// Classifies entity as debt.
+Relation IsDebt(entity);
+// Classifies entity as a default.
+Relation IsDefault(entity);
+// Classifies entity as a deposit.
+Relation IsDeposit(entity);
+// Classifies entity as a withdrawal.
+Relation IsWithdrawal(entity);
+// Classifies entity as a payment.
+Relation IsPayment(entity);
+// Classifies entity as a transaction.
+Relation IsTransaction(entity);
+// Classifies entity as a dividend.
+Relation IsDividend(entity);
+// Classifies entity as a yield.
+Relation IsYield(entity);
+// Classifies entity as a return.
+Relation IsReturn(entity);
+// Classifies entity as a valuation.
+Relation IsValuation(entity);
+// Classifies entity as capital.
+Relation IsCapital(entity);
+// Classifies entity as liquidity.
+Relation IsLiquidity(entity);
+// Classifies entity as collateral.
+Relation IsCollateral(entity);
+// Classifies entity as leverage.
+Relation IsLeverage(entity);
+// Classifies entity as a credit rating.
+Relation IsCreditRating(entity);
+// Classifies entity as a credit score.
+Relation IsCreditScore(entity);
+// Classifies entity as a fiscal deficit.
+Relation IsFiscalDeficit(entity);
+// Classifies entity as a public debt.
+Relation IsPublicDebt(entity);
+// Classifies entity as a gross domestic product.
+Relation IsGrossDomesticProduct(entity);
+// Classifies entity as inflation.
+Relation IsInflation(entity);
+// Classifies entity as deflation.
+Relation IsDeflation(entity);
+// Classifies entity as a recession.
+Relation IsRecession(entity);
+// Classifies entity as a recovery.
+Relation IsRecovery(entity);
+// Classifies entity as growth.
+Relation IsGrowth(entity);
+// Classifies entity as unemployment rate.
+Relation IsUnemploymentRate(entity);
+// Classifies entity as a consumer price index.
+Relation IsConsumerPriceIndex(entity);
+// Classifies entity as a producer price index.
+Relation IsProducerPriceIndex(entity);
+// Classifies entity as a trade balance.
+Relation IsTradeBalance(entity);
+// Classifies entity as a current account.
+Relation IsCurrentAccount(entity);
+// Classifies entity as a capital flow.
+Relation IsCapitalFlow(entity);
+// Classifies entity as a foreign reserve.
+Relation IsForeignReserve(entity);
+// Classifies entity as a monetary policy.
+Relation IsMonetaryPolicy(entity);
+// Classifies entity as a fiscal policy.
+Relation IsFiscalPolicy(entity);
+// Classifies entity as quantitative easing.
+Relation IsQuantitativeEasing(entity);
+// Classifies entity as an interest payment.
+Relation IsInterestPayment(entity);
+// Classifies entity as a principal payment.
+Relation IsPrincipalPayment(entity);
+// Classifies entity as an initial public offering.
+Relation IsInitialPublicOffering(entity);
+// Classifies entity as a buyback.
+Relation IsBuyback(entity);
+// Classifies entity as a cryptocurrency.
+Relation IsCryptocurrency(entity);
+// Classifies entity as a digital payment.
+Relation IsDigitalPayment(entity);
+// Classifies entity as a financial inclusion.
+Relation IsFinancialInclusion(entity);
+// In repayment, borrower repays amount to lender.
+Relation Repays(repayment,borrower,lender,amount);
+// In default, borrower fails to meet obligation.
+Relation DefaultsOn(default,borrower,obligation);
+// In deposit, depositor deposits amount with bank.
+Relation Deposits(deposit,depositor,bank,amount);
+// In withdrawal, depositor withdraws amount from bank.
+Relation WithdrawsFunds(withdrawal,depositor,bank,amount);
+// In transfer, sender transfers amount to recipient.
+Relation TransfersFunds(transfer,sender,recipient,amount);
+// In investment, investor invests amount in asset.
+Relation Invests(investment,investor,asset,amount);
+// In fundraising, issuer raises amount from investor.
+Relation RaisesCapital(fundraising,issuer,investor,amount);
+// In issuance, issuer issues shares.
+Relation IssuesShares(issuance,issuer,shares);
+// In issuance, issuer issues bonds.
+Relation IssuesBonds(issuance,issuer,bonds);
+// In listing, issuer lists shares on exchange.
+Relation ListsShares(listing,issuer,exchange,shares);
+// In delisting, exchange removes security from listing.
+Relation Delists(delisting,exchange,security);
+// In trade, seller trades security to buyer.
+Relation TradesSecurity(trade,seller,buyer,security);
+// In distribution, company pays amount as a dividend to shareholder.
+Relation PaysDividend(distribution,company,shareholder,amount);
+// In buyback, company repurchases shares for amount.
+Relation RepurchasesShares(buyback,company,shares,amount);
+// In coverage, insurer insures insured against risk.
+Relation Insures(coverage,insurer,insured,risk);
+// In payment, insurer pays amount to claimant.
+Relation PaysClaim(payment,insurer,claimant,amount);
+// In rating, agency assigns issuer credit grade.
+Relation RatesCredit(rating,agency,issuer,grade);
+// In change, agency lowers issuer's credit rating to grade.
+Relation DowngradesCredit(change,agency,issuer,grade);
+// In change, agency raises issuer's credit rating to grade.
+Relation UpgradesCredit(change,agency,issuer,grade);
+// In change, centralBank raises rate by amount.
+Relation RaisesPolicyRate(change,centralBank,rate,amount);
+// In change, centralBank cuts rate by amount.
+Relation CutsPolicyRate(change,centralBank,rate,amount);
+// In decision, centralBank leaves rate unchanged.
+Relation HoldsPolicyRate(decision,centralBank,rate);
+// In purchase, centralBank buys assets for amount.
+Relation BuysAssets(purchase,centralBank,assets,amount);
+// In setting, authority sets currency's exchange rate to rate.
+Relation SetsExchangeRate(setting,authority,currency,rate);
+// In report, source reports value for indicator.
+Relation ReportsIndicator(report,source,indicator,value);
+// In forecast, source predicts value for indicator without asserting realization.
+Relation ForecastsIndicator(forecast,source,indicator,value);
+// In revision, source replaces previous estimate with revised estimate.
+Relation RevisesEstimate(revision,source,previous,revised);
+// In change, metric increases by amount over period.
+Relation GrowsBy(change,metric,amount,period);
+// In change, metric decreases by amount over period.
+Relation ShrinksBy(change,metric,amount,period);
+// In quotation, instrument trades at price at time.
+Relation TradesAt(quotation,instrument,price,time);
+// In close, instrument closes at price in session.
+Relation ClosesAt(close,instrument,price,session);
+// In peak, metric reaches maximum value within period.
+Relation PeaksAt(peak,metric,value,period);
+// In trough, metric reaches minimum value within period.
+Relation BottomsAt(trough,metric,value,period);

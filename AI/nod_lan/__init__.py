@@ -1,1 +1,1 @@
-"""Semantic Nod / Req reductions; checking and execution remain explicit Nod references."""
+"""Nod -> readable annotated Rel u+ -> shared semantic-kernel execution."""

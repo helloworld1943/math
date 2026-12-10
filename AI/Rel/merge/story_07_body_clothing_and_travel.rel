@@ -1,0 +1,210 @@
+// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// String values are restricted to typed names, Time, DateTime and Number.
+// Identifies entity as a body.
+Relation IsBody(entity);
+// Identifies entity as a head.
+Relation IsHead(entity);
+// Identifies entity as a face.
+Relation IsFace(entity);
+// Identifies entity as an eye.
+Relation IsEye(entity);
+// Identifies entity as an ear.
+Relation IsEar(entity);
+// Identifies entity as a nose.
+Relation IsNose(entity);
+// Identifies entity as a mouth.
+Relation IsMouth(entity);
+// Identifies entity as a tooth.
+Relation IsTooth(entity);
+// Identifies entity as a tongue.
+Relation IsTongue(entity);
+// Identifies entity as hair.
+Relation IsHair(entity);
+// Identifies entity as a neck.
+Relation IsNeck(entity);
+// Identifies entity as a shoulder.
+Relation IsShoulder(entity);
+// Identifies entity as an arm.
+Relation IsArm(entity);
+// Identifies entity as an elbow.
+Relation IsElbow(entity);
+// Identifies entity as a hand.
+Relation IsHand(entity);
+// Identifies entity as a finger.
+Relation IsFinger(entity);
+// Identifies entity as a thumb.
+Relation IsThumb(entity);
+// Identifies entity as a chest body part, not a storage container.
+Relation IsChestBodyPart(entity);
+// Identifies entity as a back body part, not a direction.
+Relation IsBackBodyPart(entity);
+// Identifies entity as a stomach.
+Relation IsStomach(entity);
+// Identifies entity as a leg.
+Relation IsLeg(entity);
+// Identifies entity as a knee.
+Relation IsKnee(entity);
+// Identifies entity as a foot.
+Relation IsFoot(entity);
+// Identifies entity as a toe.
+Relation IsToe(entity);
+// Identifies entity as skin.
+Relation IsSkin(entity);
+// Identifies entity as a bone.
+Relation IsBone(entity);
+// Identifies entity as a heart.
+Relation IsHeart(entity);
+// Identifies entity as a tail.
+Relation IsTail(entity);
+// Identifies entity as a wing.
+Relation IsWing(entity);
+// Identifies entity as a feather.
+Relation IsFeather(entity);
+// Identifies entity as fur.
+Relation IsFur(entity);
+// Identifies entity as a paw.
+Relation IsPaw(entity);
+// Identifies entity as a claw.
+Relation IsClaw(entity);
+// Identifies entity as a beak.
+Relation IsBeak(entity);
+// Identifies entity as a horn.
+Relation IsHorn(entity);
+// Identifies entity as a hoof.
+Relation IsHoof(entity);
+// Identifies entity as a fin.
+Relation IsFin(entity);
+// Identifies entity as a whisker.
+Relation IsWhisker(entity);
+// Identifies entity as clothing.
+Relation IsClothing(entity);
+// Identifies entity as a shirt.
+Relation IsShirt(entity);
+// Identifies entity as a T-shirt.
+Relation IsTShirt(entity);
+// Identifies entity as a sweater.
+Relation IsSweater(entity);
+// Identifies entity as a jacket.
+Relation IsJacket(entity);
+// Identifies entity as a coat.
+Relation IsCoat(entity);
+// Identifies entity as a raincoat.
+Relation IsRaincoat(entity);
+// Identifies entity as a dress.
+Relation IsDress(entity);
+// Identifies entity as a skirt.
+Relation IsSkirt(entity);
+// Identifies entity as trousers or pants.
+Relation IsTrousers(entity);
+// Identifies entity as shorts.
+Relation IsShorts(entity);
+// Identifies entity as a sock.
+Relation IsSock(entity);
+// Identifies entity as a shoe.
+Relation IsShoe(entity);
+// Identifies entity as a boot.
+Relation IsBoot(entity);
+// Identifies entity as a sandal.
+Relation IsSandal(entity);
+// Identifies entity as a slipper.
+Relation IsSlipper(entity);
+// Identifies entity as a hat.
+Relation IsHat(entity);
+// Identifies entity as a cap.
+Relation IsCap(entity);
+// Identifies entity as a scarf.
+Relation IsScarf(entity);
+// Identifies entity as a glove.
+Relation IsGlove(entity);
+// Identifies entity as a mitten.
+Relation IsMitten(entity);
+// Identifies entity as a belt.
+Relation IsBelt(entity);
+// Identifies entity as an apron.
+Relation IsApron(entity);
+// Identifies entity as pajamas or sleepwear.
+Relation IsPajamas(entity);
+// Identifies entity as a costume.
+Relation IsCostume(entity);
+// Identifies entity as a uniform worn for a role or organization.
+Relation IsUniform(entity);
+// Identifies entity as a swimsuit.
+Relation IsSwimsuit(entity);
+// Identifies entity as a helmet.
+Relation IsHelmet(entity);
+// Identifies entity as eyewear, not drinking vessels.
+Relation IsGlasses(entity);
+// Identifies entity as sunglasses.
+Relation IsSunglasses(entity);
+// Identifies entity as a vehicle.
+Relation IsVehicle(entity);
+// Identifies entity as a car.
+Relation IsCar(entity);
+// Identifies entity as a bus.
+Relation IsBus(entity);
+// Identifies entity as a truck.
+Relation IsTruck(entity);
+// Identifies entity as a van.
+Relation IsVan(entity);
+// Identifies entity as a taxi.
+Relation IsTaxi(entity);
+// Identifies entity as a tractor.
+Relation IsTractor(entity);
+// Identifies entity as a fire engine.
+Relation IsFireEngine(entity);
+// Identifies entity as an ambulance.
+Relation IsAmbulance(entity);
+// Identifies entity as a bicycle.
+Relation IsBicycle(entity);
+// Identifies entity as a tricycle.
+Relation IsTricycle(entity);
+// Identifies entity as a scooter.
+Relation IsScooter(entity);
+// Identifies entity as a skateboard.
+Relation IsSkateboard(entity);
+// Identifies entity as a roller skate.
+Relation IsRollerSkate(entity);
+// Identifies entity as a sled.
+Relation IsSled(entity);
+// Identifies entity as a wagon.
+Relation IsWagon(entity);
+// Identifies entity as a cart.
+Relation IsCart(entity);
+// Identifies entity as a stroller.
+Relation IsStroller(entity);
+// Identifies entity as a wheelchair.
+Relation IsWheelchair(entity);
+// Identifies entity as a train.
+Relation IsTrain(entity);
+// Identifies entity as a boat.
+Relation IsBoat(entity);
+// Identifies entity as a ship.
+Relation IsShip(entity);
+// Identifies entity as a canoe.
+Relation IsCanoe(entity);
+// Identifies entity as a raft.
+Relation IsRaft(entity);
+// Identifies entity as a submarine.
+Relation IsSubmarine(entity);
+// Identifies entity as an airplane.
+Relation IsAirplane(entity);
+// Identifies entity as a helicopter.
+Relation IsHelicopter(entity);
+// Identifies entity as a rocket.
+Relation IsRocket(entity);
+// Identifies entity as a hot air balloon.
+Relation IsHotAirBalloon(entity);
+// Identifies entity as a wheel.
+Relation IsWheel(entity);
+// Identifies entity as an engine.
+Relation IsEngine(entity);
+// Identifies entity as a seat.
+Relation IsSeat(entity);
+// Identifies entity as a sail.
+Relation IsSail(entity);
+// Identifies entity as an oar.
+Relation IsOar(entity);
+// Identifies entity as an anchor.
+Relation IsAnchor(entity);
+// Classifies entity as railway track, not an athletics track or a footprint.
+Relation IsRailTrack(entity);
