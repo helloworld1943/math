@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-from AI.worlds import DEFAULT_REGISTRY, World
+from AI.worlds import DEFAULT_REGISTRY, Signature, World
 
 
 ROOT = Path(__file__).parent
@@ -18,6 +18,13 @@ ALLOWED_PAYLOADS = frozenset({
     "merge_OrganizationName", "merge_CountryName", "merge_CityName", "merge_PlaceName",
 })
 TermFinder = Callable[[str, dict[str, int]], tuple[str, ...]]
+GRAMMAR_MODEL = "partial-role-views"
+
+
+def binding_contract(signature: Signature) -> tuple[str, str, str]:
+    if len(signature.roles) == 1:
+        return "", "", "unary-target"
+    return signature.roles[0], ",".join(signature.roles[1:]), GRAMMAR_MODEL
 
 
 def descriptions(world: World) -> dict[str, tuple[str, str]]:
@@ -59,6 +66,8 @@ def migration_sources() -> dict[str, tuple[str, ...]]:
         for target in mapping.get("targets", [mapping.get("target")]):
             if target is not None:
                 result.setdefault(target, []).append(source.split("_", 1)[1])
+    for source, mapping in manifest["partial_role_revision"]["mappings"].items():
+        result.setdefault(mapping["target"], []).append(source.split("_", 1)[1])
     return {target: tuple(dict.fromkeys(names)) for target, names in result.items()}
 
 
@@ -68,6 +77,18 @@ def structure(world: World, readings: dict[str, tuple[str, str]]) -> dict:
         sections[filename] += 1
     return {
         "world": world.name,
+        "grammar_model": GRAMMAR_MODEL,
+        "runtime_migrated": False,
+        "programs_migrated": False,
+        "multi_role_binding_policy": {
+            "first_role": "existing non-root context anchor",
+            "later_roles": "partial named map; bind only stated participants",
+            "minimum_bound_later_roles": 1,
+            "participants": "proper descendants; each view needs its own direct-child witness",
+            "canonical_identity": ["anchor", "qualified_relation"],
+            "merge": "compatible union; conflicting roles or payloads are errors",
+            "reference_nodes": False,
+        },
         "definitions": len(world.signatures),
         "commented_definitions": len(readings),
         "files": sections,
@@ -89,7 +110,8 @@ def build_corpus(corpus: str, source: Path, output: Path, finder: TermFinder) ->
     origins = migration_sources()
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer)
-    writer.writerow(("file", "relation", "roles", "payload_permitted", "reading",
+    writer.writerow(("file", "relation", "roles", "anchor_role", "bindable_roles", "binding_model",
+                     "payload_permitted", "reading",
                      "lexical_evidence_term:tokens:documents"))
     supported = 0
     for qualified, signature in world.signatures.items():
@@ -102,6 +124,7 @@ def build_corpus(corpus: str, source: Path, output: Path, finder: TermFinder) ->
         supported += bool(evidence)
         filename, reading = readings[qualified]
         writer.writerow((filename, qualified, ",".join(signature.roles),
+                         *binding_contract(signature),
                          str(signature.payload).lower(), reading,
                          "; ".join(f"{term}:{analysis['word_counts'][term]}:"
                                    f"{analysis['document_counts'][term]}" for term in evidence)))

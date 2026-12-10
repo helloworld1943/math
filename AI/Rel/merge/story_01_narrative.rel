@@ -1,4 +1,6 @@
-// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// Canonical vocabulary for grammar-meta's partial-role and noncreating-view model.
+// Multi-role signatures list available roles, not mandatory complete tuples; views allocate no reference nodes.
+// Bind proper descendants with a direct-child witness; merge compatible roles per anchor/relation.
 // String values are restricted to typed names, Time, DateTime and Number.
 // Identifies entity as a complete narrative.
 Relation IsStory(entity);
@@ -152,15 +154,15 @@ Relation Motivates(motivation,reason,action);
 Relation ConditionFor(conditional,antecedent,consequent);
 // In contrast, first and second are presented as contrasting.
 Relation Contrasts(contrast,first,second);
-// In explanation, reason explains claim.
-Relation Explains(explanation,reason,claim);
+// Describes reason offered for claim, optionally attributed to source; source omission does not make the explanation universally true.
+Relation Explains(explanation,source,reason,claim);
 // In support, evidence is presented as supporting claim without executing an inference.
 Relation SupportsClaim(support,evidence,claim);
 // In attribution, content is attributed to source without independently endorsing it.
 Relation Attributes(attribution,content,source);
 // In topic, content concerns subject.
 Relation About(topic,content,subject);
-// In identity, mention refers to referent without merging their graph nodes.
+// In identity, mention denotes referent as a semantic coreference assertion; neither participant is a proxy or reference-node allocation.
 Relation Corefers(identity,mention,referent);
 // In identity, first and second represent distinct referents.
 Relation Distinct(identity,first,second);

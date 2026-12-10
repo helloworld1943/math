@@ -1,4 +1,6 @@
-// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// Canonical vocabulary for grammar-meta's partial-role and noncreating-view model.
+// Multi-role signatures list available roles, not mandatory complete tuples; views allocate no reference nodes.
+// Bind proper descendants with a direct-child witness; merge compatible roles per anchor/relation.
 // String values are restricted to typed names, Time, DateTime and Number.
 // In event, traveler goes.
 Relation Goes(event,traveler);
@@ -76,10 +78,10 @@ Relation Glides(event,glider);
 Relation Lands(event,traveler,landing);
 // In event, traveler takes off from departure, not removes clothing.
 Relation TakesOff(event,traveler,departure);
-// In event, traveler travels.
-Relation Travels(event,traveler);
-// In event, traveler reaches destination.
-Relation Arrives(event,traveler,destination);
+// Describes travel: traveler moves from origin to destination; unknown endpoints remain unspecified.
+Relation Travels(event,traveler,origin,destination);
+// Describes an arrival: traveler reaches destination at time; traveler may be a person, group or vehicle.
+Relation Arrives(event,traveler,destination,time);
 // In event, traveler departs from origin.
 Relation Leaves(event,traveler,origin);
 // In event, actor moves into interior.
@@ -240,8 +242,8 @@ Relation Plants(event,gardener,plant,ground);
 Relation Waters(event,gardener,plant);
 // In event, picker removes fruit from plant.
 Relation PicksFruit(event,picker,fruit,plant);
-// In event, harvester gathers crop.
-Relation Harvests(event,harvester,crop);
+// Describes harvesting: harvester gathers crop with stated quantity; harvester need not be classified as a farmer.
+Relation Harvests(event,harvester,crop,quantity);
 // In event, growingEntity grows.
 Relation Grows(event,growingEntity);
 // In event, plant blooms.
@@ -250,8 +252,8 @@ Relation Blooms(event,plant);
 Relation Wilts(event,plant);
 // In event, seed sprouts.
 Relation Sprouts(event,seed);
-// In event, builder constructs construction.
-Relation Builds(event,builder,construction);
+// Describes construction: builder creates construction at place; bind only stated roles.
+Relation Builds(event,builder,construction,place);
 // In event, maker creates product.
 Relation Makes(event,maker,product);
 // In event, repairer repairs item.
@@ -396,10 +398,9 @@ Relation Shrugs(event,actor);
 Relation Claps(event,actor);
 // In event, actor cheers for celebrated.
 Relation Cheers(event,actor,celebrated);
-// In event, player takes part in activity.
-Relation Plays(event,player,activity);
-// In event, player plays with partner using toy.
-Relation PlaysWith(event,player,partner,toy);
+// Describes recreational play: player participates in activity with partner or toy when stated; no missing participant is invented.
+Relation Plays(event,player,activity,partner,toy);
+
 // In event, rider rides vehicle.
 Relation Rides(event,rider,vehicle);
 // In event, driver operates vehicle.
@@ -418,8 +419,8 @@ Relation Races(event,competitor,opponent,course);
 Relation Wins(event,winner,contest);
 // In event, loser loses contest, not a misplaced item.
 Relation LosesContest(event,loser,contest);
-// In event, player scores point.
-Relation Scores(event,player,point);
+// Describes scoring: player scores point or stated quantity in match; a point entity is not the numeric quantity.
+Relation Scores(event,player,point,quantity,match);
 // In event, learner practices skill.
 Relation Practices(event,learner,skill);
 // In event, actor attempts action without implying success.
@@ -438,8 +439,8 @@ Relation Waits(event,waiter,awaited);
 Relation Hurries(event,actor,destination);
 // In event, helper assists beneficiary with task.
 Relation Helps(event,helper,beneficiary,task);
-// In event, rescuer saves endangered from danger.
-Relation Rescues(event,rescuer,endangered);
+// Describes a rescue: rescuer rescues endangered at place; bind only the participants and place actually supplied.
+Relation Rescues(event,rescuer,endangered,place);
 // In event, protector guards protected against threat.
 Relation Protects(event,protector,protected,threat);
 // In event, comforter comforts distressed.

@@ -1,4 +1,6 @@
-// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// Canonical vocabulary for grammar-meta's partial-role and noncreating-view model.
+// Multi-role signatures list available roles, not mandatory complete tuples; views allocate no reference nodes.
+// Bind proper descendants with a direct-child witness; merge compatible roles per anchor/relation.
 // String values are restricted to typed names, Time, DateTime and Number.
 // Identifies entity as a time.
 Relation IsTime(entity);

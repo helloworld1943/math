@@ -1,4 +1,6 @@
-// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// Canonical vocabulary for grammar-meta's partial-role and noncreating-view model.
+// Multi-role signatures list available roles, not mandatory complete tuples; views allocate no reference nodes.
+// Bind proper descendants with a direct-child witness; merge compatible roles per anchor/relation.
 // String values are restricted to typed names, Time, DateTime and Number.
 // Classifies entity as an article.
 Relation IsArticle(entity);
@@ -124,8 +126,8 @@ Relation Edits(editing,editor,article);
 Relation Syndicates(syndication,distributor,article,outlet);
 // In interview, interviewer questions interviewee about topic.
 Relation Interviews(interview,interviewer,interviewee,topic);
-// In announcement, speaker announces content without guaranteeing its realization.
-Relation Announces(announcement,speaker,content);
+// Describes speaker announcing content to audience; neither announcement nor audience binding guarantees realization of content.
+Relation Announces(announcement,speaker,audience,content);
 // In confirmation, source presents content as confirmed within that attribution.
 Relation Confirms(confirmation,source,content);
 // In allegation, source alleges content without establishing its truth.
@@ -134,8 +136,8 @@ Relation Alleges(allegation,source,content);
 Relation Disputes(dispute,source,content);
 // In acknowledgment, source acknowledges content.
 Relation Acknowledges(acknowledgment,source,content);
-// In clarification, source clarifies content.
-Relation Clarifies(clarification,source,content);
+// Describes source clarifying content for listener; recipient omission does not invent an audience.
+Relation Clarifies(clarification,source,listener,content);
 // In correction, publisher replaces original with replacement.
 Relation Corrects(correction,publisher,original,replacement);
 // In retraction, publisher withdraws content.
@@ -146,8 +148,7 @@ Relation Updates(update,publisher,article,content);
 Relation Predicts(prediction,forecaster,content);
 // In estimation, estimator estimates quantity rather than exactly measuring it.
 Relation Estimates(estimation,estimator,quantity);
-// In explanation, source offers reason for claim.
-Relation ExplainsBySource(explanation,source,claim,reason);
+
 // In citation, author cites source in support of claim.
 Relation Cites(citation,author,source,claim);
 // In contradiction, evidence is presented as contradicting claim.

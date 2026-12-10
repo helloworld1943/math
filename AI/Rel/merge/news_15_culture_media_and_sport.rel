@@ -1,4 +1,6 @@
-// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// Canonical vocabulary for grammar-meta's partial-role and noncreating-view model.
+// Multi-role signatures list available roles, not mandatory complete tuples; views allocate no reference nodes.
+// Bind proper descendants with a direct-child witness; merge compatible roles per anchor/relation.
 // String values are restricted to typed names, Time, DateTime and Number.
 // Classifies entity as culture.
 Relation IsCulture(entity);
@@ -164,8 +166,7 @@ Relation IsWorldCup(entity);
 Relation CreatesWork(creation,creator,work);
 // In exhibition, gallery displays artwork during period.
 Relation Exhibits(exhibition,gallery,artwork,period);
-// In performance, performer presents work at venue.
-Relation PerformsAt(performance,performer,work,venue);
+
 // In release, studio releases film in market.
 Relation ReleasesFilm(release,studio,film,market);
 // In publication, publisher publishes author's book.
@@ -198,8 +199,7 @@ Relation Competes(competition,competitor,opponent,event);
 Relation Defeats(result,winner,loser,match);
 // In result, firstTeam and secondTeam draw match.
 Relation DrawsMatch(result,firstTeam,secondTeam,match);
-// In score, scorer scores quantity in match.
-Relation ScoresInMatch(score,scorer,quantity,match);
+
 // In assist, player assists scorer in match.
 Relation AssistsGoal(assist,player,scorer,match);
 // In victory, winner wins tournament.

@@ -1,4 +1,4 @@
-"""Embed the exact physical u+ graph, without projections or collapsed references."""
+"""Embed the current program's normalized partial-role/view graph."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import json
 import re
 from pathlib import Path
 
-from AI.nod_lan.semantic_graph import parse_rel
+from .view_graph import parse_view_graph
 
 
 ROOT = Path(__file__).parent
@@ -18,7 +18,7 @@ PAGE = ROOT / "australia_china_missile_test.html"
 
 def build(output: Path = PAGE) -> dict:
     source = SOURCE.read_text(encoding="utf-8")
-    graph = parse_rel(source)
+    graph = parse_view_graph(source)
     physical = graph.diagram()
     nodes = physical["nodes"]
     by_id = {node["id"]: node for node in nodes}

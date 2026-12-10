@@ -1,4 +1,6 @@
-// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// Canonical vocabulary for grammar-meta's partial-role and noncreating-view model.
+// Multi-role signatures list available roles, not mandatory complete tuples; views allocate no reference nodes.
+// Bind proper descendants with a direct-child witness; merge compatible roles per anchor/relation.
 // String values are restricted to typed names, Time, DateTime and Number.
 // Classifies entity as infrastructure.
 Relation IsInfrastructure(entity);
@@ -106,8 +108,7 @@ Relation IsSewageSystem(entity);
 Relation IsDam(entity);
 // Classifies entity as a levee.
 Relation IsLevee(entity);
-// In construction, builder constructs asset at place.
-Relation BuildsAt(construction,builder,asset,place);
+
 // In approval, authority approves project without implying construction.
 Relation ApprovesProject(approval,authority,project);
 // In funding, funder assigns amount to project.
@@ -126,12 +127,10 @@ Relation Demolishes(demolition,actor,structure);
 Relation OpensRoute(opening,operator,route);
 // In closure, authority closes route for reason.
 Relation ClosesRoute(closure,authority,route,reason);
-// In travel, traveler moves from origin to destination.
-Relation TravelsBetween(travel,traveler,origin,destination);
+
 // In departure, vehicle leaves origin at time.
 Relation Departs(departure,vehicle,origin,time);
-// In arrival, vehicle reaches destination at time.
-Relation ArrivesAtTime(arrival,vehicle,destination,time);
+
 // In transport, vehicle carries quantity passengers.
 Relation CarriesPassengers(transport,vehicle,passengers,quantity);
 // In transport, vehicle carries quantity cargo.

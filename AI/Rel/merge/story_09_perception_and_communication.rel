@@ -1,4 +1,6 @@
-// Canonical merged vocabulary. Declarations only; no implicit inference or truth propagation.
+// Canonical vocabulary for grammar-meta's partial-role and noncreating-view model.
+// Multi-role signatures list available roles, not mandatory complete tuples; views allocate no reference nodes.
+// Bind proper descendants with a direct-child witness; merge compatible roles per anchor/relation.
 // String values are restricted to typed names, Time, DateTime and Number.
 // In event, observer sees observed.
 Relation Sees(event,observer,observed);
@@ -64,18 +66,17 @@ Relation Sings(event,singer,song);
 Relation Hums(event,hummer,tune);
 // In event, musician plays music on instrument.
 Relation PlaysMusic(event,musician,instrument,music);
-// In event, performer presents performance.
-Relation Performs(event,performer,performance);
+// Describes a performance: performer presents performance at venue; omitted venue remains unspecified.
+Relation Performs(event,performer,performance,venue);
 // In event, actor performs role.
 Relation ActsRole(event,actor,role);
 // In event, photographer creates photo of subject.
 Relation TakesPhoto(event,photographer,subject,photo);
 // In event, recorder makes recording of content.
 Relation Records(event,recorder,content,recording);
-// In event, speaker expresses content without independently asserting its truth.
-Relation Says(event,speaker,content);
-// In event, speaker tells listener content.
-Relation Tells(event,speaker,listener,content);
+// Describes speaker expressing content, optionally to listener; reported or quoted content stays within its assertion scope.
+Relation Says(event,speaker,listener,content);
+
 // In event, speaker asks listener question.
 Relation Asks(event,speaker,listener,question);
 // In event, speaker gives listener answer.
@@ -92,8 +93,7 @@ Relation Whispers(event,speaker,listener,content);
 Relation Shouts(event,speaker,listener,content);
 // In event, speaker exclaims content.
 Relation Exclaims(event,speaker,content);
-// In event, speaker announces content to audience.
-Relation AnnouncesTo(event,speaker,audience,content);
+
 // In event, speaker explains content to listener.
 Relation ExplainsTo(event,speaker,listener,content);
 // In event, speaker describes subject to listener.
@@ -180,8 +180,7 @@ Relation KeepsSecret(event,keeper,secret);
 Relation Reveals(event,speaker,listener,secret);
 // In event, person interprets content incorrectly.
 Relation Misunderstands(event,person,content);
-// In event, speaker makes content clearer to listener.
-Relation ClarifiesTo(event,speaker,listener,content);
+
 // In event, actor prints text on surface.
 Relation Prints(event,actor,text,surface);
 // In event, signer signs document.

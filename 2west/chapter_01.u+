@@ -1,0 +1,523 @@
+import merge;
+
+global {
+    x1 @merge_IsStory {
+        node x2 @merge_IsMonkey;
+        x3 @merge_IsGroup [
+            x4 @merge_IsEpisode {
+                x5 @merge_IsInterval @merge_HasDuration @merge_HasQuantity {
+                    node x6 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P129600Y");
+                    node x7 @merge_HasQuantity.quantity @merge_IsQuantity @merge_Number("12");
+                    x8 @merge_HasQuantity.subject @merge_IsGroup [
+                        x9 @merge_IsInterval @merge_HasDuration @merge_Time("Zi") {
+                            node x10 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x11 @merge_IsInterval @merge_HasDuration @merge_Time("Chou") {
+                            node x12 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x13 @merge_IsInterval @merge_HasDuration @merge_Time("Yin") {
+                            node x14 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x15 @merge_IsInterval @merge_HasDuration @merge_Time("Mao") {
+                            node x16 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x17 @merge_IsInterval @merge_HasDuration @merge_Time("Chen") {
+                            node x18 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x19 @merge_IsInterval @merge_HasDuration @merge_Time("Si") {
+                            node x20 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x21 @merge_IsInterval @merge_HasDuration @merge_Time("Wu") {
+                            node x22 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x23 @merge_IsInterval @merge_HasDuration @merge_Time("Wei") {
+                            node x24 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x25 @merge_IsInterval @merge_HasDuration @merge_Time("Shen") {
+                            node x26 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x27 @merge_IsInterval @merge_HasDuration @merge_Time("Yu") {
+                            node x28 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x29 @merge_IsInterval @merge_HasDuration @merge_Time("Xu") {
+                            node x30 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                        x31 @merge_IsInterval @merge_HasDuration @merge_Time("Hai") {
+                            node x32 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P10800Y");
+                        }
+                    ]
+                }
+                x33 @merge_Makes {
+                    node x34 @merge_Makes.maker @merge_PersonName("Pan Gu");
+                    x35 @merge_Makes.product @merge_IsGroup [
+                        x36 @merge_IsEvent @merge_HasResult {
+                            x37 @merge_HasResult.result @merge_IsSky {
+                                node x38 @merge_IsSun;
+                                node x39 @merge_IsMoon;
+                                node x40 @merge_IsStar @merge_IsGroup;
+                            }
+                        }
+                        x41 @merge_IsEvent @merge_HasResult {
+                            x42 @merge_HasResult.result @merge_IsGroup {
+                                node x43 @merge_IsWater;
+                                node x44 @merge_IsFire;
+                                node x45 @merge_IsMountain @merge_IsGroup;
+                                node x46 @merge_IsStone @merge_IsGroup;
+                                node x47 @merge_IsSoil;
+                            }
+                        }
+                        x48 @merge_IsEvent @merge_HasResult {
+                            x49 @merge_HasResult.result @merge_IsGroup {
+                                node x50 @merge_IsPerson @merge_IsGroup;
+                                node x51 @merge_IsAnimal @merge_IsGroup;
+                                node x52 @merge_IsBird @merge_IsGroup;
+                            }
+                        }
+                    ]
+                }
+                node x53 @merge_IsDuration @merge_Time("P5400Y");
+            }
+            x54 @merge_IsEpisode {
+                x55 @merge_IsGroup {
+                    node x56 @merge_IsRegion @merge_PlaceName("East Purvavideha");
+                    node x57 @merge_IsRegion @merge_PlaceName("West Aparagodaniya");
+                    node x58 @merge_IsRegion @merge_PlaceName("South Jambudvipa");
+                    node x59 @merge_IsRegion @merge_PlaceName("North Uttarakuru");
+                }
+                x60 @merge_LocatedIn @merge_Near {
+                    node x61 @merge_Near.first @merge_IsCountry @merge_CountryName("Aolai");
+                    node x62 @merge_LocatedIn.container @merge_Near.second @merge_IsOcean @merge_PlaceName("Eastern Sea");
+                    x63 @merge_LocatedIn.entity @merge_IsMountain @merge_PlaceName("Flower-Fruit Mountain") {
+                        node x64 @merge_IsPine @merge_IsGroup;
+                        node x65 @merge_IsFlower @merge_IsGroup;
+                        node x66 @merge_IsDeer @merge_IsGroup;
+                        node x67 @merge_IsFox @merge_IsGroup;
+                        node x68 @merge_IsDragon @merge_IsGroup;
+                        node x69 @merge_IsUnicorn;
+                    }
+                }
+            }
+            x70 @merge_IsEpisode {
+                x71 @merge_Bursts @merge_HasResult @merge_MadeOf {
+                    x72 @merge_Bursts.item @merge_MadeOf.item @merge_IsStone @merge_IsMagical {
+                        node x73 @merge_IsQuantity @merge_Number("9");
+                        node x74 @merge_IsQuantity @merge_Number("8");
+                    }
+                    node x75 @merge_MadeOf.substance @merge_IsStone;
+                    x76 @merge_HasResult.result @merge_IsState {
+                        node x77 @merge_IsEgg @merge_IsStone @merge_IsRound;
+                    }
+                }
+                x78 @merge_IsState @merge_IsMagical {
+                    node x79 @merge_IsWind;
+                    node x80 @merge_IsBody;
+                    node x81 @merge_IsEye @merge_IsGroup;
+                    node x82 @merge_IsArm @merge_IsGroup;
+                }
+            }
+            x83 @merge_IsEpisode {
+                x84 @merge_IsEvent @merge_Shines @merge_HasOrigin @merge_HasDestination {
+                    node x85 @merge_Shines.lightSource @merge_IsEye @merge_IsGroup;
+                    node x86 @merge_HasOrigin.origin @merge_IsMountain @merge_PlaceName("Flower-Fruit Mountain");
+                    node x87 @merge_HasDestination.destination @merge_IsPalace @merge_PlaceName("Palace of the Polestar");
+                }
+                x88 @merge_Orders {
+                    node x89 @merge_Orders.speaker @merge_IsKing @merge_PersonName("Jade Emperor");
+                    x90 @merge_Orders.listener @merge_IsGroup {
+                        node x91 @merge_PersonName("Thousand-Mile Eye");
+                        node x92 @merge_PersonName("Fair-Wind Ear");
+                    }
+                    x93 @merge_Orders.action @merge_IsAction @merge_Hypothetical @merge_Opens @merge_LooksAt {
+                        node x94 @merge_Opens.item @merge_IsGate @merge_PlaceName("South Heaven Gate");
+                        node x95 @merge_LooksAt.target @merge_IsEvent;
+                    }
+                }
+                x96 @merge_Reports {
+                    x97 @merge_Reports.content @merge_IsProposition @merge_Quoted @merge_HasOrigin {
+                        node x98 @merge_HasOrigin.origin @merge_IsMountain @merge_PlaceName("Flower-Fruit Mountain");
+                    }
+                }
+                x99 @merge_Says {
+                    x100 @merge_Says.content @merge_IsProposition @merge_Quoted {
+                        node x101 @merge_IsOrdinary;
+                    }
+                }
+            }
+            x102 @merge_IsEpisode {
+                x103 @merge_Eats @merge_Drinks {
+                    x104 @merge_Eats.food @merge_IsGroup {
+                        node x105 @merge_IsGrass;
+                        node x106 @merge_IsFruit @merge_IsFruit;
+                    }
+                    node x107 @merge_Drinks.beverage @merge_IsWater;
+                }
+                x108 @merge_IsGroup {
+                    node x109 @merge_IsTiger;
+                    node x110 @merge_IsLizard;
+                    node x111 @merge_IsWolf;
+                    node x112 @merge_IsLeopard;
+                    node x113 @merge_IsDeer;
+                }
+                x114 @merge_Plays @merge_IsActivity {
+                    x115 @merge_Plays.activity @merge_IsGame @merge_IsGroup {
+                        node x116 @merge_IsPebble @merge_IsGroup;
+                        node x117 @merge_IsBranch @merge_IsGroup;
+                    }
+                }
+                x118 @merge_Washes @merge_OccursAt {
+                    node x119 @merge_Washes.item @merge_IsBody;
+                    node x120 @merge_OccursAt.place @merge_IsStream;
+                }
+            }
+            x121 @merge_IsEpisode {
+                x122 @merge_Explores @merge_HasResult {
+                    node x123 @merge_Explores.place @merge_IsStream;
+                    node x124 @merge_HasResult.result @merge_IsWaterfall;
+                }
+                x125 @merge_Promises {
+                    x126 @merge_Promises.content @merge_IsPromise @merge_Quoted @merge_Conditional {
+                        x127 @merge_IsAction @merge_Hypothetical @merge_Enters @merge_Exits {
+                            node x128 @merge_Enters.interior @merge_Exits.interior @merge_IsPlace;
+                        }
+                        node x129 @merge_IsKing;
+                    }
+                }
+                x130 @merge_Finds @merge_Enters {
+                    x131 @merge_Finds.found @merge_Enters.interior @merge_IsCave @merge_IsHome @merge_PlaceName("Water-Curtain Cave") {
+                        node x132 @merge_IsBridge @merge_IsMetal;
+                        node x133 @merge_IsBed @merge_IsStone @merge_IsGroup;
+                        node x134 @merge_IsBench @merge_IsStone @merge_IsGroup;
+                        node x135 @merge_IsStove @merge_IsStone @merge_IsGroup;
+                        node x136 @merge_IsPot @merge_IsStone @merge_IsGroup;
+                        node x137 @merge_IsBowl @merge_IsStone @merge_IsGroup;
+                        node x138 @merge_IsStone @merge_IsSign;
+                    }
+                }
+            }
+            x139 @merge_IsEpisode {
+                x140 @merge_Says {
+                    x141 @merge_Says.content @merge_IsProposition @merge_Quoted {
+                        node x142 @merge_IsShelter @merge_IsLarge;
+                    }
+                }
+                x143 @merge_Enters @merge_Leads {
+                    x144 @merge_Enters.actor @merge_Leads.group @merge_IsMonkey @merge_IsGroup {
+                        node x145 @merge_IsBrave @merge_IsGroup;
+                        node x146 @merge_IsAfraid @merge_IsGroup;
+                    }
+                }
+                x147 @merge_Requests {
+                    x148 @merge_Requests.action @merge_IsRequest @merge_Quoted @merge_IsGoal {
+                        node x149 @merge_IsKing;
+                    }
+                }
+                x150 @merge_HasResult {
+                    node x151 @merge_IsPublicOffice;
+                    node x152 @merge_IsKing @merge_IsBeautiful;
+                    node x153 @merge_HasResult.result @merge_IsState @merge_IsHappy;
+                }
+            }
+            x154 @merge_IsEpisode {
+                x155 @merge_Appoints {
+                    node x156 @merge_Appoints.appointee @merge_IsGroup;
+                    node x157 @merge_Appoints.position @merge_IsMinister @merge_IsGroup;
+                }
+                x158 @merge_IsGroup {
+                    x159 @merge_IsActivity @merge_Habitual @merge_OccursWhen @merge_OccursAt {
+                        node x160 @merge_OccursWhen.time @merge_IsMorning;
+                        node x161 @merge_OccursAt.place @merge_IsMountain @merge_PlaceName("Flower-Fruit Mountain");
+                    }
+                    x162 @merge_LivesAt @merge_SleepsAt @merge_Habitual {
+                        node x163 @merge_LivesAt.place @merge_SleepsAt.place @merge_IsCave @merge_PlaceName("Water-Curtain Cave");
+                    }
+                    x164 @merge_Gathers @merge_OccursWhen {
+                        node x165 @merge_OccursWhen.time @merge_IsSpringSeason;
+                        node x166 @merge_Gathers.items @merge_IsFlower @merge_IsGroup;
+                    }
+                    x167 @merge_Gathers @merge_OccursWhen {
+                        node x168 @merge_OccursWhen.time @merge_IsSummer;
+                        node x169 @merge_Gathers.items @merge_IsFruit @merge_IsGroup;
+                    }
+                    x170 @merge_Gathers @merge_OccursWhen {
+                        node x171 @merge_OccursWhen.time @merge_IsAutumn;
+                        node x172 @merge_Gathers.items @merge_IsNut @merge_IsGroup;
+                    }
+                    x173 @merge_Searches @merge_OccursWhen {
+                        node x174 @merge_OccursWhen.time @merge_IsWinter;
+                        node x175 @merge_Searches.sought @merge_IsRoot @merge_IsGroup;
+                    }
+                }
+                x176 @merge_IsInterval @merge_HasDuration @merge_RangesFromTo {
+                    node x177 @merge_HasDuration.duration @merge_RangesFromTo.quantity @merge_IsDuration;
+                    node x178 @merge_RangesFromTo.lower @merge_IsDuration @merge_Time("P300Y");
+                    node x179 @merge_RangesFromTo.upper @merge_IsDuration @merge_Time("P400Y");
+                }
+            }
+            x180 @merge_IsEpisode {
+                x181 @merge_IsEvent @merge_OccursAt @merge_HasResult {
+                    node x182 @merge_OccursAt.place @merge_IsParty;
+                    node x183 @merge_HasResult.result @merge_IsState @merge_IsSad;
+                }
+                x184 @merge_IsProposition @merge_Future @merge_Hypothetical {
+                    node x185 @merge_IsState @merge_IsOld @merge_IsWeak;
+                }
+                x186 @merge_Advises {
+                    node x187 @merge_Advises.speaker @merge_IsMonkey;
+                    x188 @merge_Advises.action @merge_IsPlan @merge_Quoted @merge_Hypothetical @merge_Searches {
+                        node x189 @merge_Searches.sought @merge_IsTeacher @merge_IsGroup;
+                    }
+                }
+                x190 @merge_IsProposition @merge_Quoted @merge_Plans {
+                    x191 @merge_Plans.plan @merge_IsPlan @merge_Future @merge_Hypothetical @merge_Searches @merge_HasPurpose {
+                        node x192 @merge_Searches.sought @merge_IsTeacher @merge_IsWise @merge_IsGroup;
+                        node x193 @merge_HasPurpose.purpose @merge_IsGoal @merge_IsYoung;
+                    }
+                }
+            }
+            x194 @merge_IsEpisode {
+                x195 @merge_Gathers {
+                    x196 @merge_Gathers.items @merge_IsFood @merge_IsGroup {
+                        node x197 @merge_IsFruit @merge_IsPeach;
+                        node x198 @merge_IsFruit @merge_IsPlum;
+                        node x199 @merge_IsFruit @merge_IsCherry;
+                        node x200 @merge_IsFruit @merge_IsPear;
+                        node x201 @merge_IsFruit @merge_IsGrape;
+                        node x202 @merge_IsFruit @merge_IsWatermelon;
+                        node x203 @merge_IsAlmond @merge_IsGroup;
+                        node x204 @merge_IsTea;
+                        node x205 @merge_IsSoup;
+                        node x206 @merge_IsRoot @merge_IsGroup;
+                    }
+                }
+                x207 @merge_IsParty @merge_HasDuration @merge_Offers {
+                    node x208 @merge_HasDuration.duration @merge_IsDuration @merge_Time("P1D");
+                    x209 @merge_Offers.theme @merge_IsGroup {
+                        node x210 @merge_IsFlower @merge_IsGroup;
+                        node x211 @merge_IsFruit @merge_IsGroup;
+                        node x212 @merge_IsDrink @merge_IsGroup;
+                    }
+                }
+                x213 @merge_Builds @merge_HasMaterial {
+                    node x214 @merge_Builds.construction @merge_IsRaft;
+                    node x215 @merge_HasMaterial.material @merge_IsWood @merge_IsPine;
+                }
+            }
+            x216 @merge_IsEpisode {
+                x217 @merge_Travels @merge_Sails @merge_HasReason {
+                    node x218 @merge_Sails.boat @merge_IsRaft @merge_IsWood;
+                    node x219 @merge_Travels.origin @merge_IsOcean @merge_PlaceName("Eastern Sea");
+                    node x220 @merge_Travels.destination @merge_IsRegion @merge_PlaceName("South Jambudvipa");
+                    node x221 @merge_HasReason.reason @merge_IsWind @merge_IsStrong;
+                }
+                x222 @merge_Lands @merge_HasResult {
+                    node x223 @merge_Lands.landing @merge_IsBeach;
+                    node x224 @merge_HasResult.result @merge_IsWater @merge_IsShallow;
+                }
+                x225 @merge_IsGroup {
+                    node x226 @merge_IsFisher @merge_IsGroup;
+                    node x227 @merge_IsClam @merge_IsGroup;
+                    node x228 @merge_IsSalt;
+                    node x229 @merge_IsTool @merge_IsGroup;
+                }
+                x230 @merge_Escapes {
+                    node x231 @merge_Escapes.escapee @merge_IsPerson @merge_IsAfraid @merge_IsGroup;
+                }
+                x232 @merge_Takes {
+                    node x233 @merge_Takes.item @merge_IsClothing;
+                    node x234 @merge_Takes.source @merge_IsMan;
+                }
+                x235 @merge_Copies {
+                    node x236 @merge_Copies.original @merge_IsHabit;
+                }
+            }
+            x237 @merge_IsEpisode {
+                x238 @merge_Searches @merge_Travels @merge_HasDuration @merge_RangesFromTo {
+                    node x239 @merge_Searches.sought @merge_IsTeacher;
+                    x240 @merge_Travels.destination @merge_IsGroup {
+                        node x241 @merge_IsCity @merge_IsGroup;
+                        node x242 @merge_IsTown @merge_IsGroup;
+                    }
+                    node x243 @merge_HasDuration.duration @merge_RangesFromTo.quantity @merge_IsDuration;
+                    node x244 @merge_RangesFromTo.lower @merge_IsDuration @merge_Time("P8Y");
+                    node x245 @merge_RangesFromTo.upper @merge_IsDuration @merge_Time("P9Y");
+                }
+                x246 @merge_IsProposition @merge_Opinion @merge_Wants {
+                    node x247 @merge_Wants.person @merge_IsPerson @merge_IsGroup;
+                    x248 @merge_Wants.desired @merge_IsGoal {
+                        node x249 @merge_IsWealth;
+                    }
+                }
+                x250 @merge_Builds {
+                    node x251 @merge_Builds.construction @merge_IsRaft @merge_IsWood;
+                }
+                x252 @merge_Travels {
+                    node x253 @merge_Travels.origin @merge_IsOcean @merge_PlaceName("Great Western Ocean");
+                    node x254 @merge_Travels.destination @merge_IsRegion @merge_PlaceName("West Aparagodaniya");
+                }
+            }
+            x255 @merge_IsEpisode {
+                x256 @merge_Explores {
+                    node x257 @merge_Explores.place @merge_IsMountain @merge_PlaceName("Mountain of Mind and Heart");
+                }
+                x258 @merge_Hears {
+                    node x259 @merge_Hears.sound @merge_IsSong;
+                }
+                x260 @merge_Cuts @merge_Sings @merge_Wears {
+                    node x261 @merge_Cuts.cutter @merge_Sings.singer @merge_Wears.wearer @merge_IsMan @merge_IsWorker;
+                    node x262 @merge_Cuts.item @merge_IsWood;
+                    node x263 @merge_Sings.song @merge_IsSong;
+                    x264 @merge_Wears.garment @merge_IsClothing @merge_IsGroup {
+                        node x265 @merge_IsHat;
+                        node x266 @merge_IsSandal @merge_IsGroup;
+                    }
+                }
+                x267 @merge_Denies {
+                    x268 @merge_Denies.content @merge_IsProposition @merge_Quoted @merge_Unverified {
+                        node x269 @merge_IsMagical;
+                    }
+                }
+                x270 @merge_Says {
+                    x271 @merge_Says.content @merge_IsProposition @merge_Quoted @merge_Teaches {
+                        node x272 @merge_Teaches.teacher @merge_IsTeacher @merge_IsNeighbor;
+                        node x273 @merge_Teaches.content @merge_IsSong;
+                    }
+                }
+            }
+            x274 @merge_IsEpisode {
+                x275 @merge_Says {
+                    x276 @merge_Says.content @merge_IsProposition @merge_Quoted {
+                        x277 @merge_IsInterval @merge_HasDuration @merge_RangesFromTo {
+                            node x278 @merge_HasDuration.duration @merge_RangesFromTo.quantity @merge_IsDuration;
+                            node x279 @merge_RangesFromTo.lower @merge_IsDuration @merge_Time("P8Y");
+                            node x280 @merge_RangesFromTo.upper @merge_IsDuration @merge_Time("P9Y");
+                        }
+                        x281 @merge_DiesFrom {
+                            node x282 @merge_DiesFrom.person @merge_IsFather;
+                        }
+                        node x283 @merge_IsProposition @merge_Negated;
+                        x284 @merge_CaresFor @merge_Cooks @merge_Serves {
+                            node x285 @merge_CaresFor.dependent @merge_Serves.recipient @merge_IsMother @merge_IsOld;
+                            node x286 @merge_Cooks.food @merge_Serves.food @merge_IsRice;
+                        }
+                        x287 @merge_Trades {
+                            node x288 @merge_Trades.firstItem @merge_IsWood;
+                            node x289 @merge_Trades.secondItem @merge_IsRice;
+                        }
+                        node x290 @merge_IsState @merge_IsPoor;
+                    }
+                }
+                x291 @merge_Refuses {
+                    x292 @merge_Refuses.offer @merge_IsRequest @merge_Quoted {
+                        node x293 @merge_IsJourney @merge_Hypothetical;
+                    }
+                }
+                x294 @merge_Advises {
+                    x295 @merge_Advises.action @merge_IsPlan @merge_Quoted @merge_Travels {
+                        node x296 @merge_Travels.destination @merge_IsCave @merge_PlaceName("Cave of Slanting Moon and Three Stars");
+                    }
+                }
+            }
+            x297 @merge_IsEpisode {
+                x298 @merge_Arrives {
+                    x299 @merge_Arrives.destination @merge_IsCave @merge_IsHome @merge_PlaceName("Cave of Slanting Moon and Three Stars") {
+                        node x300 @merge_IsDoor @merge_IsClosed;
+                        node x301 @merge_IsStone @merge_IsSign;
+                        node x302 @merge_IsPlant @merge_IsTall @merge_IsGroup;
+                        node x303 @merge_IsPine @merge_IsOld @merge_IsGroup;
+                    }
+                }
+                x304 @merge_Waits @merge_Eats @merge_OccursAt {
+                    node x305 @merge_Waits.awaited @merge_IsTeacher;
+                    node x306 @merge_Eats.food @merge_IsSeed;
+                    node x307 @merge_OccursAt.place @merge_IsBranch;
+                }
+                x308 @merge_Opens @merge_Greets {
+                    node x309 @merge_Opens.opener @merge_Greets.greeter @merge_IsBoy @merge_IsStudent;
+                    node x310 @merge_Opens.item @merge_IsDoor;
+                }
+                x311 @merge_Says {
+                    x312 @merge_Says.content @merge_IsProposition @merge_Quoted @merge_Orders {
+                        x313 @merge_Orders.action @merge_IsAction @merge_Hypothetical @merge_Welcomes {
+                            node x314 @merge_Welcomes.guest @merge_IsVisitor;
+                        }
+                    }
+                }
+            }
+            x315 @merge_IsEpisode {
+                x316 @merge_Enters @merge_Follows {
+                    node x317 @merge_Follows.leader @merge_IsBoy @merge_IsStudent;
+                    node x318 @merge_Enters.interior @merge_IsRoom @merge_IsGroup;
+                }
+                x319 @merge_HasQuantity {
+                    node x320 @merge_IsTeacher @merge_IsWise @merge_PersonName("Subodhi");
+                    node x321 @merge_HasQuantity.subject @merge_IsStudent @merge_IsGroup;
+                    node x322 @merge_HasQuantity.quantity @merge_IsQuantity @merge_Number("30");
+                }
+                x323 @merge_Asks {
+                    x324 @merge_Asks.question @merge_IsQuestion @merge_About {
+                        node x325 @merge_About.subject @merge_IsPlace;
+                    }
+                }
+                x326 @merge_Answers {
+                    x327 @merge_Answers.answer @merge_IsProposition @merge_Quoted @merge_HasOrigin {
+                        node x328 @merge_HasOrigin.origin @merge_IsCave @merge_PlaceName("Water-Curtain Cave");
+                    }
+                }
+                x329 @merge_Disputes {
+                    node x330 @merge_Disputes.content @merge_IsProposition @merge_Quoted @merge_Contested;
+                }
+                x331 @merge_Explains {
+                    x332 @merge_Explains.reason @merge_IsJourney @merge_Quoted @merge_HasDuration @merge_GreaterThan {
+                        node x333 @merge_HasDuration.duration @merge_GreaterThan.greater @merge_IsDuration;
+                        node x334 @merge_GreaterThan.lesser @merge_IsDuration @merge_Time("P10Y");
+                    }
+                }
+            }
+            x335 @merge_IsEpisode {
+                x336 @merge_Misunderstands {
+                    node x337 @merge_Misunderstands.content @merge_IsQuestion;
+                }
+                x338 @merge_Remembers {
+                    x339 @merge_Remembers.content @merge_IsProposition @merge_Remembered @merge_Says {
+                        x340 @merge_Says.content @merge_IsProposition @merge_Quoted {
+                            node x341 @merge_IsStone;
+                            node x342 @merge_IsProposition @merge_Negated;
+                        }
+                    }
+                }
+                x343 @merge_Demonstrates {
+                    node x344 @merge_Demonstrates.action @merge_IsAction;
+                }
+                x345 @merge_IsEvent @merge_IsResolution {
+                    node x346 @merge_PersonName("Sun Wukong");
+                    node x347 @merge_PersonName("Sun");
+                    node x348 @merge_PersonName("Wukong");
+                    node x349 @merge_IsQuantity @merge_Number("10");
+                    node x350 @merge_IsQuantity @merge_Number("12");
+                }
+                x351 @merge_Thanks @merge_HasResult {
+                    node x352 @merge_Thanks.benefactor @merge_IsTeacher;
+                    node x353 @merge_HasResult.result @merge_IsState @merge_IsHappy;
+                }
+            }
+        ]
+    }
+    view global.x1 @merge_About @merge_Names @merge_Leads @merge_Travels @merge_Finds @merge_Meets @merge_Sees @merge_Wants @merge_Worries @merge_Fears @merge_Says @merge_Learns @merge_ChangesFromTo @merge_Elects @merge_Classifies {
+        .x3 @merge_About.content;
+        .x2 @merge_About.subject @merge_Names.named @merge_Leads.leader @merge_Travels.traveler @merge_Finds.finder @merge_Meets.firstPerson @merge_Sees.observer @merge_Wants.person @merge_Worries.person @merge_Fears.person @merge_Says.speaker @merge_Learns.learner @merge_ChangesFromTo.subject @merge_Elects.candidate @merge_Classifies.subject;
+        .x3.x315.x319.x320 @merge_Names.namer @merge_Sees.observed;
+        .x3.x335.x345.x346 @merge_Names.name @merge_Learns.content;
+        .x3.x139.x143.x144 @merge_Leads.group @merge_Elects.electorate;
+        .x3.x139.x150.x151 @merge_Elects.office;
+        .x3.x139.x150.x152 @merge_Classifies.category;
+        .x3.x70.x71.x76 @merge_ChangesFromTo.before;
+        .x3.x70.x78 @merge_ChangesFromTo.after;
+        .x3.x54.x60.x63 @merge_Travels.origin;
+        .x3.x297.x298.x299 @merge_Travels.destination;
+        .x3.x121.x130.x131 @merge_Finds.found;
+        .x3.x255.x260.x261 @merge_Meets.secondPerson;
+        .x3.x180.x190.x191.x193 @merge_Wants.desired;
+        .x3.x180.x184 @merge_Worries.concern @merge_Fears.feared;
+        .x3.x180.x190 @merge_Says.content;
+    }
+}

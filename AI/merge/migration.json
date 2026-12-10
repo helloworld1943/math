@@ -918,7 +918,7 @@
         "claim"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Evidence": {
       "target": "merge_SupportsClaim",
@@ -10472,7 +10472,7 @@
         "traveler"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Arrives": {
       "target": "merge_Arrives",
@@ -10487,7 +10487,7 @@
         "destination"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Leaves": {
       "target": "merge_Leaves",
@@ -11758,7 +11758,7 @@
         "crop"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Grows": {
       "target": "merge_Grows",
@@ -11825,7 +11825,7 @@
         "construction"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Makes": {
       "target": "merge_Makes",
@@ -12898,10 +12898,10 @@
         "activity"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_PlaysWith": {
-      "target": "merge_PlaysWith",
+      "target": "merge_Plays",
       "roles": {
         "event": "event",
         "player": "player",
@@ -12915,7 +12915,7 @@
         "toy"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Rides": {
       "target": "merge_Rides",
@@ -13067,7 +13067,7 @@
         "point"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Practices": {
       "target": "merge_Practices",
@@ -13219,7 +13219,7 @@
         "endangered"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Protects": {
       "target": "merge_Protects",
@@ -14520,7 +14520,7 @@
         "performance"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_ActsRole": {
       "target": "merge_ActsRole",
@@ -14584,10 +14584,10 @@
         "content"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Tells": {
-      "target": "merge_Tells",
+      "target": "merge_Says",
       "roles": {
         "event": "event",
         "speaker": "speaker",
@@ -14601,7 +14601,7 @@
         "content"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Asks": {
       "target": "merge_Asks",
@@ -14736,9 +14736,9 @@
       "strategy": "retain"
     },
     "TinyStory_Announces": {
-      "target": "merge_AnnouncesTo",
+      "target": "merge_Announces",
       "roles": {
-        "event": "event",
+        "event": "announcement",
         "speaker": "speaker",
         "audience": "audience",
         "content": "content"
@@ -14750,7 +14750,7 @@
         "content"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_ExplainsTo": {
       "target": "merge_ExplainsTo",
@@ -15460,10 +15460,10 @@
       "strategy": "retain"
     },
     "TinyStory_Clarifies": {
-      "target": "merge_ClarifiesTo",
+      "target": "merge_Clarifies",
       "roles": {
-        "event": "event",
-        "speaker": "speaker",
+        "event": "clarification",
+        "speaker": "source",
         "listener": "listener",
         "content": "content"
       },
@@ -15474,7 +15474,7 @@
         "content"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "TinyStory_Prints": {
       "target": "merge_Prints",
@@ -23521,7 +23521,7 @@
         "content"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_Confirms": {
       "target": "merge_Confirms",
@@ -23611,7 +23611,7 @@
         "content"
       ],
       "old_payload": false,
-      "strategy": "retain"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_Corrects": {
       "target": "merge_Corrects",
@@ -23710,7 +23710,7 @@
       "strategy": "retain"
     },
     "News_Explains": {
-      "target": "merge_ExplainsBySource",
+      "target": "merge_Explains",
       "roles": {
         "explanation": "explanation",
         "source": "source",
@@ -23724,7 +23724,7 @@
         "reason"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_Cites": {
       "target": "merge_Cites",
@@ -29550,9 +29550,9 @@
       "strategy": "retain"
     },
     "News_Rescues": {
-      "target": "merge_RescuesAt",
+      "target": "merge_Rescues",
       "roles": {
-        "rescue": "rescue",
+        "rescue": "event",
         "rescuer": "rescuer",
         "endangered": "endangered",
         "place": "place"
@@ -29564,7 +29564,7 @@
         "place"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_SearchesForMissing": {
       "target": "merge_SearchesForMissing",
@@ -33358,10 +33358,10 @@
       "strategy": "retain"
     },
     "News_Harvests": {
-      "target": "merge_HarvestsQuantity",
+      "target": "merge_Harvests",
       "roles": {
-        "harvest": "harvest",
-        "farmer": "farmer",
+        "harvest": "event",
+        "farmer": "harvester",
         "crop": "crop",
         "quantity": "quantity"
       },
@@ -33372,7 +33372,7 @@
         "quantity"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_RaisesLivestock": {
       "target": "merge_RaisesLivestock",
@@ -39445,11 +39445,11 @@
       "strategy": "retain"
     },
     "News_Builds": {
-      "target": "merge_BuildsAt",
+      "target": "merge_Builds",
       "roles": {
-        "construction": "construction",
+        "construction": "event",
         "builder": "builder",
-        "asset": "asset",
+        "asset": "construction",
         "place": "place"
       },
       "old_roles": [
@@ -39459,7 +39459,7 @@
         "place"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_ApprovesProject": {
       "target": "merge_ApprovesProject",
@@ -39618,9 +39618,9 @@
       "strategy": "retain"
     },
     "News_Travels": {
-      "target": "merge_TravelsBetween",
+      "target": "merge_Travels",
       "roles": {
-        "travel": "travel",
+        "travel": "event",
         "traveler": "traveler",
         "origin": "origin",
         "destination": "destination"
@@ -39632,7 +39632,7 @@
         "destination"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_Departs": {
       "target": "merge_Departs",
@@ -39652,10 +39652,10 @@
       "strategy": "retain"
     },
     "News_Arrives": {
-      "target": "merge_ArrivesAtTime",
+      "target": "merge_Arrives",
       "roles": {
-        "arrival": "arrival",
-        "vehicle": "vehicle",
+        "arrival": "event",
+        "vehicle": "traveler",
         "destination": "destination",
         "time": "time"
       },
@@ -39666,7 +39666,7 @@
         "time"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_CarriesPassengers": {
       "target": "merge_CarriesPassengers",
@@ -42518,11 +42518,11 @@
       "strategy": "retain"
     },
     "News_Performs": {
-      "target": "merge_PerformsAt",
+      "target": "merge_Performs",
       "roles": {
-        "performance": "performance",
+        "performance": "event",
         "performer": "performer",
-        "work": "work",
+        "work": "performance",
         "venue": "venue"
       },
       "old_roles": [
@@ -42532,7 +42532,7 @@
         "venue"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_ReleasesFilm": {
       "target": "merge_ReleasesFilm",
@@ -42807,10 +42807,10 @@
       "strategy": "retain"
     },
     "News_Scores": {
-      "target": "merge_ScoresInMatch",
+      "target": "merge_Scores",
       "roles": {
-        "score": "score",
-        "scorer": "scorer",
+        "score": "event",
+        "scorer": "player",
         "quantity": "quantity",
         "match": "match"
       },
@@ -42821,7 +42821,7 @@
         "match"
       ],
       "old_payload": false,
-      "strategy": "rename"
+      "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
     },
     "News_AssistsGoal": {
       "target": "merge_AssistsGoal",
@@ -47202,6 +47202,399 @@
       ],
       "old_payload": false,
       "strategy": "rename"
+    }
+  },
+  "grammar_model": "partial-role-views",
+  "partial_role_revision": {
+    "previous_definitions": 3586,
+    "definitions": 3574,
+    "consolidated_families": 12,
+    "removed_declarations": 12,
+    "runtime_migrated": false,
+    "programs_migrated": false,
+    "mappings": {
+      "merge_Builds": {
+        "target": "merge_Builds",
+        "roles": {
+          "event": "event",
+          "builder": "builder",
+          "construction": "construction"
+        },
+        "old_roles": [
+          "event",
+          "builder",
+          "construction"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_BuildsAt": {
+        "target": "merge_Builds",
+        "roles": {
+          "construction": "event",
+          "builder": "builder",
+          "asset": "construction",
+          "place": "place"
+        },
+        "old_roles": [
+          "construction",
+          "builder",
+          "asset",
+          "place"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Arrives": {
+        "target": "merge_Arrives",
+        "roles": {
+          "event": "event",
+          "traveler": "traveler",
+          "destination": "destination"
+        },
+        "old_roles": [
+          "event",
+          "traveler",
+          "destination"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_ArrivesAtTime": {
+        "target": "merge_Arrives",
+        "roles": {
+          "arrival": "event",
+          "vehicle": "traveler",
+          "destination": "destination",
+          "time": "time"
+        },
+        "old_roles": [
+          "arrival",
+          "vehicle",
+          "destination",
+          "time"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Harvests": {
+        "target": "merge_Harvests",
+        "roles": {
+          "event": "event",
+          "harvester": "harvester",
+          "crop": "crop"
+        },
+        "old_roles": [
+          "event",
+          "harvester",
+          "crop"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_HarvestsQuantity": {
+        "target": "merge_Harvests",
+        "roles": {
+          "harvest": "event",
+          "farmer": "harvester",
+          "crop": "crop",
+          "quantity": "quantity"
+        },
+        "old_roles": [
+          "harvest",
+          "farmer",
+          "crop",
+          "quantity"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Performs": {
+        "target": "merge_Performs",
+        "roles": {
+          "event": "event",
+          "performer": "performer",
+          "performance": "performance"
+        },
+        "old_roles": [
+          "event",
+          "performer",
+          "performance"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_PerformsAt": {
+        "target": "merge_Performs",
+        "roles": {
+          "performance": "event",
+          "performer": "performer",
+          "work": "performance",
+          "venue": "venue"
+        },
+        "old_roles": [
+          "performance",
+          "performer",
+          "work",
+          "venue"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Rescues": {
+        "target": "merge_Rescues",
+        "roles": {
+          "event": "event",
+          "rescuer": "rescuer",
+          "endangered": "endangered"
+        },
+        "old_roles": [
+          "event",
+          "rescuer",
+          "endangered"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_RescuesAt": {
+        "target": "merge_Rescues",
+        "roles": {
+          "rescue": "event",
+          "rescuer": "rescuer",
+          "endangered": "endangered",
+          "place": "place"
+        },
+        "old_roles": [
+          "rescue",
+          "rescuer",
+          "endangered",
+          "place"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Scores": {
+        "target": "merge_Scores",
+        "roles": {
+          "event": "event",
+          "player": "player",
+          "point": "point"
+        },
+        "old_roles": [
+          "event",
+          "player",
+          "point"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_ScoresInMatch": {
+        "target": "merge_Scores",
+        "roles": {
+          "score": "event",
+          "scorer": "player",
+          "quantity": "quantity",
+          "match": "match"
+        },
+        "old_roles": [
+          "score",
+          "scorer",
+          "quantity",
+          "match"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Travels": {
+        "target": "merge_Travels",
+        "roles": {
+          "event": "event",
+          "traveler": "traveler"
+        },
+        "old_roles": [
+          "event",
+          "traveler"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_TravelsBetween": {
+        "target": "merge_Travels",
+        "roles": {
+          "travel": "event",
+          "traveler": "traveler",
+          "origin": "origin",
+          "destination": "destination"
+        },
+        "old_roles": [
+          "travel",
+          "traveler",
+          "origin",
+          "destination"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Announces": {
+        "target": "merge_Announces",
+        "roles": {
+          "announcement": "announcement",
+          "speaker": "speaker",
+          "content": "content"
+        },
+        "old_roles": [
+          "announcement",
+          "speaker",
+          "content"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_AnnouncesTo": {
+        "target": "merge_Announces",
+        "roles": {
+          "event": "announcement",
+          "speaker": "speaker",
+          "audience": "audience",
+          "content": "content"
+        },
+        "old_roles": [
+          "event",
+          "speaker",
+          "audience",
+          "content"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Clarifies": {
+        "target": "merge_Clarifies",
+        "roles": {
+          "clarification": "clarification",
+          "source": "source",
+          "content": "content"
+        },
+        "old_roles": [
+          "clarification",
+          "source",
+          "content"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_ClarifiesTo": {
+        "target": "merge_Clarifies",
+        "roles": {
+          "event": "clarification",
+          "speaker": "source",
+          "listener": "listener",
+          "content": "content"
+        },
+        "old_roles": [
+          "event",
+          "speaker",
+          "listener",
+          "content"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Explains": {
+        "target": "merge_Explains",
+        "roles": {
+          "explanation": "explanation",
+          "reason": "reason",
+          "claim": "claim"
+        },
+        "old_roles": [
+          "explanation",
+          "reason",
+          "claim"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_ExplainsBySource": {
+        "target": "merge_Explains",
+        "roles": {
+          "explanation": "explanation",
+          "source": "source",
+          "claim": "claim",
+          "reason": "reason"
+        },
+        "old_roles": [
+          "explanation",
+          "source",
+          "claim",
+          "reason"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Says": {
+        "target": "merge_Says",
+        "roles": {
+          "event": "event",
+          "speaker": "speaker",
+          "content": "content"
+        },
+        "old_roles": [
+          "event",
+          "speaker",
+          "content"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Tells": {
+        "target": "merge_Says",
+        "roles": {
+          "event": "event",
+          "speaker": "speaker",
+          "listener": "listener",
+          "content": "content"
+        },
+        "old_roles": [
+          "event",
+          "speaker",
+          "listener",
+          "content"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_Plays": {
+        "target": "merge_Plays",
+        "roles": {
+          "event": "event",
+          "player": "player",
+          "activity": "activity"
+        },
+        "old_roles": [
+          "event",
+          "player",
+          "activity"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      },
+      "merge_PlaysWith": {
+        "target": "merge_Plays",
+        "roles": {
+          "event": "event",
+          "player": "player",
+          "partner": "partner",
+          "toy": "toy"
+        },
+        "old_roles": [
+          "event",
+          "player",
+          "partner",
+          "toy"
+        ],
+        "old_payload": false,
+        "strategy": "Merge compatible named roles on the same anchor; unspecified roles remain absent."
+      }
     }
   }
 }

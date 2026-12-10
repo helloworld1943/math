@@ -1,5 +1,10 @@
 # News corpus and merged vocabulary
 
+> **Partial-role revision:** declarations and indexes now target the new
+> meta-grammar. Parser and example programs have not been migrated; old
+> runtime/example tests are not acceptance tests for this declaration-only
+> step. See [current schema validation](../merge/README.md#rebuild-and-validate-this-declaration-revision).
+
 The former News relation world has been replaced by the
 [canonical merge world](../Rel/merge/). All examples now use `import merge;`
 and `merge_`-qualified relations. See the
@@ -36,7 +41,8 @@ extraction.
 - [Original fictional examples](./examples/) cover attributed allegations,
   forecasts, charges, proposed acquisitions and climate targets.
 
-The examples preserve uncertainty and quotation scope. Charges do not become
+The existing examples preserve uncertainty and quotation scope in the older
+program model. Charges do not become
 convictions, forecasts do not become measurements, and proposals do not
 become completed transactions. Names use typed name relations; units use
 explicit nodes rather than free-form string values.

@@ -1,5 +1,10 @@
 # TinyStory corpus and merged vocabulary
 
+> **Partial-role revision:** declarations and indexes now target the new
+> meta-grammar. Parser, examples and stories have not been migrated; the
+> historical runtime suites still encode old signatures. See
+> [current schema validation](../merge/README.md#rebuild-and-validate-this-declaration-revision).
+
 The former TinyStory relation world has been replaced by the
 [canonical merge world](../Rel/merge/). All examples and existing stories now
 use `import merge;` and `merge_`-qualified relations. See the

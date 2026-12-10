@@ -1,520 +1,745 @@
-# Graph meta-grammar: contexts, partial relationships and views
+# Graph meta-grammar: shared entities and named relationship views
 
-This is the guide to [grammar-meta.txt](./grammar-meta.txt).
-The language separates **creating graph structure** from **describing existing
-structure**.
+This guide explains [grammar-meta.txt](./grammar-meta.txt). The model separates:
 
-> **Specification status:** this document defines the new model. Updating
-> these documents does not implement it in existing parsers, runtime tools,
-> relation validators or diagrams. Conflicting older behavior is replaced,
-> not retained as a compatibility mode.
+1. **Entity identity:** the person, object, event or content being described.
+2. **Containment:** where an entity is declared.
+3. **Relationship arguments:** existing entities selected for named roles.
+4. **Source grouping:** the context and named view containing an application.
 
-## 1. The model
+> **Specification status:** these documents define the named-view model.
+> Existing parsers, runtimes, examples and diagrams require separate migration.
+> Declaration-plus-view shorthand expands to ordinary named views; bare context
+> `@` headers and the former descendant-witness model are not compatibility
+> syntax. `<name @Relations>` is the only u+ group-header spelling, in both
+> standalone and context-attached positions. This documentation update does
+> not edit registered `.rel` definitions.
 
-| Construct | Creates an addressable entity? | Purpose |
+## 1. Entities and views are different things
+
+| Construct | Addressable entity? | Physical allocation |
 |---|---|---|
-| `node name;` | Yes | Declare an ordinary entity. |
-| `name { ... }` | Yes | Declare an unordered context. |
-| `name [ ... ]` | Yes | Declare an ordered context. |
-| Relation application | **No addressable entity** | Record a relationship or classification. |
-| `view path @Relation { ... }` | **No** | Bind existing descendants to roles on an existing context. |
+| `node x;` | Yes | One ordinary entity. |
+| `c { ... }` | Yes | One unordered context and its declared contents. |
+| `s [ ... ]` | Yes | One ordered context and its declared contents. |
+| `c <v @World_R> { ... }` | `c`: yes; `v`: no | Exactly the context declaration plus its sibling named view. |
+| `<v @World_R> { ... }` | **No** | Finalized applications only; no view node. |
 
-An application is a physical graph node, but it has no source-level identity:
-no relation argument can target an application.
+**Every relation uses a named view, regardless of arity.** Unary
+classifications and multi-argument relationships are not separate expression
+systems. Declarations create identities; views express relationships.
+The same `<name @Relations>` header has two placements:
 
-A view creates **no physical node at all**. Its selectors bind directly to
-existing nodes. There is no reference-node declaration or alias-node kind.
+- **Ordinary named view:** explicitly select every supplied argument.
+- **Context-plus-view:** declare a context and expand to an ordinary named
+  view, binding the context to each header's first or sole role.
 
-The root `global` is an unordered context without an owner. Every declared
-entity has one owner context. A context's immediate members are its direct
-children; its grandchildren and deeper descendants are not direct members.
+There is no `view` keyword in u+. Arity changes the number of available role
+names, not the expression form, ownership rule, application identity or
+physical node kind.
 
-## 2. Worlds and declarations
+`global` is the unique ownerless outer context. Every other entity has one
+owner context. An application's physical node is anonymous and cannot be
+used as an argument. Neither a view nor its name is a node that can be targeted.
 
-Each direct child directory of [Rel/](./Rel/) defines one vocabulary world.
-All `.rel` files recursively in that world form one definition unit.
-Filenames and subdirectories do not create namespaces.
+There are no reference-node declarations, participant copies, hidden anchors
+or proxy allocations.
 
-World names start with an ASCII letter, contain only letters/digits, and
-cannot contain underscores or be reserved language words. Case-only
-collisions are rejected. Local relation names and roles use ASCII identifiers.
-Each relation name is unique throughout its world.
+### Context structure and explicitly named views
 
-The following illustrative declarations belong to a hypothetical `Demo`
-world. They explain the grammar; they do not add a registered world or change
-the project's existing vocabularies.
+**Bare application annotations on context declarations are forbidden**,
+including unary classifiers and payload-bearing annotations. To combine
+declaration and description, place the group name and relation headers
+inside `<...>`:
+`content <classification @merge_IsProposition> {}`. This expands into
+bare structure followed by an ordinary named view; it is not an unnamed
+context annotation. The outer `global` block has no shorthand header.
+
+These are invalid:
+
+```text
+content @merge_IsProposition { ... }
+sequence @merge_IsGroup [ ... ]
+```
+
+Declare the context without annotations and describe it using a named view:
+
+```uplus
+import merge;
+
+global {
+    content {}
+
+    <contentClassification @merge_IsProposition @merge_Quoted> {
+        global.content @merge_IsProposition.entity @merge_Quoted.content;
+    }
+}
+```
+
+Both applications are owned by `global`, where the view is written.
+Annotations on an invalid context header are not silently relocated.
+Standalone node annotations are also forbidden: `node x @merge_IsPerson;`
+is not a spelling in this model. Declare the node and classify it in a view.
+The [combined shorthand](#6a-context-declaration-plus-view-shorthand) also
+permits direct-child role bindings during that explicit expansion.
+
+## 2. Worlds, imports and relation definitions
+
+Every direct child directory of [Rel/](./Rel/) defines one vocabulary world.
+All `.rel` files recursively inside it form one definition unit. Filenames
+and internal directories do not define additional namespaces.
+
+World names begin with an ASCII letter and contain only letters/digits,
+without underscores. Local relation names and roles use ASCII identifiers.
+Case-only world collisions, reserved names, duplicate relation declarations,
+unknown imports, dependency cycles and filesystem escapes fail explicitly.
+
+World files contain declarations, imports and domain rules, not executable
+import-time code. Loaders collect declarations before resolving rules.
+
+Programs explicitly import the vocabularies they use:
+
+```text
+import merge;
+```
+
+Qualified names use `World_LocalName`; the first underscore separates the
+world from its local relation. Imports are idempotent, not graph nodes or
+member positions. There are no implicit imports, wildcard/path imports,
+aliases or transitive source-level re-exports.
+
+For example, these are existing vocabulary declarations:
 
 ```text
 Relation IsPerson(entity);
 Relation PersonName(val|person);
-Relation XYZ(context,X,Y,Z);
-Relation FMCouple(context,FeMale,Male);
-Relation Family3(context,mother,father,child);
-Relation WifeAndHusband(context,wife,husband);
-Relation AgeOrderList(context,older,younger);
+Relation Says(event,speaker,listener,content);
+Relation Offers(event,offerer,recipient,theme);
 ```
 
-Programs explicitly import worlds before the graph:
+A signature has a fixed positive set of distinct named roles. There is no
+grammar-wide maximum arity. `val` is reserved for optional payload syntax.
+
+## 3. All arguments are explicit
+
+For:
 
 ```text
-import Demo;
+Relation Says(event,speaker,listener,content);
 ```
 
-Uses are qualified, such as `Demo_Family3`. The first underscore separates
-the world from the local name. Imports create no nodes or member positions.
-Repeated imports are idempotent; there are no path imports, aliases,
-wildcards, implicit imports or transitive source-level re-exports.
+**`event` is an ordinary role, not a universal context anchor.**
+Like the other roles, it points to an already existing ordinary node or
+context when supplied.
 
-World files contain declarations, imports and domain rules, not executable
-import-time code. Loaders collect all declarations before resolving rules.
-Unknown worlds, duplicate definitions, cycles and filesystem escapes fail.
+- In an ordinary view, every supplied role is explicitly bound by a selector.
+- No argument is ever bound to the nonaddressable view itself.
+- The first role does not require a context merely because it appears first.
+- Domain validators may impose explicit role-specific kind contracts.
 
-## 3. Fixed signatures, partial descriptions
+The explicit `context <name @Relations>` shorthand supplies its newly declared
+context as each header's first role (or sole unary role). Its canonical
+expansion spells out that role normally. This does not constrain ordinary
+views or give the first role a context requirement in general.
 
-A relation declares a fixed, positive set of named node roles. Names are
-nonempty and distinct; `val` is reserved for the payload marker. There is no
-grammar-wide maximum arity.
+Partial descriptions are permitted. In an ordinary view, any role, including
+the first, can be omitted. Each relation listed in a view must have at least one role bound.
+A unary relation therefore needs its sole role bound.
 
-### Unary relations
+An omitted role is **unspecified**: not false, nonexistent, null, a wildcard
+or an instruction to allocate an anonymous participant.
 
-The only role is a required target:
+## 4. Shared entities, declared once
 
-```uplus
-import Demo;
-
-global {
-    node person @Demo_IsPerson @Demo_PersonName("Alice");
-}
-```
-
-Unary classifiers can describe an ordinary entity or context.
-A domain can impose additional restrictions.
-
-### Multi-argument relations
-
-The first role is the required **anchor context**. Later roles are a partial
-map from declared role names to existing participants.
+This complete example uses one Aoguang in two different relationship groups:
 
 ```uplus
-import Demo;
+import merge;
 
 global {
-    family @Demo_Family3 {
-        node mother @Demo_Family3.mother;
-        node father @Demo_Family3.father;
+    node aoguang;
+    node wukong;
+    node weapon;
+
+    <aoguangDescription @merge_IsPerson @merge_IsDragon @merge_IsKing @merge_PersonName("Aoguang")> {
+        global.aoguang @merge_IsPerson.entity @merge_IsDragon.entity @merge_IsKing.entity @merge_PersonName.person;
     }
-}
-```
-
-This records:
-
-```text
-anchor = global.family
-mother = global.family.mother
-father = global.family.father
-child  = unspecified
-```
-
-This is valid. **Unspecified does not mean nonexistent, false, null or an
-anonymous entity.** It does not allocate a child or complete the family.
-
-For each final multi-argument map:
-
-1. The anchor must be a non-root context.
-2. At least one later role must be bound.
-3. Every bound participant must be a proper descendant of the anchor.
-4. At least one bound participant must be its direct child.
-5. Different bound roles must target distinct physical entities.
-
-Ordinary nodes cannot carry multi-argument headers. For example,
-`node child @Demo_Family3;` is invalid, not a partial family.
-
-## 4. A view only describes existing structure
-
-Here is the proposed family example with explicit, valid role bindings:
-
-```uplus
-import Demo;
-
-global {
-    ctxexample @Demo_XYZ @Demo_FMCouple @Demo_Family3 {
-        node mother @Demo_XYZ.X @Demo_FMCouple.FeMale @Demo_Family3.mother;
-        node father @Demo_XYZ.Y @Demo_FMCouple.Male @Demo_Family3.father;
-
-        ctxsubexample @Demo_Family3 @Demo_AgeOrderList [
-            node child @Demo_Family3.mother @Demo_AgeOrderList.older;
-            node child_child_1 @Demo_Family3.child @Demo_AgeOrderList.younger;
-            node child_child_2;
-        ]
+    <wukongDescription @merge_IsMonkey @merge_PersonName("Sun Wukong")> {
+        global.wukong @merge_IsMonkey.entity @merge_PersonName.person;
+    }
+    <weaponDescription @merge_IsWeapon> {
+        global.weapon @merge_IsWeapon.entity;
     }
 
-    view global.ctxexample @Demo_WifeAndHusband @Demo_Family3 {
-        .mother @Demo_WifeAndHusband.wife @Demo_Family3.mother;
-        .father @Demo_WifeAndHusband.husband @Demo_Family3.father;
-        .ctxsubexample.child @Demo_Family3.child;
-    }
-}
-```
+    episode {
+        node offerEvent;
+        node speechEvent;
+        speechContent {}
 
-What happens:
+        <contentClassification @merge_IsProposition> {
+            global.episode.speechContent @merge_IsProposition.entity;
+        }
 
-- The declaration creates the two contexts and their members.
-- `XYZ` has `X` and `Y`; `Z` remains unspecified.
-- The nested `Family3` has `mother` and `child`; `father` remains unspecified.
-- The view creates no nodes, contexts or sequence entries.
-- `WifeAndHusband` selects two existing direct children.
-- The outer `Family3` is extended with the existing grandchild.
-- There is still only one outer `Family3` application, not an old partial
-  copy alongside a new complete copy.
+        <offering @merge_Offers> {
+            global.episode.offerEvent @merge_Offers.event;
+            global.aoguang @merge_Offers.offerer;
+            global.wukong @merge_Offers.recipient;
+            global.weapon @merge_Offers.theme;
+        }
 
-The actual child context is referenceable. The `Family3` and
-`WifeAndHusband` relationship nodes are not.
-
-### Permitted view contents
-
-A view consists only of selector rows:
-
-```text
-selector @World_Relation.role ... ;
-```
-
-Each row selects an existing proper descendant and binds one or more roles
-from this view's headers. A row must have a role annotation.
-
-There are no declarations, nested views, free
-applications or unary classifications inside a view body. A unary header may
-classify the selected context, but has no selector roles.
-
-Both `{ ... }` and `[ ... ]` may delimit a view. For views these are equivalent:
-neither introduces sequence positions or changes the selected context's kind.
-Only brackets on a context **declaration** establish ordered membership.
-
-## 5. Locality: descendants plus a direct-child witness
-
-Inside a view, a leading dot is optional:
-
-```text
-.mother                   -> selectedContext.mother
-mother                    -> selectedContext.mother
-.ctxsubexample.child      -> selectedContext.ctxsubexample.child
-ctxsubexample.child       -> selectedContext.ctxsubexample.child
-```
-
-Absolute `global...` paths are also accepted, but their targets must still
-be proper descendants of the selected context. Path traversal never
-creates a proxy or changes the selected node's identity.
-
-**Each multi-argument header in each view must contribute at least one
-direct-child binding.** The following view is invalid:
-
-```uplus
-view global.ctxexample @Demo_Family3 {
-    .ctxsubexample.child @Demo_Family3.mother;
-    .ctxsubexample.child_child_1 @Demo_Family3.child;
-}
-```
-
-Both selected participants are grandchildren of `ctxexample`. Existing
-direct-child bindings from an earlier declaration do not make this fragment
-valid. Instead, select the appropriate context explicitly:
-
-```uplus
-view global.ctxexample.ctxsubexample @Demo_Family3 {
-    .child @Demo_Family3.mother;
-    .child_child_1 @Demo_Family3.child;
-}
-```
-
-That corrected view must occur in the selected context's **parent**,
-`ctxexample`, rather than in `global`.
-
-The rule is deliberately stricter than lowest common ancestor: participants
-in separate nested subcontexts are insufficient if neither is an immediate
-child of the proposed anchor.
-
-### Declaration-body annotations remain local
-
-An annotation on a declared direct member binds a header of its immediate
-owning context only. A nested header has its own independent role map.
-No ancestor search lets an inner `@Demo_Family3.child` silently fill the
-outer family. Selecting a deeper participant for the outer family requires
-an explicit view.
-
-### No forward references
-
-A context exists from its opening declaration. Every selected target
-must already exist at its source use. A view after a context declaration can
-select descendants created in that declaration.
-
-Header validation is finalized after contributions have been collected: a
-header with no initial role bindings may be completed by a later view, but
-a final empty multi-argument map is invalid.
-
-## 6. Canonical merging, not replacement
-
-There is one multi-argument record for:
-
-```text
-(anchor context identity, qualified relation identity)
-```
-
-Declarations, views and explicit applications all contribute to that record.
-The application's owner is always the anchor's parent.
-
-| Existing role | New contribution | Result |
-|---|---|---|
-| Unspecified | `mother=A` | Bind `mother=A`. |
-| `mother=A` | `mother=A` | Idempotent; keep one binding. |
-| `mother=A` | `mother=B` | Error if A and B are different physical nodes. |
-| `mother=A` | `father=B` | Merge if all distinctness/locality rules hold. |
-
-Do not “keep the larger tuple,” overwrite the old application or let the last
-view win. Use compatible union, then emit **one final application**.
-
-Two different roles cannot bind the same physical entity, even using
-different path spellings. Under this distinctness rule, a self-relationship
-requiring one identity in different roles is not expressible. There is no
-proxy/reference-node workaround; supporting it requires an explicit change
-to the role-distinctness policy.
-
-Different relations on one context have independent maps and can share
-participants. There is no implication from a `mother` role to a `wife` role
-unless a domain rule explicitly defines it.
-
-There is no escape hatch for multiple conflicting tuples of the same
-relation on the same context. Distinct occurrences or perspectives need
-meaningful distinct occurrence/content contexts.
-
-## 7. Ownership and assertion scope
-
-A context-anchored application is owned by the anchor's parent, not by the
-anchor itself. Views must occur in that parent.
-
-```text
-global
-  family                       addressable context
-    mother                     addressable entity
-    children                   addressable context
-      child                    addressable entity
-  Family3 application          anonymous; owner is global
-```
-
-The view is not another entry in this graph.
-
-This placement prevents a view inside a quotation from modifying an outer
-application merely by selecting an absolute path. To express a quoted claim,
-create/select appropriate structure within the quotation's content scope.
-Absolute paths do not let participants escape the anchor's descendant rules.
-
-The graph grammar does not itself establish that quoted claims are true,
-that a person has a role permanently, or that a missing role does not exist.
-These remain domain semantics.
-
-## 8. Direct selection, not reference nodes
-
-```uplus
-import Demo;
-
-global {
-    household {
-        node alice @Demo_IsPerson;
-        members {
-            node bob @Demo_IsPerson;
+        <reply @merge_Says> {
+            global.episode.speechEvent @merge_Says.event;
+            global.wukong @merge_Says.speaker;
+            global.aoguang @merge_Says.listener;
+            global.episode.speechContent @merge_Says.content;
         }
     }
+}
+```
 
-    view global.household @Demo_WifeAndHusband {
-        .alice @Demo_WifeAndHusband.wife;
-        .members.bob @Demo_WifeAndHusband.husband;
+Both applications are owned by `global.episode`. Both select the same
+`global.aoguang`. Neither creates another Aoguang or a reference entity.
+The explicit event nodes are distinct from the view names.
+
+Do not automatically merge people merely because their names match.
+Identity is a semantic decision, not a name-string deduplication rule.
+
+## 5. View names and the shared local namespace
+
+A view has a local source name and belongs to its enclosing context:
+
+```text
+<reply @merge_Says> { ... }
+```
+
+`reply` is not an absolute path selecting an existing context. It is a new,
+nonaddressable group name reserved in the owner's namespace.
+
+Within one owner, names must be unique across:
+
+- ordinary nodes;
+- unordered and ordered child contexts;
+- views.
+
+After `node reply;`, declaring `<reply @Relation> { ... }` in that same owner
+is invalid.
+Declaring two views named `reply` in one owner is also invalid. Different
+owners can reuse local names.
+
+Although `reply` reserves a name, `global.episode.reply` is **not an entity
+path**. It cannot be selected, passed as an argument or traversed to reach
+anything inside the view.
+
+A view is declared once. It is not reopened by declaring its name again.
+Compatible rows and repeated headers inside its one declaration merge into
+its canonical maps.
+
+## 6. View syntax and absolute selectors
+
+The only u+ group header is `<localName @Relations>`. It contains exactly
+one local group name, followed by at least one qualified relation header.
+Each relation header can carry its own permitted payload. Whitespace inside
+the angles has no semantic effect.
+
+```text
+group-header = "<" local-name relation-header+ ">"
+standalone   = group-header selector-body
+attached     = context-name outer-role-bindings* group-header context-body
+```
+
+`relation-header` is `@World_Relation` with an optional permitted payload.
+There is no participant path inside the angle header. The prefix before
+`<...>` determines whether the following block is a context body or a
+selector body; unary versus multi-role arity does not determine it.
+
+```text
+<localName @World_Relation @World_OtherRelation> {
+    global.absolute.entity @World_Relation.role @World_OtherRelation.role;
+}
+```
+
+Every selector:
+
+- begins with `global`;
+- resolves to an already declared node or context;
+- uses contexts for intermediate path components;
+- has at least one role annotation from the current view's headers.
+
+All annotations on a selector row precede **one final semicolon**.
+There are no bare/leading-dot relative selectors.
+
+No declarations, nested views, free applications or bare unary annotations
+are allowed inside the body. Header annotations identify relationships;
+selector annotations bind their declared roles.
+This is the body of a **standalone** header. If a context declaration precedes
+the same header, its body instead declares that context's contents, as below.
+
+Both braces and brackets can delimit view rows. They have identical
+semantics there; brackets do not make a view into an ordered context.
+
+### Ordinary views have no descendant or direct-child restriction
+
+Participants can be anywhere already declared in the graph: an ancestor's
+child, a sibling branch, a direct child or a deeper descendant.
+
+There is no direct-child witness, context-anchor or lowest-common-ancestor
+requirement. A selector changes neither containment nor identity.
+This applies to ordinary absolute-path views; the combined declaration
+shorthand below has its own direct-child binding syntax.
+
+### No forward selectors
+
+A context exists from its opening declaration. Every selected target must
+exist when its row is processed. Selecting a not-yet-declared child fails.
+An absolute path does not turn a view/application into an addressable entity.
+
+## 6A. Context declaration plus view shorthand
+
+Attach the same group header to a context declaration:
+
+```text
+contextName <viewName @World_Relation ...> { declarations ... }
+contextName <viewName @World_Relation ...> [ declarations ... ]
+```
+
+They expand into **a new context declaration followed by a sibling named
+view**. Both the context name and the view name belong to the context's
+parent. They must be distinct from each other and every existing local
+node/context/view name. The view itself remains nonaddressable and allocates
+no grouping node.
+
+For each shorthand header:
+
+1. A unary relation binds its sole role to the new context.
+2. A multi-role relation binds its first declared role to that context.
+3. Remaining roles can bind only **direct child declarations** in this body.
+4. Missing later roles remain unspecified. The supplied first role alone
+   makes the partial map nonempty.
+
+### Unary example
+
+```uplus
+import merge;
+
+global {
+    content <classification @merge_IsProposition> {}
+}
+```
+
+Exact expansion:
+
+```uplus
+import merge;
+
+global {
+    content {}
+    <classification @merge_IsProposition> {
+        global.content @merge_IsProposition.entity;
     }
 }
 ```
 
-The relationship arguments target `alice` and `bob` themselves. There are no
-intermediate wife/husband participant nodes or reference-target edges.
-Selecting either node again selects that same physical identity.
+### Shared participants and several headers
 
-This view is valid because `alice` is a direct child of `household` and `bob`
-is a proper descendant. Selection does not change either node's owner.
+```uplus
+import merge;
 
-**Boundary:** nodes outside the selected context's descendants cannot be
-participants under this locality policy. An absolute path cannot bypass it.
-Use meaningful containment that satisfies the anchor rules. If no such anchor
-exists, the relationship is not expressible under the current policy.
-Do not duplicate entities or introduce proxy nodes to work around it.
-General cross-context participation is a separate design decision.
+global {
+    event <exchange @merge_IsEvent @merge_Says @merge_Offers> {
+        node speaker @merge_Says.speaker @merge_Offers.offerer;
+        node listener @merge_Says.listener @merge_Offers.recipient;
+    }
+}
+```
 
-## 9. Payloads
+Exact expansion:
 
-`val|` permits one optional quoted literal on an application. It is not a
-node role, participant, physical output or stored value on an ordinary entity.
-Strings use JSON escapes and valid Unicode scalar values. Domain contracts
-decide which formats are meaningful and whether a payload is required.
+```uplus
+import merge;
 
-For a multi-argument canonical record:
+global {
+    event {
+        node speaker;
+        node listener;
+    }
+    <exchange @merge_IsEvent @merge_Says @merge_Offers> {
+        global.event @merge_IsEvent.entity @merge_Says.event @merge_Offers.event;
+        global.event.speaker @merge_Says.speaker @merge_Offers.offerer;
+        global.event.listener @merge_Says.listener @merge_Offers.recipient;
+    }
+}
+```
+
+Each header uses its own first role from its signature. Row/annotation order
+does not determine role meaning. A child can fill roles in different
+relations, but not different positions of the same application.
+
+The generated applications belong to `global`, **not** to `event`.
+Child declarations carry role bindings only, not standalone unary
+applications. Classify `speaker` through another named view with an explicit
+selector; that view's placement determines assertion ownership.
+
+### Child contexts and nested shorthand
+
+A direct child can itself be a context:
+
+```uplus
+import merge;
+
+global {
+    event <speech @merge_Says> {
+        content @merge_Says.content <meaning @merge_IsProposition> {}
+    }
+}
+```
+
+`content` binds the outer speech's `content` role. Its own `meaning` view
+classifies it in the parent `event`. The outer `speech` view belongs to
+`global`. Both generated views are emitted after their corresponding
+context bodies, so their selected declarations already exist.
+
+Without its own view, the direct-child binding can simply be:
+
+```text
+content @merge_Says.content {}
+```
+
+This is a **role suffix for the immediately owning shorthand**, not a
+relation-application header on `content`. It is invalid outside that binding
+position. `content @merge_IsProposition {}` is still forbidden.
+
+Grandchildren never capture an outer shorthand role. Nested shorthands have
+independent maps; a role suffix on the nested context declaration itself
+can bind that direct child to the outer shorthand, but its descendants
+cannot. Child annotations naming absent headers, the first role, or unknown
+roles fail. Child role suffixes cannot carry payloads.
+
+### Preserve ordinary views for shared identities
+
+| Form | Participant selection |
+|---|---|
+| `context <name @R> { ... }` | New context supplies first role; later shorthand roles bind direct children. |
+| `<name @R> { global.path @R.role; }` | All supplied roles explicit; any existing entities may participate. |
+
+Use the ordinary form for deeper or external participants. Do not copy
+Aoguang or another shared identity into a shorthand body to satisfy its
+direct-child rule. A separate ordinary view can select the context explicitly
+when needed, using a distinct view name; it does not reopen the generated view.
+
+Brackets on the combined declaration create an ordered context. Only its
+actual child declarations occupy its member positions. The sibling view adds
+no ordered position in the parent. View row order is not member order.
+
+Header payloads, repeated compatible bindings, conflicts, distinctness and
+domain contracts behave exactly as in the canonical expansion. There is no
+additional physical anchor or view node. `ctx @R { ... }` without the explicit
+angle-bracket group header remains invalid. Earlier keyword-based and
+name-outside-angle group spellings are not retained for compatibility.
+
+## 7. Grouping is an authoring responsibility
+
+The programmer chooses which relationships belong together: a conversation,
+sentence, episode, nearby times, nearby places or another meaningful grouping.
+
+The grammar does not impose a semantic-distance threshold. However, do not
+group everything at the broadest level merely because paths are absolute.
+
+**Shared ownership alone does not assert shared time, space or truth.**
+Use explicit temporal/spatial relations when those meanings are intended.
+
+A view name does not replace an event entity. If a conversation needs to be
+mentioned by another relation, declare an actual event node/context and
+explicitly bind it to `Says.event`. If the event is unknown, leave it unbound:
+
+```uplus
+import merge;
+
+global {
+    node person;
+    <partialSpeech @merge_Says> {
+        global.person @merge_Says.speaker;
+    }
+}
+```
+
+This is valid but does not establish a complete conversation.
+
+## 8. Canonical maps and conflicts
+
+Each view has one application map per qualified relation:
+
+```text
+(owning context identity, local view name, qualified relation identity)
+```
+
+| Existing role | New row | Result |
+|---|---|---|
+| Unspecified | `speaker=A` | Bind `speaker=A`. |
+| `speaker=A` | `speaker=A` | Idempotent; one binding. |
+| `speaker=A` | `speaker=B` | Error if A and B are different nodes. |
+| `speaker=A` | `listener=B` | Compatible if target-distinctness holds. |
+
+Different relations in the same view have independent maps and can share
+participants. Different views can use the same relation with different
+participants, even within one owner.
+
+Repeated equal maps in different named views are not automatically merged:
+the source groups are distinct. Conversely, different view names alone do
+not prove that their explicitly selected event nodes represent different events.
+
+The same physical node cannot fill two different roles of one application.
+There is no proxy workaround for reflexive relationships under this retained
+distinctness policy. Sharing one node across separate applications is valid.
+
+Do not choose the larger map, overwrite earlier bindings or silently discard
+conflicts. Normalize compatible contributions, then emit one final
+application per group/relation. Conflicts reject the source.
+
+## 9. One expression model for every arity
+
+Unary classifications use the same named views as multi-role relationships:
+
+```uplus
+import merge;
+
+global {
+    node person;
+    <personDescription @merge_IsPerson @merge_PersonName("Alice")> {
+        global.person @merge_IsPerson.entity @merge_PersonName.person;
+    }
+}
+```
+
+The view's enclosing context owns both applications. Ownership does not
+default to the selected target's parent.
+
+**Bare context application headers are forbidden.** Classify a context
+through an ordinary named view or its declaration-plus-view shorthand.
+Both have explicit expansion-defined ownership. This also applies to content
+modes such as `Quoted` and `Negated`.
+
+Ordinary node declarations have no application annotations. Role suffixes
+are allowed only on direct child declarations inside an immediately owning
+combined shorthand, contributing bindings to its named view. They are not
+standalone applications. Every relationship and classification belongs to a
+named view, written directly or generated by the explicit shorthand.
+
+Views can also contain unary relation maps, with the role explicitly bound.
+This is how a shared character can have a temporary scoped property without
+being duplicated:
+
+```uplus
+import merge;
+
+global {
+    node aoguang;
+    <identity @merge_IsPerson @merge_PersonName("Aoguang")> {
+        global.aoguang @merge_IsPerson.entity @merge_PersonName.person;
+    }
+
+    episode {
+        <fear @merge_IsAfraid> {
+            global.aoguang @merge_IsAfraid.entity;
+        }
+    }
+}
+```
+
+The fear application belongs to `episode`; Aoguang still belongs to `global`.
+It does not become an unqualified permanent property on the person.
+Quoted, believed, negated or hypothetical content must retain appropriate
+explicit context structure and domain annotations. Selecting a shared
+identity does not promote a scoped claim to global truth.
+
+There is no standalone-unary application identity or special deduplication
+rule. Every application's identity is `(owner, view name, qualified relation)`.
+Compatible rows merge within that map; different named views remain distinct.
+
+## 10. Payloads
+
+`val|` permits one optional JSON-escaped literal on an application, not an
+extra role, node value or output slot. Valid Unicode scalar values are
+required. Without `val|`, payloads are forbidden. Domain contracts govern
+formats, accepted meanings and whether a value is mandatory.
+
+A permitted payload appears on the view header, not a selector role:
+
+```uplus
+import merge;
+
+global {
+    node person;
+    <naming @merge_PersonName("Alice")> {
+        global.person @merge_PersonName.person;
+    }
+}
+```
+
+Within one group/relation:
 
 - An omitted payload contributes no value information.
 - Equal supplied values merge.
 - Different supplied values conflict.
 - An omission cannot erase a supplied value.
-- An explicitly empty string is a supplied value, not an omission.
+- An explicit empty string is supplied data, not an omission.
 
-For unary applications, identity includes owner, relation, target and payload
-presence/value. Identical applications deduplicate; permitted different
-values remain distinct unless a domain contract rejects them.
+A named view has one map/payload per relation, regardless of arity. Distinct
+permitted values require distinct views; a domain may still reject them as
+contradictory.
 
-Role annotations cannot have payloads:
-`@Demo_Family3.mother("Alice")` is invalid.
+## 11. Equivalent u+ and explicit u
 
-## 10. Explicit u and u+
-
-The same graph has two notations; select one for the entire input.
-
-### Annotated u+
+### u+
 
 ```uplus
-import Demo;
+import merge;
 
 global {
-    family @Demo_Family3 {
-        node mother @Demo_Family3.mother;
-        children {
-            node child;
+    node alice;
+    <aliceDescription @merge_IsPerson> {
+        global.alice @merge_IsPerson.entity;
+    }
+    episode {
+        node event;
+        <speech @merge_Says> {
+            global.episode.event @merge_Says.event;
+            global.alice @merge_Says.speaker;
         }
     }
-
-    view global.family @Demo_Family3 {
-        .mother @Demo_Family3.mother;
-        .children.child @Demo_Family3.child;
-    }
-}
-```
-
-### Expanded u+
-
-```uplus
-import Demo;
-
-global {
-    family {
-        node mother;
-        children {
-            node child;
-        }
-    }
-    Demo_Family3(family,
-                 mother=global.family.mother,
-                 child=global.family.children.child);
 }
 ```
 
 ### Explicit u
 
 ```u
-import Demo;
+import merge;
 
-ctx(global,family);
-node(global.family,mother);
-ctx(global.family,children);
-node(global.family.children,child);
-Demo_Family3(global|global.family,
-             mother=global.family.mother,
-             child=global.family.children.child);
+node(global,alice);
+view(global,aliceDescription);
+merge_IsPerson(global,aliceDescription|entity=global.alice);
+ctx(global,episode);
+node(global.episode,event);
+view(global.episode,speech);
+merge_Says(global.episode,speech|
+           event=global.episode.event,
+           speaker=global.alice);
 ```
 
-The anchor is positional; all later role bindings are **named**. Missing
-roles are omitted, not filled with null or anonymous arguments. Complete
-applications also use named later roles; positional participant tuples are
-not another syntax.
-
-Unary calls retain their single-target spelling:
+In **explicit u only**, `view(owner,name);` reserves a group name, not a graph
+node. Explicit applications contribute named roles to that declared group:
 
 ```text
-u:   Demo_PersonName(global,"Alice"|global.person);
-u+:  Demo_PersonName("Alice"|person);
+World_R(owner,viewName|role=global.target,...);
+World_R(owner,viewName,"payload"|role=global.target,...);
 ```
 
-Owner and payload are not node roles. A multi-argument owner must equal the
-anchor's parent. Explicit applications obey the same locality, direct-child
-witness, distinctness and merging rules as annotations/views.
+All roles, including the first, are named. Owner and view name are not
+semantic arguments. Partial contributions merge within that declared group.
+There are no ungrouped calls of any arity.
+The combined context/view form is u+ shorthand only. Its explicit-u spelling
+declares the context and children, then declares the sibling view and writes
+the same named bindings, including the supplied first role.
+The explicit-owner `view(owner,name);` record is not an alternative u+ header;
+both standalone and attached angle headers lower to it.
 
-Statements and selector rows end in semicolons. Blocks need no trailing
-semicolon. `//` and non-nested `/* ... */` comments are supported.
+Unary relations use exactly the same group spelling:
 
-## 11. Exact physical graph
+```text
+view(global,personDescription);
+merge_IsPerson(global,personDescription|entity=global.alice);
+merge_PersonName(global,personDescription,"Alice"|person=global.alice);
+```
 
-Normalize source contributions before emitting application nodes. A view
-allocates nothing, and intermediate versions of partial maps are not retained.
+Statements and selector rows end with semicolons; blocks need no trailing
+semicolon. Both notations accept line comments and non-nested block comments.
+
+## 12. Physical graph and exact diagrams
+
+After resolving identities and merging compatible role maps, emit the
+finalized applications. Views and intermediate partial maps allocate no
+physical nodes.
 
 | Physical source | Slot 0 | Remaining outputs |
 |---|---|---|
 | Ordinary entity | Owner | None |
 | Child context | Owner | None |
-| Unary application | Owner | Slot 1: target |
-| Multi-argument application | Anchor's parent | Anchor, then bound roles in signature order |
+| Named-view application | Enclosing context | Bound roles in signature order |
 
-Every emitted participant slot retains its declared **role name**. Because
-roles may be absent, output position alone cannot identify its declared role.
+There is no extra view, hidden anchor, event, reference or placeholder slot.
+An event role appears only if explicitly bound in the canonical form,
+including a first-role binding supplied by declaration-plus-view expansion.
 
-For example, `Family3(context,mother,father,child)` with only `father` bound
-has:
+For `Says(event,speaker,listener,content)` with only `listener` supplied:
 
 ```text
-slot 0 -> parent of family
-slot 1 -> family          role: context
-slot 2 -> family.father   role: father
+slot 0 -> enclosing context   output role: owner
+slot 1 -> selected person     output role: listener
 ```
 
-Slot 2 does not become `mother`. There are no physical placeholders for
-`mother` or `child`.
+Slot 1 is not renamed `event`. Storage, serializers and diagrams must retain
+the declared role name on every argument slot, not infer roles from compacted
+positions.
 
-The root has no outputs. Other nodes point to already allocated physical
-targets, and all output targets from a single source are distinct.
-The anchor, its parent and its selected proper descendants are distinct.
-There is no reference-target output slot or reference-node allocation.
+The owning context, local view name and relation identity remain source/
+application metadata. A view name is not an addressable physical target.
+Serializing the graph preserves group identity, including distinct equal maps
+in different named views.
 
-Context declarations establish containment and ordered member positions.
-Views cannot move members or change order. Application records and selector
-rows occupy no member positions. Named roles, not view-row order, determine
-participant meaning; an ordering-specific domain may separately interpret
-the anchor's declared member order.
+Allocate declared entities/contexts before finalized applications in valid
+dependency order. Every physical output points backward to an existing
+physical node; the root has no outputs.
 
-## 12. Validation and computation
+The retained physical distinctness rule requires an application's owner and
+all bound role targets to be pairwise distinct. Thus an application cannot
+target its own owner or use one entity in two roles. Cross-context selectors
+remove locality restrictions, not this separate constraint.
 
-Validation collects and checks:
+## 13. Ordering, validation and implementation boundary
 
-1. Registered definitions and explicit imports.
-2. Existing declarations, paths and ownership.
-3. Header, view and explicit named-role contributions.
-4. Each view/explicit contribution's descendant and direct-child witness rules.
-5. Canonical role/payload unions and conflicts.
-6. At least one bound participant in each final multi-argument map.
-7. Domain-specific completeness and value contracts.
-8. Physical lowering with exact role metadata.
+Only direct entity/context declarations occupy ordered member positions.
+A nested context occupies one position; its descendants do not flatten.
+Views, annotations and application nodes do not occupy member positions.
+Selector row order does not imply time, rank or argument order.
 
-Any conflict is an error, not a reason to discard a smaller map or publish a
-partial result.
+Validation must:
 
-An incomplete record cannot satisfy a query/rule requiring an absent role.
-Rules needing a complete tuple must check all roles. Unspecified roles are
-not wildcard matches, negative facts or existential witnesses.
+1. Load registered signatures and explicit imports.
+2. Enforce the shared node/context/view namespace. For combined shorthand,
+   reserve the context and sibling view names in the parent. Reject standalone
+   node/context application annotations and role suffixes outside shorthand bindings.
+   Require exactly one local group name and at least one relation header inside
+   `<...>`; earlier u+ header spellings are invalid.
+3. Expand combined declarations using direct-child-only role maps, then
+   resolve existing absolute entity selectors in the expansion's source order.
+4. Check each role against a relation listed in the current view header.
+5. Merge compatible maps; reject role/payload conflicts and duplicate targets.
+6. Require each final view/header map to bind at least one role.
+7. Check owner/argument physical distinctness.
+8. Apply explicit domain kind, value and completeness contracts.
+9. Lower applications with role and source-group metadata intact.
+
+An incomplete map cannot satisfy a query/rule requiring an absent role.
+Missing information is not negative evidence, a wildcard or an existential
+witness. Execution/proof domains may require completeness explicitly.
 
 [grammar-computation.txt](./grammar-computation.txt) is the separate
-computation specification. Its consumers must be adapted to this partial-map
-model before using it. Neither a view nor an annotation executes a program,
-proves a theorem, establishes quotation truth or performs arithmetic.
+computation specification. Its consumers must be migrated before applying
+the new grouping/role-map rules. This document does not claim that existing
+code already implements them.
 
-## 13. Authoring checklist
+## 14. Authoring checklist
 
-- Create meaningful entities and contexts, not wrappers solely for relationships.
-- Use a context header for direct-member role annotations.
-- Use views to bind existing descendants directly, without allocating nodes.
-- Give each multi-argument view header its own direct-child witness.
-- Put each view in the selected context's parent.
-- Select the right anchor explicitly; do not expect automatic relocation.
-- Keep different meanings and assertion scopes structurally distinct.
-- Merge compatible roles; reject conflicting roles or payloads.
-- Keep unspecified participants absent.
-- Do not use partial bindings as evidence of complete facts.
-- Reference actual entities/contexts, never anonymous relation applications.
-- Preserve role names in serialization and exact graph diagrams.
+- Declare each actual person, object and place once where appropriate.
+- Use absolute view selectors to reuse that identity across events/chapters.
+- Distinguish same-name entities rather than merging them by text alone.
+- Give each view a unique local name, distinct from node/context names.
+- Put every u+ group name and its relation headers inside `<...>`; bare `@` headers fail.
+- Express every relation through a named view, including unary classifications.
+- In shorthand, bind later roles only on direct children; do not capture descendants.
+- In ordinary views, explicitly bind every supplied role, including the first.
+- Declare a real event entity if other relationships need to discuss it.
+- Put related assertions in meaningful groups; do not infer time/space from grouping.
+- Keep temporary states and quoted beliefs in their intended assertion owners.
+- Leave unknown roles absent; never invent participants to fill a tuple.
+- Keep views nonaddressable and do not allocate reference/proxy nodes.
+- Preserve compatible map union, role labels and view-group identity.

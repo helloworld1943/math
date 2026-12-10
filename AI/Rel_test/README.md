@@ -1,51 +1,163 @@
-# Missile story: readable program and node diagram
+# Missile-story partial-role experiment
 
-- [Named u+ program](./australia_china_missile_test.u+): meaningful identifiers,
-  no comments, and the same 227 relation facts as the earlier numbered version.
-  The renaming was checked for exact graph equivalence, including ownership,
-  reference targets and member order.
-- [Offline HTML diagram](./australia_china_missile_test.html): open directly in
-  a browser. Shows the exact physical graph, with search, zoom,
-  keyboard-selectable nodes, a slot inspector and the downloadable u+ source.
+[australia_china_missile_test.u+](./australia_china_missile_test.u+) is now a
+best-effort regeneration using the current [merge declarations](../Rel/merge/)
+and [new meta-grammar](../grammar-meta.txt).
+It has meaningful identifiers, no comments, no reference declarations,
+partial named-role bindings and six noncreating views.
 
-The HTML embeds the parsed graph and source; no server or external libraries
-are required. The whole graph is shown by default: **515 physical nodes and
-1,056 output-slot edges**, exported directly from `RelGraph.diagram()`.
-This includes the global root, all entity/context nodes, all local reference
-nodes, and all 227 relation-application nodes.
+**No `.rel` definition was added, removed or edited during regeneration.**
+Hashes of all 32 definition files were compared before and after the task.
 
-Every output slot is an individual arrow, labeled with its slot number and
-role when selected (or when all labels are enabled). Ownership is explicitly
-drawn. A relation argument targeting a local `ref` points to that reference,
-not directly to its referent. The reference has a separate arrow to its
-target. Distinct local references to the same entity remain separate nodes
-with their own output-slot edges.
+## Size comparison
 
-There are no curated overview nodes, inferred summary links, shortened
-relation names or collapsed references. Colors indicate structural node
-kinds only. Layout columns follow topological ranks of the actual output
-graph; placement adds no graph relationships.
+| Measure | Previous program | Regenerated program |
+|---|---:|---:|
+| Lines | 396 | 157 |
+| UTF-8 bytes | 24,890 | 9,715 |
+| Entities/contexts including root | 288 | 79 |
+| Explicit reference nodes | 143 | 0 |
+| Relation applications | 227 | 176 |
+| Physical nodes | 515 | 255 |
+| Physical output-slot edges | 1,056 | 514 |
 
-Because the graph is large, use search and **Next match** (or Enter) to jump
-to a node at readable zoom. Selecting a node highlights its exact incoming
-and outgoing edges. **Exact neighborhood** shows an explicitly labeled
-subset of physical nodes and original links, never a collapsed projection.
-**Whole graph** restores every node and edge. Search highlights matches
-without filtering out nodes. The inspector exposes every numbered output
-slot, reference target, owner and incoming link.
+The new program has 123 unary applications and 53 canonical multi-role maps.
+The physical counts are verified by the annotated/view diagram reader,
+**not the shared execution runtime**. Views add no physical nodes.
 
-Names are reading aids, not additional assertions.
-The diagram does not repair the fixed vocabulary's inability to
-express ICBM, unarmed, nuclear-warhead or WMD distinctions precisely.
-Neither the u+ program nor any relation definitions were changed when
-replacing the simplified visualization with this exact physical graph.
+**This is not a lossless compression.** Some savings come from removing
+reference/wrapper structure; others come from leaving known roles unbound
+because the new locality rules cannot express their links.
 
-After editing the program, refresh the embedded HTML data from the repository
-root:
+## What remains represented
+
+- AFP reports article content.
+- A Chinese-government test and submarine firing share the original missile
+  inside a single launch context.
+- The launch is in July of the unspecified reference year and is preceded
+  by a treaty signing.
+- The historical test collection has count two; its interval duration is
+  greater than forty years.
+- A dummy model is part of the actual missile, selected without a proxy.
+- The missile's designed payload-flight content remains hypothetical.
+- Document-reported Australian belief remains uncertain; no missing tester
+  is invented to complete the suspected test.
+- Routine training is a quoted classification, not a global launch property.
+- Internal characterization, officials' writing and the two ministers'
+  statements have separate content scopes.
+- Richard Marles and Penny Wong are bound directly as speakers of their
+  respective statements.
+
+## Information not preserved as explicit links
+
+Removing references while retaining strict descendant-only role targets
+prevents shared participants from appearing in independent event and
+quotation contexts. In particular:
+
+1. Australia is identified in the assessment, but cannot also be bound to the
+   separate treaty-signatory group. The signing's full participant membership
+   is therefore incomplete.
+2. The launch's Chinese government and missile cannot fill roles in the
+   independent suspicion and quoted test descriptions. Those roles remain
+   unspecified; there are no duplicate country/government proxies.
+3. China's quoted routine-training statement cannot bind its speaker to the
+   Chinese-government node in the launch scope.
+4. Internal and public descriptions are not coreference-linked to the
+   original launch/missile. Category and hypothetical-content nodes do not
+   assert that they are the same actual entities.
+5. AFP's possession of the documents, publication/provenance connections,
+   disclosure-law connection to the particular release, and department/
+   officials membership links are incomplete or absent.
+6. The approximately 90-minute duration remains, but cannot be attached to
+   the particular signing/launch endpoints. The limited warning is about the
+   launch, but its before-launch ordering is not retained.
+7. The suspected test is not linked temporally to the actual launch. The
+   prior test's membership in the historical collection is retained, but
+   its temporal placement inside that collection's interval is not explicit.
+8. The officials' statement retains a hypothetical action opposing peace.
+   The parallel stability condition remains present but is not bound to a
+   second `Prevents` tuple on the same anchor, which the grammar forbids.
+   The repeated communication cannot bind the same officials or China from
+   their separate contexts.
+9. The one-million-meter threshold and its numerical comparison, present in
+   the previous program, are omitted. The hypothetical flight retains a
+   structurally expressed long distance instead.
+
+The unchanged vocabulary still cannot precisely encode unarmed ICBMs,
+nuclear-capable missiles, nuclear warheads, WMD classification, or freedom
+of information as a specific legal category. The new program does not put
+those concepts into name strings or manufacture new relations.
+
+## Validation boundary
+
+The [diagram reader](./view_graph.py) validates annotated declarations and
+view selector rows against the registered signatures. It checks existing
+paths, context-only anchors, view parent placement, descendant selection,
+each view's direct-child witness, nonempty final maps, distinct participants,
+payload permissions and compatible role/payload merging.
+
+It normalizes compatible contributions before generating application nodes.
+The graph has no proxy/reference nodes, no view nodes and no placeholders.
+Every numbered output slot retains its role name; omitted roles are metadata
+on the relation application and have no edges.
+
+This is a diagram-focused reader for the annotated/view subset used here.
+It explicitly rejects unsupported explicit application notation. It does
+not implement domain execution, inference, or the complete new grammar's
+u/expanded-u+ notation. The shared execution parser remains unchanged.
+
+## Current HTML and rebuild
+
+The [HTML page](./australia_china_missile_test.html) now contains **only the
+current program and its normalized graph**. The historical embedded source,
+graph, reference-node rendering and snapshot banner have been removed.
+
+It displays all 255 nodes and 514 edges by default, with search, zoom,
+keyboard selection, an exact neighborhood subset, output-slot inspection
+and source download. The inspector lists unbound roles without inventing
+participants. Six views merge existing maps and allocate zero nodes.
+
+Rebuild and validate from the repository root:
 
 ```sh
 .venv/bin/python -m AI.Rel_test.build_missile_diagram
 .venv/bin/python -m unittest AI.Rel_test.test_missile_diagram
 ```
 
-The page's source SHA-256 identifies the exact program used to generate it.
+The HTML is self-contained and offline. Its embedded source hash identifies
+the current u+ program, and the graph fingerprint identifies the normalized
+nodes and ordered output slots.
+
+## Latest named views and shared chapter identities
+
+The [combined Chapters 1–10 program](../../2west/chapters_01_10.u+) uses the
+newer named-relationship-view model: bare context declarations, uniquely
+named views, absolute entity selectors, and explicit binding of every
+supplied role, including the first. Its shared characters, places and
+audited unique artifacts are declared once and selected from their separate
+event/content owners. Temporary properties remain in those owners.
+
+[named_view_graph.py](./named_view_graph.py) validates this annotated-node/
+named-view subset and exposes normalized role maps and physical graph data.
+It is a separate conversion/inspection helper, not a migration of the shared
+execution runtime or the older missile diagram reader. It rejects context
+annotations, relative selectors, view/entity namespace collisions and
+attempts to target a view.
+
+The chapter rewrite preserves the ten ordered chapter contexts and separate
+event occurrences. Aoguang, Sun Wukong, Subodhi, the Jade Emperor and other
+identified recurring entities share their canonical nodes. Shared surnames
+such as Li, Liu and Zhang are not sufficient to merge different people.
+Name designations remain word nodes rather than duplicate people. The
+staff's needle form and the Hong River king's fish/dragon forms use scoped
+state descriptions of the same identity, not newly allocated copies.
+
+The result has 4,548 entities/contexts including the root and 9,780 relation
+applications. Named views make the source more explicit and longer; fewer
+entity declarations do not imply fewer source lines. Ambiguous identities
+and distinct unnamed groups/objects are not automatically merged by type.
+The existing limitations of the chapter translation remain.
+
+```sh
+.venv/bin/python -m unittest AI.Rel_test.test_named_view_graph AI.Rel_test.test_west_named_views
+```
