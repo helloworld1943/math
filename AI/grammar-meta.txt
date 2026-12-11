@@ -12,16 +12,16 @@ Two notations describe the same normalized graph:
 
   u   : declarations and named-view contributions with explicit owners.
   u+  : entity/context declarations and <name @Relations> groups,
-        standalone or attached to a context declaration.
+        standalone or attached to a node/context declaration.
 
 ALL relation applications, unary and multi-role alike, belong to named views.
 There is no standalone node-annotation or ungrouped application syntax.
 Both placements use the SAME <name @Relations> header. The presence of a
-context declaration before it determines the body and binding rules.
+node/context declaration before it determines the body and binding rules.
 Arity changes available roles, not application identity, ownership rules or
 physical node kind. There is no view KEYWORD in u+.
 
-This is the NAMED RELATIONSHIP VIEW model. A context declaration can explicitly
+This is the NAMED RELATIONSHIP VIEW model. A node/context declaration can explicitly
 name its accompanying view using the shorthand in section 8A. Bare @ headers
 on contexts, descendant-only ordinary views, direct-child witnesses and
 reference-node declarations are not alternative spellings.
@@ -92,8 +92,9 @@ ALL ROLES HAVE THE SAME STRUCTURAL STATUS:
     merely because of its name or position;
   - no role is filled by an ordinary view, its owner or its name automatically.
 
-The declaration-plus-view shorthand explicitly supplies its declared context
-as each header's first role (or sole unary role). This is source expansion,
+The declaration-plus-view shorthand supplies a context as each header's first
+role (or sole unary role), or an ordinary node as each unary header's sole
+role. Ordinary-node attachments permit unary headers only. This is expansion,
 not an implicit role or additional constraint on ordinary named views.
 
 Domain validators may constrain the kinds of particular role targets.
@@ -115,6 +116,7 @@ slot for an unbound role. A partial map is not a variable-arity signature.
 Source declaration forms in u+:
 
   node x;
+  node x <v @World_UnaryRelation>;
   c { ... }
   s [ ... ]
   c <v @World_Relation> { ... }
@@ -127,7 +129,8 @@ Bare context declarations are STRUCTURE ONLY. Bare @ application headers on
 contexts are forbidden, including unary and payload-bearing annotations.
 An angle-bracket header containing the local group name and at least one
 qualified relation is required to combine a declaration with a relationship
-description. This applies to both context kinds. global has no attached
+description. This also applies to ordinary nodes and both context kinds.
+global has no attached
 group header.
 
   c @merge_IsProposition { ... }    INVALID
@@ -136,9 +139,11 @@ group header.
   s [ ... ]                        VALID structure
   c <v @merge_IsProposition> {}  VALID declaration plus view
 
-Ordinary node declarations have no application annotations either.
+Ordinary node declarations have no BARE application annotations either.
 node person @merge_IsPerson; is invalid. No annotation is implicitly moved
 from an invalid declaration to another owner.
+node person <description @merge_IsPerson>; is valid and expands into the
+ordinary declaration followed by a parent-owned named group.
 Section 8A defines the explicit combined form's ownership and expansion.
 
 global is the unique ownerless outer unordered context. Every other entity
@@ -184,6 +189,7 @@ Structural summary:
   group-header = "<" local-name relation-header+ ">"
   standalone   = group-header selector-body
   attached     = context-name outer-role-bindings* group-header context-body
+               | "node" node-name outer-role-bindings* group-header ";"
 
 The prefix before <...>, not relation arity, determines the body kind.
 
@@ -191,8 +197,9 @@ groupName is not the path of a selected context. Without a preceding context
 declaration, the body contains ONLY absolute selector rows and the group
 belongs to the context in which this block is written.
 Every relationship application contributed by that view has that same owner.
-With a preceding context declaration, section 8A's expansion determines the
-body and owner. A standalone header creates no participant or context.
+With a preceding declaration, section 8A's expansion determines the body and
+owner. An attached ordinary node ends with a semicolon and has no body.
+A standalone header creates no participant or context.
 
 A VIEW groups relationship applications; it creates no addressable entity,
 physical grouping node, ref, hidden anchor or ordered member position.
@@ -297,19 +304,46 @@ co-location. Use explicit relations to assert time/space connections.
 Do not group unrelated facts as broadly as possible merely for convenience.
 
 
-8A. THE SAME GROUP HEADER ATTACHED TO A CONTEXT DECLARATION
+8A. THE SAME GROUP HEADER ATTACHED TO A NODE OR CONTEXT DECLARATION
 
-The same <name @Relations> header can follow a context declaration:
+The same <name @Relations> header can follow either declaration kind:
 
+  node nodeName <viewName @World_UnaryRelation ...>;
   contextName <viewName @World_Relation ...> { declarations ... }
   contextName <viewName @World_Relation ...> [ declarations ... ]
 
-They expand into a context declaration followed immediately by an ordinary
-named view in that context's PARENT. The body is a context declaration body,
+They expand into the node/context declaration followed immediately by an
+ordinary named view in that entity's PARENT. For contexts, the body is a context declaration body,
 not an ordinary view body. It may create nodes, child contexts and ordinary
 views under their usual rules. The accompanying view itself creates no nodes.
 
-For EACH qualified relation in the shorthand header:
+For an ORDINARY NODE attachment:
+
+  - every header must be unary and binds its sole role to the new node;
+  - there is no body, child binding, new context or extra participant;
+  - multi-role headers are forbidden; express those through a standalone
+    group with explicit role selectors instead.
+
+Example inside an enclosing duration relation's attached context:
+
+  node x8 @merge_HasDuration.duration
+      <x4992 @merge_IsDuration @merge_Time("P129600Y")>;
+
+The role suffix binds x8 to the immediately owning outer group's duration
+role. Its own x4992 group separately classifies x8 and supplies the time
+payload. Both bindings select the same node; no copy is created.
+If the parent path is global.c, the exact expansion is:
+
+  node x8 @merge_HasDuration.duration;
+  <x4992 @merge_IsDuration @merge_Time("P129600Y")> {
+      global.c.x8 @merge_IsDuration.entity @merge_Time.time;
+  }
+
+The outer-role suffix in both spellings is valid only when c has an
+immediately owning attached HasDuration header. The x4992 applications belong
+to c, not its parent. Without an outer role, omit that suffix entirely.
+
+For EACH qualified relation in a CONTEXT attachment:
 
   1. Bind its first declared role to the new context. For a unary relation,
      this binds its sole role and completes the application.
@@ -373,16 +407,18 @@ This expands into event/content structure, a meaning view owned by event,
 and a speech view owned by event's parent. Every selected target already
 exists when its generated view is emitted.
 
-Reserve contextName and viewName in the PARENT's shared local namespace.
+Reserve the declared entity name and viewName in the PARENT's shared local namespace.
 They must differ from each other and its existing node/context/view names.
-Only the context occupies an ordered member position in that parent.
-Its ordered/unordered kind follows its body delimiter. The generated view
+Only the node/context occupies an ordered member position in that parent.
+A context's ordered/unordered kind follows its body delimiter. A node remains
+an ordinary entity, never an empty context. The generated view
 occupies no member position and remains nonaddressable.
 
 Direct child declarations accept ROLE SUFFIXES only, contributing bindings
 to the accompanying named view. They cannot carry standalone unary or
 multi-role application annotations. To classify a child, write another named
-view with an explicit selector. Child role suffixes cannot carry payloads.
+group with an explicit selector or an attached unary group on that child.
+Child role suffixes cannot carry payloads.
 Each shorthand header may carry its own permitted payload.
 
 Repeated equal role bindings merge idempotently; conflicting targets for
@@ -395,7 +431,7 @@ declared context if needed. It has a different unique group name; it does
 not reopen or extend the shorthand's view. Ordinary views remain unrestricted
 by descendant/direct-child membership.
 
-The context name is outside <...>; the group name and all relation headers
+The node/context name is outside <...>; the group name and all relation headers
 are inside. Outer role suffixes precede the attached header, as in:
 
   content @merge_Says.content <meaning @merge_IsProposition> {}
@@ -496,7 +532,7 @@ prohibit contradictory values.
 11. ASSERTION SCOPE AND TEMPORARY STATES
 
 Application ownership follows the ordinary view's lexical context (the
-declared context's parent for a combined shorthand), not a participant's
+declared node/context's parent for a combined shorthand), not a participant's
 owner or first argument. Selecting an external node does not move the
 application or mutate that node's original declarations.
 
@@ -618,7 +654,7 @@ An ordered context's direct entity/context declarations occupy positions in
 declaration order. A nested context occupies one position; its children do
 not flatten. Views, applications and annotations occupy no member positions.
 View row order has no domain ordering meaning; named roles determine meaning.
-Expand each combined context/view declaration to its declared structure and
+Expand each combined node/context-and-group declaration to its declared structure and
 following sibling named view before canonical role-map normalization.
 
 Validation:
@@ -626,11 +662,13 @@ Validation:
   1. Load registered worlds/signatures and verify explicit imports.
   2. Declare entities/contexts; reserve view names in the shared local
      namespace; reject collisions, duplicates and reserved identifiers.
-     Recognize combined context/view declarations and reserve both names in
+     Recognize combined node/context-and-group declarations and reserve both names in
      their parent. Reject standalone node/context application annotations and
      role suffixes outside the combined form's direct-child bindings.
      Require the unified angle header for every u+ group, with exactly one
      local name and at least one relation; reject earlier header spellings.
+     Permit only unary headers on ordinary-node attachments; do not turn
+     nodes into contexts or supply missing multi-role participants.
   3. Expand combined declarations with direct-child-only binding maps;
      resolve existing absolute selector targets in the expansion's order.
   4. Check every row against this view's declared relation headers/roles.

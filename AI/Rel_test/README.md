@@ -131,18 +131,21 @@ nodes and ordered output slots.
 ## Latest named views and shared chapter identities
 
 The [combined Chapters 1–10 program](../../2west/chapters_01_10.u+) uses the
-newer named-relationship-view model: bare context declarations, uniquely
-named views, absolute entity selectors, and explicit binding of every
-supplied role, including the first. Its shared characters, places and
-audited unique artifacts are declared once and selected from their separate
-event/content owners. Temporary properties remain in those owners.
+unified angle-header model: standalone `<name @Relations>` groups with
+absolute selectors, plus context-attached headers that expand to the same
+named groups. All relations, including unary ones, belong to a group.
+Its shared characters, places and audited unique artifacts are declared once
+and selected from separate event/content owners. Temporary properties remain
+in those owners.
 
-[named_view_graph.py](./named_view_graph.py) validates this annotated-node/
-named-view subset and exposes normalized role maps and physical graph data.
-It is a separate conversion/inspection helper, not a migration of the shared
-execution runtime or the older missile diagram reader. It rejects context
-annotations, relative selectors, view/entity namespace collisions and
-attempts to target a view.
+[angle_view_graph.py](./angle_view_graph.py) validates both current group
+forms and exposes normalized role maps and physical graph data. It rejects
+old keyword headers and standalone node annotations, checks direct-child-only
+shorthand bindings, and preserves unrestricted absolute selectors for
+standalone groups. It is a conversion/inspection helper, not a migration of
+the shared execution runtime or the older missile diagram reader.
+[named_view_graph.py](./named_view_graph.py) remains the reader for the
+preceding spelling and is not the validator for the current chapter source.
 
 The chapter rewrite preserves the ten ordered chapter contexts and separate
 event occurrences. Aoguang, Sun Wukong, Subodhi, the Jade Emperor and other
@@ -153,11 +156,12 @@ staff's needle form and the Hong River king's fish/dragon forms use scoped
 state descriptions of the same identity, not newly allocated copies.
 
 The result has 4,548 entities/contexts including the root and 9,780 relation
-applications. Named views make the source more explicit and longer; fewer
-entity declarations do not imply fewer source lines. Ambiguous identities
-and distinct unnamed groups/objects are not automatically merged by type.
-The existing limitations of the chapter translation remain.
+applications. The angle-header rewrite retains those counts and the same
+14,328 physical nodes and 27,464 edges while reducing source size to 546,518
+bytes. See the [compaction notes](../../2west/README.md). Ambiguous identities
+and distinct unnamed groups/objects are not automatically merged by type;
+the existing limitations of the chapter translation remain.
 
 ```sh
-.venv/bin/python -m unittest AI.Rel_test.test_named_view_graph AI.Rel_test.test_west_named_views
+.venv/bin/python -m unittest AI.Rel_test.test_angle_view_graph AI.Rel_test.test_west_named_views
 ```

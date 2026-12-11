@@ -5,7 +5,7 @@ from pathlib import Path
 
 from AI.merge.vocabulary import ALLOWED_PAYLOADS
 
-from .named_view_graph import parse_named_view_graph
+from .angle_view_graph import parse_angle_view_graph
 
 
 SOURCE = Path(__file__).resolve().parents[2] / "2west/chapters_01_10.u+"
@@ -15,7 +15,7 @@ class SharedChapterIdentityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.source = SOURCE.read_text()
-        cls.graph = parse_named_view_graph(cls.source)
+        cls.graph = parse_angle_view_graph(cls.source)
         cls.names = defaultdict(set)
         for application in cls.graph.applications.values():
             if application.relation.endswith(
@@ -28,15 +28,17 @@ class SharedChapterIdentityTests(unittest.TestCase):
         self.assertEqual(len(targets), 1, name)
         return next(iter(targets))
 
-    def test_only_numbered_identifiers_no_comments_refs_or_context_annotations(self):
+    def test_only_numbered_identifiers_and_current_unified_group_syntax(self):
         self.assertEqual(self.graph.imports, ("merge",))
         self.assertNotIn("//", self.source)
         self.assertNotIn("/*", self.source)
         self.assertNotIn("ref(", self.source)
-        self.assertNotRegex(
-            self.source,
-            r"(?m)^\s*(?!view\b|node\b)[A-Za-z_]\w*\s+@[^\n]*[\{\[]\s*$",
-        )
+        self.assertNotRegex(self.source, r"\bview\s+x\d+\s+@")
+        self.assertNotRegex(self.source, r"(?m)^\s*node\s+x\d+\s+@merge_\w+(?:\(|\s|;)")
+        self.assertIn("<", self.source)
+        self.assertTrue(all(app.view is not None for app in self.graph.applications.values()))
+        self.assertEqual(len(self.graph.entities), 4548)
+        self.assertEqual(len(self.graph.applications), 9780)
         identifiers = [path.split(".")[-1] for path in self.graph.names if path != "global"]
         self.assertTrue(all(re.fullmatch(r"x[1-9][0-9]*", name) for name in identifiers))
         self.assertEqual(len(identifiers), len(set(identifiers)))
@@ -52,6 +54,19 @@ class SharedChapterIdentityTests(unittest.TestCase):
         self.assertEqual(self.graph.members[root], [root + "." + name for name in expected])
         self.assertEqual([self.graph.entities[path].member_index for path in self.graph.members[root]],
                          list(range(10)))
+
+    def test_compact_source_keeps_complete_application_and_identity_counts(self):
+        self.assertLess(len(self.source.encode()), 550_000)
+        self.assertLess(len(self.source.splitlines()), 9_100)
+        self.assertEqual(len(self.graph.views), 5192)
+        self.assertRegex(self.source, r"x\d+\s+<x\d+\s+@merge_")
+        self.assertRegex(self.source, r"(?m)^\s*<x\d+\s+@merge_")
+        self.assertEqual(len(self.graph.entities), 4548)
+        self.assertEqual(len(self.graph.applications), 9780)
+        self.assertRegex(
+            self.source,
+            r'node x8 @merge_HasDuration\.duration <x4992 @merge_IsDuration @merge_Time\("P129600Y"\)>;',
+        )
 
     def test_aoguang_is_one_reused_identity_not_ten_declarations(self):
         identity = self.person("Aoguang")
@@ -159,6 +174,8 @@ class SharedChapterIdentityTests(unittest.TestCase):
         for node in physical["nodes"]:
             self.assertEqual(len(node["outputs"]), len(node["outputRoles"]))
             self.assertTrue(all(target < node["position"] for target in node["outputs"]))
+        self.assertEqual(len(physical["nodes"]), 14328)
+        self.assertEqual(physical["edges"], 27464)
 
 
 if __name__ == "__main__":
