@@ -10,10 +10,11 @@
 </head>
 <body>
   <header>
-    <p class="eyebrow">NAMED ROLES · COMBINED ANNOTATIONS · LOCAL REFERENCES</p>
+    <p class="eyebrow">NAMED VIEWS · EXPLICIT ROLES · SHARED DECLARATION IDENTITY</p>
     <h1>Nod <span>→</span> Rel u+ <span>→</span> Run</h1>
-    <p>Read the operation, then its roles. Primitive return types stay on the method;
-      nested expressions are their results—not separate helper nodes. Keep explicit refs that clarify identity.</p>
+    <p>Declare identities, then describe them in named relationship views.
+      Read occurrences use <code>Core_Reference(expression,declaration)</code>, not reference nodes.
+      Graph views may be partial; Nod requires complete roles before execution.</p>
     <p class="notice">Annotated Rel graphs execute directly through the shared Nod semantic kernel.
       No Nod source is generated or parsed in the execution path. This reuses the
       checker/runtime; it is not an independently reimplemented type system.</p>
@@ -41,7 +42,7 @@
       <a href="/grammar-meta.md" target="_blank" rel="noopener">Detailed grammar guide</a>
       <a href="/grammar-rules-nod.text" target="_blank" rel="noopener">Nod profile</a>
     </nav>
-    <p id="status" role="status" aria-live="polite">Ready. Compile Nod, or paste annotated u+ and run it directly.</p>
+    <p id="status" role="status" aria-live="polite">Ready. Compile Nod, or paste named-view u+ and check it directly.</p>
     <div class="editors">
       <section>
         <h2><span>01</span> Nod source <label class="file-label">File <select id="source-file" aria-label="Nod source file"></select></label></h2>
@@ -49,13 +50,13 @@
         <p>All files are translated. Additional filenames are virtual, not filesystem imports.</p>
       </section>
       <section class="rel-panel">
-        <h2><span>02</span> Annotated u+ program</h2>
+        <h2><span>02</span> Named-view u+ program</h2>
         <div class="graph-tabs" role="tablist" aria-label="u+ program view">
           <button id="code-tab" role="tab" aria-selected="true" aria-controls="code-panel">u+ code</button>
           <button id="diagram-tab" role="tab" aria-selected="false" aria-controls="diagram-panel" tabindex="-1">Node diagram</button>
         </div>
         <div id="code-panel" role="tabpanel" aria-labelledby="code-tab">
-          <textarea id="rel" aria-label="Annotated u+ program" spellcheck="false" placeholder="import Core; global { Counter @Core_Class { node value @Core_Int; } }"></textarea>
+          <textarea id="rel" aria-label="Named-view u+ program" spellcheck="false" placeholder="import Core; global { Counter &lt;class_view @Core_Class&gt; { node value &lt;value_type @Core_Int&gt;; } }"></textarea>
         </div>
         <div id="diagram-panel" role="tabpanel" aria-labelledby="diagram-tab" hidden>
           <div class="diagram-toolbar" aria-label="Diagram controls">
@@ -70,22 +71,26 @@
           </div>
           <p id="diagram-count">No source graph</p>
           <p class="diagram-legend"><span class="legend-context">Contexts</span> · <span class="legend-entity">Entities</span> ·
-            <span class="legend-ref">References</span> · <span class="legend-relation">Relations</span>.
-            Arrows point to owners, ref targets and argument targets—not runtime calls.</p>
+            <span class="legend-relation">Relation applications</span>.
+            Arrows point to owners and bound role targets—not runtime calls. Named views are metadata, not nodes.</p>
           <p id="diagram-status" role="status" aria-live="polite">Compile, check, or draw the current u+ program.</p>
           <div class="diagram-layout">
             <svg id="rel-diagram" role="group" aria-label="Expanded u+ node diagram" tabindex="0"></svg>
             <aside aria-label="Selected graph node">
               <h3>Selected node</h3>
-              <pre id="node-details">Click a node to inspect its roles and links.</pre>
+              <pre id="node-details">Click a node to inspect its group, bound/missing roles and physical slots.</pre>
             </aside>
           </div>
           <p>Scroll to zoom; drag the background to pan. Select a node to highlight its outgoing targets (gold)
             and incoming sources (purple). Keyboard: +/- zoom, arrow keys pan, 0 fits the graph.</p>
         </div>
-        <p><code>import Core;</code> selects the vocabulary. <code>@Core_ReturnType("Int")</code>
-          describes a primitive method result without a helper node. Named and compound results keep explicit
-          <code>@Core_Returns</code> roles. Remove unnecessary wrappers and duplicated facts—not identity-bearing refs.</p>
+        <p><code>import Core;</code> selects the vocabulary.
+          <code>node value &lt;literal @Core_Integer("7")&gt;;</code> attaches a unary view.
+          Standalone <code>&lt;group @Core_R&gt; { absolute.path @Core_R.role; }</code> views bind every supplied role explicitly,
+          including the first. Context attachments supply the first role; direct child declarations may supply later roles.
+          Bare <code>ctx @Core_R {}</code>, bare node annotations and <code>ref(...)</code> are not accepted.</p>
+        <p>A callable attachment can combine <code>&lt;signature @Core_Method @Core_ReturnType("Int")&gt;</code>.
+          Supply its owner, ordered params and ordered body roles explicitly; the primitive result needs no helper node.</p>
       </section>
       <section>
         <h2><span>03</span> Execution output</h2>
@@ -94,11 +99,11 @@
       </section>
     </div>
     <details>
-      <summary>What the annotations mean: expanded u+</summary>
+      <summary>Expanded u+: declarations and standalone named views</summary>
       <textarea id="expanded" aria-label="Expanded u+ graph" readonly spellcheck="false"></textarea>
     </details>
     <details>
-      <summary>Explicit u: the same graph with owners and positional arguments</summary>
+      <summary>Explicit u: the same graph with owners, groups and named roles</summary>
       <textarea id="explicit-u" aria-label="Explicit u graph" readonly spellcheck="false"></textarea>
     </details>
     <section class="results">

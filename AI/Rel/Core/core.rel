@@ -6,6 +6,8 @@ Relation Package(package);
 Relation Import(val|declaration);
 Relation Label(val|declaration);
 Relation Name(val|use);
+// An evaluation/access occurrence selecting one shared lexical declaration.
+Relation Reference(expression,declaration);
 Relation Selected(val|use);
 Relation Select(val|projection);
 Relation Public(declaration);

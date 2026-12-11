@@ -1,282 +1,433 @@
 // source-sha256:b84f94b57691fc2e0ee1851cbc6e1460423388d6fe22ffb2c04b66816f7dcab1
-// rel-signatures-sha256:d75eaa6d600c642fffeef3e60f9d217c063c6c08f3ae8e4e365de849cdecffb5
+// rel-signatures-sha256:5d0f253e037911ce2f844529ab0d7de585735067e7bd63d7f7659af6e19d0dd6
 import Core;
 
 global {
-    main @Core_File("main.nod") @Core_Source [
-        sys_numbers_order @Core_Label("sys.numbers.order") @Core_Package [
-            node value @Core_Import("sys.numbers");
-            Le @Core_Public @Core_Class [
-                n @Core_Typed @Core_Const @Core_Public {
-                    type @Core_Typed.type @Core_TypeOnly {
-                        node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                    }
-                }
-                m @Core_Typed @Core_Const @Core_Public {
-                    type @Core_Typed.type @Core_TypeOnly {
-                        node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                    }
-                }
-            ]
-            create_Le @Core_Constructor @Core_Returns @Core_Default @Core_Public {
-                ref(global.main.sys_numbers_order.Le) owner @Core_Constructor.owner;
-                params @Core_Constructor.params [
-                    node argument @Core_Unnamed @Core_TypeName("n");
-                    node argument_2 @Core_Unnamed @Core_TypeName("m");
-                ]
-                result @Core_Returns.type @Core_View {
-                    ref(global.main.sys_numbers_order.Le) layout @Core_View.layout;
-                    node type @Core_View.type @Core_Prop;
-                }
-                body @Core_Constructor.body [
-                    set_n @Core_Assign {
-                        ref(global.main.sys_numbers_order.Le.n) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_Le.params.argument) value @Core_Assign.value;
-                    }
-                    set_m @Core_Assign {
-                        ref(global.main.sys_numbers_order.Le.m) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_Le.params.argument_2) value @Core_Assign.value;
-                    }
-                ]
-            }
-            Refl @Core_Public @Core_Class {
-                n @Core_Typed @Core_Const @Core_Public {
-                    type @Core_Typed.type @Core_TypeOnly {
-                        node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                    }
-                }
-            }
-            create_Refl @Core_Constructor @Core_Returns @Core_Default @Core_Public {
-                ref(global.main.sys_numbers_order.Refl) owner @Core_Constructor.owner;
-                params @Core_Constructor.params [
-                    node argument @Core_Unnamed @Core_TypeName("n");
-                ]
-                result @Core_Returns.type @Core_View {
-                    ref(global.main.sys_numbers_order.Refl) layout @Core_View.layout;
-                    type @Core_View.type @Core_Call {
-                        ref(global.main.sys_numbers_order.Le) callee @Core_Call.callee;
-                        args @Core_Call.args [
-                            ref(global.main.sys_numbers_order.create_Refl.params.argument) arg1;
-                            ref(global.main.sys_numbers_order.create_Refl.params.argument) arg2;
-                        ]
-                    }
-                }
-                body @Core_Constructor.body [
-                    set_n @Core_Assign {
-                        ref(global.main.sys_numbers_order.Refl.n) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_Refl.params.argument) value @Core_Assign.value;
-                    }
-                ]
-            }
-            Step @Core_Public @Core_Class [
-                n @Core_Typed @Core_Const @Core_Public {
-                    type @Core_Typed.type @Core_TypeOnly {
-                        node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                    }
-                }
-                m @Core_Typed @Core_Const @Core_Public {
-                    type @Core_Typed.type @Core_TypeOnly {
-                        node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                    }
-                }
-                H @Core_Alias @Core_Public {
-                    definition @Core_Alias.definition @Core_Call {
-                        ref(global.main.sys_numbers_order.Le) callee @Core_Call.callee;
-                        args @Core_Call.args [
-                            node arg1 @Core_Name("n");
-                            node arg2 @Core_Name("m");
-                        ]
-                    }
-                }
-                node h @Core_Const @Core_TypeName("H");
-            ]
-            create_Step @Core_Constructor @Core_Returns @Core_Default @Core_Public {
-                ref(global.main.sys_numbers_order.Step) owner @Core_Constructor.owner;
-                params @Core_Constructor.params [
-                    node argument @Core_Unnamed @Core_TypeName("n");
-                    node argument_2 @Core_Unnamed @Core_TypeName("m");
-                    node h @Core_TypeName("H");
-                ]
-                result @Core_Returns.type @Core_View {
-                    ref(global.main.sys_numbers_order.Step) layout @Core_View.layout;
-                    type @Core_View.type @Core_Call {
-                        ref(global.main.sys_numbers_order.Le) callee @Core_Call.callee;
-                        args @Core_Call.args [
-                            ref(global.main.sys_numbers_order.create_Step.params.argument) arg1;
-                            arg2 @Core_Call {
-                                node callee @Core_Call.callee @Core_Name("sys.numbers.NatSuccessor");
-                                args @Core_Call.args [
-                                    ref(global.main.sys_numbers_order.create_Step.params.argument_2) arg1;
-                                ]
-                            }
-                        ]
-                    }
-                }
-                body @Core_Constructor.body [
-                    set_n @Core_Assign {
-                        ref(global.main.sys_numbers_order.Step.n) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_Step.params.argument) value @Core_Assign.value;
-                    }
-                    set_m @Core_Assign {
-                        ref(global.main.sys_numbers_order.Step.m) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_Step.params.argument_2) value @Core_Assign.value;
-                    }
-                    set_h @Core_Assign {
-                        ref(global.main.sys_numbers_order.Step.h) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_Step.params.h) value @Core_Assign.value;
-                    }
-                ]
-            }
-            ZeroLe @Core_Public @Core_Class {
-                n @Core_Typed @Core_Const @Core_Public {
-                    type @Core_Typed.type @Core_TypeOnly {
-                        node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                    }
-                }
-            }
-            create_ZeroLe @Core_Constructor @Core_Returns @Core_Default @Core_Public {
-                ref(global.main.sys_numbers_order.ZeroLe) owner @Core_Constructor.owner;
-                params @Core_Constructor.params [
-                    node argument @Core_Unnamed @Core_TypeName("n");
-                ]
-                result @Core_Returns.type @Core_View {
-                    ref(global.main.sys_numbers_order.ZeroLe) layout @Core_View.layout;
-                    type @Core_View.type @Core_Call {
-                        ref(global.main.sys_numbers_order.Le) callee @Core_Call.callee;
-                        args @Core_Call.args [
-                            arg1 @Core_Call {
-                                node callee @Core_Call.callee @Core_Name("sys.numbers.NatZero");
-                                args @Core_Call.args []
-                            }
-                            ref(global.main.sys_numbers_order.create_ZeroLe.params.argument) arg2;
-                        ]
-                    }
-                }
-                body @Core_Constructor.body [
-                    set_n @Core_Assign {
-                        ref(global.main.sys_numbers_order.ZeroLe.n) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_ZeroLe.params.argument) value @Core_Assign.value;
-                    }
-                ]
-            }
-            Lift @Core_Public @Core_Class [
-                n @Core_Typed @Core_Const @Core_Public {
-                    type @Core_Typed.type @Core_TypeOnly {
-                        node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                    }
-                }
-                m @Core_Typed @Core_Const @Core_Public {
-                    type @Core_Typed.type @Core_TypeOnly {
-                        node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                    }
-                }
-                H @Core_Alias @Core_Public {
-                    definition @Core_Alias.definition @Core_Call {
-                        ref(global.main.sys_numbers_order.Le) callee @Core_Call.callee;
-                        args @Core_Call.args [
-                            node arg1 @Core_Name("n");
-                            node arg2 @Core_Name("m");
-                        ]
-                    }
-                }
-                node h @Core_Const @Core_TypeName("H");
-            ]
-            create_Lift @Core_Constructor @Core_Returns @Core_Default @Core_Public {
-                ref(global.main.sys_numbers_order.Lift) owner @Core_Constructor.owner;
-                params @Core_Constructor.params [
-                    node argument @Core_Unnamed @Core_TypeName("n");
-                    node argument_2 @Core_Unnamed @Core_TypeName("m");
-                    node h @Core_TypeName("H");
-                ]
-                result @Core_Returns.type @Core_View {
-                    ref(global.main.sys_numbers_order.Lift) layout @Core_View.layout;
-                    type @Core_View.type @Core_Call {
-                        ref(global.main.sys_numbers_order.Le) callee @Core_Call.callee;
-                        args @Core_Call.args [
-                            arg1 @Core_Call {
-                                node callee @Core_Call.callee @Core_Name("sys.numbers.NatSuccessor");
-                                args @Core_Call.args [
-                                    ref(global.main.sys_numbers_order.create_Lift.params.argument) arg1;
-                                ]
-                            }
-                            arg2 @Core_Call {
-                                node callee @Core_Call.callee @Core_Name("sys.numbers.NatSuccessor");
-                                args @Core_Call.args [
-                                    ref(global.main.sys_numbers_order.create_Lift.params.argument_2) arg1;
-                                ]
-                            }
-                        ]
-                    }
-                }
-                body @Core_Constructor.body [
-                    set_n @Core_Assign {
-                        ref(global.main.sys_numbers_order.Lift.n) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_Lift.params.argument) value @Core_Assign.value;
-                    }
-                    set_m @Core_Assign {
-                        ref(global.main.sys_numbers_order.Lift.m) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_Lift.params.argument_2) value @Core_Assign.value;
-                    }
-                    set_h @Core_Assign {
-                        ref(global.main.sys_numbers_order.Lift.h) target @Core_Assign.target;
-                        ref(global.main.sys_numbers_order.create_Lift.params.h) value @Core_Assign.value;
-                    }
-                ]
-            }
-            Order @Core_Public @Core_Class {}
-            lt @Core_Method @Core_Public @Core_Static @Core_ReturnType("Prop") {
-                ref(global.main.sys_numbers_order.Order) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    n @Core_Typed @Core_Const {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                        }
-                    }
-                    m @Core_Typed @Core_Const {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    return_construct @Core_Call @Core_Return {
-                        ref(global.main.sys_numbers_order.Le) callee @Core_Call.callee;
-                        args @Core_Call.args [
-                            arg1 @Core_Call {
-                                node callee @Core_Call.callee @Core_Name("sys.numbers.NatSuccessor");
-                                args @Core_Call.args [
-                                    ref(global.main.sys_numbers_order.lt.params.n) arg1;
-                                ]
-                            }
-                            ref(global.main.sys_numbers_order.lt.params.m) arg2;
-                        ]
-                    }
-                ]
-            }
-            gt @Core_Method @Core_Public @Core_Static @Core_ReturnType("Prop") {
-                ref(global.main.sys_numbers_order.Order) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    n @Core_Typed @Core_Const {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                        }
-                    }
-                    m @Core_Typed @Core_Const {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            node type @Core_TypeOnly.type @Core_Name("sys.numbers.Nat");
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    return_lt @Core_Call @Core_Return {
-                        ref(global.main.sys_numbers_order.lt) callee @Core_Call.callee;
-                        args @Core_Call.args [
-                            ref(global.main.sys_numbers_order.gt.params.m) arg1;
-                            ref(global.main.sys_numbers_order.gt.params.n) arg2;
-                        ]
-                    }
-                ]
-            }
+  main <v1 @Core_File("main.nod") @Core_Source> [
+    sys_numbers_order <v1 @Core_Label("sys.numbers.order") @Core_Package> [
+      node value <v1 @Core_Import("sys.numbers")>;
+      Le <v2 @Core_Public @Core_Class> [
+        n <v1 @Core_Const @Core_Public @Core_Typed> {
+          type @Core_Typed.type <v1 @Core_TypeOnly> {
+            node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+          }
+        }
+        m <v2 @Core_Const @Core_Public @Core_Typed> {
+          type @Core_Typed.type <v1 @Core_TypeOnly> {
+            node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+          }
+        }
+      ]
+      create_Le <v3 @Core_Default @Core_Public @Core_Returns> {
+        params [
+          node argument <v1 @Core_Unnamed @Core_TypeName("n")>;
+          node argument_2 <v2 @Core_Unnamed @Core_TypeName("m")>;
         ]
+        result @Core_Returns.type {
+          node type <v1 @Core_Prop>;
+        }
+        <v1 @Core_View> {
+          global.main.sys_numbers_order.create_Le.result @Core_View.view;
+          global.main.sys_numbers_order.Le @Core_View.layout;
+          global.main.sys_numbers_order.create_Le.result.type @Core_View.type;
+        }
+        body [
+          node set_n;
+          <v1 @Core_Assign> {
+            global.main.sys_numbers_order.create_Le.body.set_n @Core_Assign.statement;
+            global.main.sys_numbers_order.Le.n @Core_Assign.target;
+            global.main.sys_numbers_order.create_Le.params.argument @Core_Assign.value;
+          }
+          node set_m;
+          <v2 @Core_Assign> {
+            global.main.sys_numbers_order.create_Le.body.set_m @Core_Assign.statement;
+            global.main.sys_numbers_order.Le.m @Core_Assign.target;
+            global.main.sys_numbers_order.create_Le.params.argument_2 @Core_Assign.value;
+          }
+        ]
+      }
+      <v4 @Core_Constructor> {
+        global.main.sys_numbers_order.create_Le @Core_Constructor.constructor;
+        global.main.sys_numbers_order.Le @Core_Constructor.owner;
+        global.main.sys_numbers_order.create_Le.params @Core_Constructor.params;
+        global.main.sys_numbers_order.create_Le.body @Core_Constructor.body;
+      }
+      Refl <v5 @Core_Public @Core_Class> {
+        n <v1 @Core_Const @Core_Public @Core_Typed> {
+          type @Core_Typed.type <v1 @Core_TypeOnly> {
+            node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+          }
+        }
+      }
+      create_Refl <v6 @Core_Default @Core_Public @Core_Returns> {
+        params [
+          node argument <v1 @Core_Unnamed @Core_TypeName("n")>;
+        ]
+        result @Core_Returns.type {
+          type {
+            args [
+              node arg1;
+              <v1 @Core_Reference> {
+                global.main.sys_numbers_order.create_Refl.result.type.args.arg1 @Core_Reference.expression;
+                global.main.sys_numbers_order.create_Refl.params.argument @Core_Reference.declaration;
+              }
+              node arg2;
+              <v2 @Core_Reference> {
+                global.main.sys_numbers_order.create_Refl.result.type.args.arg2 @Core_Reference.expression;
+                global.main.sys_numbers_order.create_Refl.params.argument @Core_Reference.declaration;
+              }
+            ]
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers_order.create_Refl.result.type @Core_Call.expression;
+            global.main.sys_numbers_order.Le @Core_Call.callee;
+            global.main.sys_numbers_order.create_Refl.result.type.args @Core_Call.args;
+          }
+        }
+        <v1 @Core_View> {
+          global.main.sys_numbers_order.create_Refl.result @Core_View.view;
+          global.main.sys_numbers_order.Refl @Core_View.layout;
+          global.main.sys_numbers_order.create_Refl.result.type @Core_View.type;
+        }
+        body [
+          node set_n;
+          <v1 @Core_Assign> {
+            global.main.sys_numbers_order.create_Refl.body.set_n @Core_Assign.statement;
+            global.main.sys_numbers_order.Refl.n @Core_Assign.target;
+            global.main.sys_numbers_order.create_Refl.params.argument @Core_Assign.value;
+          }
+        ]
+      }
+      <v7 @Core_Constructor> {
+        global.main.sys_numbers_order.create_Refl @Core_Constructor.constructor;
+        global.main.sys_numbers_order.Refl @Core_Constructor.owner;
+        global.main.sys_numbers_order.create_Refl.params @Core_Constructor.params;
+        global.main.sys_numbers_order.create_Refl.body @Core_Constructor.body;
+      }
+      Step <v8 @Core_Public @Core_Class> [
+        n <v1 @Core_Const @Core_Public @Core_Typed> {
+          type @Core_Typed.type <v1 @Core_TypeOnly> {
+            node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+          }
+        }
+        m <v2 @Core_Const @Core_Public @Core_Typed> {
+          type @Core_Typed.type <v1 @Core_TypeOnly> {
+            node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+          }
+        }
+        H <v3 @Core_Public @Core_Alias> {
+          definition @Core_Alias.definition {
+            args [
+              node arg1 <v1 @Core_Name("n")>;
+              node arg2 <v2 @Core_Name("m")>;
+            ]
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers_order.Step.H.definition @Core_Call.expression;
+            global.main.sys_numbers_order.Le @Core_Call.callee;
+            global.main.sys_numbers_order.Step.H.definition.args @Core_Call.args;
+          }
+        }
+        node h <v4 @Core_Const @Core_TypeName("H")>;
+      ]
+      create_Step <v9 @Core_Default @Core_Public @Core_Returns> {
+        params [
+          node argument <v1 @Core_Unnamed @Core_TypeName("n")>;
+          node argument_2 <v2 @Core_Unnamed @Core_TypeName("m")>;
+          node h <v3 @Core_TypeName("H")>;
+        ]
+        result @Core_Returns.type {
+          type {
+            args [
+              node arg1;
+              <v1 @Core_Reference> {
+                global.main.sys_numbers_order.create_Step.result.type.args.arg1 @Core_Reference.expression;
+                global.main.sys_numbers_order.create_Step.params.argument @Core_Reference.declaration;
+              }
+              arg2 <v2 @Core_Call> {
+                node callee @Core_Call.callee <v1 @Core_Name("sys.numbers.NatSuccessor")>;
+                args @Core_Call.args [
+                  node arg1;
+                  <v1 @Core_Reference> {
+                    global.main.sys_numbers_order.create_Step.result.type.args.arg2.args.arg1 @Core_Reference.expression;
+                    global.main.sys_numbers_order.create_Step.params.argument_2 @Core_Reference.declaration;
+                  }
+                ]
+              }
+            ]
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers_order.create_Step.result.type @Core_Call.expression;
+            global.main.sys_numbers_order.Le @Core_Call.callee;
+            global.main.sys_numbers_order.create_Step.result.type.args @Core_Call.args;
+          }
+        }
+        <v1 @Core_View> {
+          global.main.sys_numbers_order.create_Step.result @Core_View.view;
+          global.main.sys_numbers_order.Step @Core_View.layout;
+          global.main.sys_numbers_order.create_Step.result.type @Core_View.type;
+        }
+        body [
+          node set_n;
+          <v1 @Core_Assign> {
+            global.main.sys_numbers_order.create_Step.body.set_n @Core_Assign.statement;
+            global.main.sys_numbers_order.Step.n @Core_Assign.target;
+            global.main.sys_numbers_order.create_Step.params.argument @Core_Assign.value;
+          }
+          node set_m;
+          <v2 @Core_Assign> {
+            global.main.sys_numbers_order.create_Step.body.set_m @Core_Assign.statement;
+            global.main.sys_numbers_order.Step.m @Core_Assign.target;
+            global.main.sys_numbers_order.create_Step.params.argument_2 @Core_Assign.value;
+          }
+          node set_h;
+          <v3 @Core_Assign> {
+            global.main.sys_numbers_order.create_Step.body.set_h @Core_Assign.statement;
+            global.main.sys_numbers_order.Step.h @Core_Assign.target;
+            global.main.sys_numbers_order.create_Step.params.h @Core_Assign.value;
+          }
+        ]
+      }
+      <v10 @Core_Constructor> {
+        global.main.sys_numbers_order.create_Step @Core_Constructor.constructor;
+        global.main.sys_numbers_order.Step @Core_Constructor.owner;
+        global.main.sys_numbers_order.create_Step.params @Core_Constructor.params;
+        global.main.sys_numbers_order.create_Step.body @Core_Constructor.body;
+      }
+      ZeroLe <v11 @Core_Public @Core_Class> {
+        n <v1 @Core_Const @Core_Public @Core_Typed> {
+          type @Core_Typed.type <v1 @Core_TypeOnly> {
+            node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+          }
+        }
+      }
+      create_ZeroLe <v12 @Core_Default @Core_Public @Core_Returns> {
+        params [
+          node argument <v1 @Core_Unnamed @Core_TypeName("n")>;
+        ]
+        result @Core_Returns.type {
+          type {
+            args [
+              arg1 <v1 @Core_Call> {
+                node callee @Core_Call.callee <v1 @Core_Name("sys.numbers.NatZero")>;
+                args @Core_Call.args []
+              }
+              node arg2;
+              <v2 @Core_Reference> {
+                global.main.sys_numbers_order.create_ZeroLe.result.type.args.arg2 @Core_Reference.expression;
+                global.main.sys_numbers_order.create_ZeroLe.params.argument @Core_Reference.declaration;
+              }
+            ]
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers_order.create_ZeroLe.result.type @Core_Call.expression;
+            global.main.sys_numbers_order.Le @Core_Call.callee;
+            global.main.sys_numbers_order.create_ZeroLe.result.type.args @Core_Call.args;
+          }
+        }
+        <v1 @Core_View> {
+          global.main.sys_numbers_order.create_ZeroLe.result @Core_View.view;
+          global.main.sys_numbers_order.ZeroLe @Core_View.layout;
+          global.main.sys_numbers_order.create_ZeroLe.result.type @Core_View.type;
+        }
+        body [
+          node set_n;
+          <v1 @Core_Assign> {
+            global.main.sys_numbers_order.create_ZeroLe.body.set_n @Core_Assign.statement;
+            global.main.sys_numbers_order.ZeroLe.n @Core_Assign.target;
+            global.main.sys_numbers_order.create_ZeroLe.params.argument @Core_Assign.value;
+          }
+        ]
+      }
+      <v13 @Core_Constructor> {
+        global.main.sys_numbers_order.create_ZeroLe @Core_Constructor.constructor;
+        global.main.sys_numbers_order.ZeroLe @Core_Constructor.owner;
+        global.main.sys_numbers_order.create_ZeroLe.params @Core_Constructor.params;
+        global.main.sys_numbers_order.create_ZeroLe.body @Core_Constructor.body;
+      }
+      Lift <v14 @Core_Public @Core_Class> [
+        n <v1 @Core_Const @Core_Public @Core_Typed> {
+          type @Core_Typed.type <v1 @Core_TypeOnly> {
+            node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+          }
+        }
+        m <v2 @Core_Const @Core_Public @Core_Typed> {
+          type @Core_Typed.type <v1 @Core_TypeOnly> {
+            node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+          }
+        }
+        H <v3 @Core_Public @Core_Alias> {
+          definition @Core_Alias.definition {
+            args [
+              node arg1 <v1 @Core_Name("n")>;
+              node arg2 <v2 @Core_Name("m")>;
+            ]
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers_order.Lift.H.definition @Core_Call.expression;
+            global.main.sys_numbers_order.Le @Core_Call.callee;
+            global.main.sys_numbers_order.Lift.H.definition.args @Core_Call.args;
+          }
+        }
+        node h <v4 @Core_Const @Core_TypeName("H")>;
+      ]
+      create_Lift <v15 @Core_Default @Core_Public @Core_Returns> {
+        params [
+          node argument <v1 @Core_Unnamed @Core_TypeName("n")>;
+          node argument_2 <v2 @Core_Unnamed @Core_TypeName("m")>;
+          node h <v3 @Core_TypeName("H")>;
+        ]
+        result @Core_Returns.type {
+          type {
+            args [
+              arg1 <v1 @Core_Call> {
+                node callee @Core_Call.callee <v1 @Core_Name("sys.numbers.NatSuccessor")>;
+                args @Core_Call.args [
+                  node arg1;
+                  <v1 @Core_Reference> {
+                    global.main.sys_numbers_order.create_Lift.result.type.args.arg1.args.arg1 @Core_Reference.expression;
+                    global.main.sys_numbers_order.create_Lift.params.argument @Core_Reference.declaration;
+                  }
+                ]
+              }
+              arg2 <v2 @Core_Call> {
+                node callee @Core_Call.callee <v1 @Core_Name("sys.numbers.NatSuccessor")>;
+                args @Core_Call.args [
+                  node arg1;
+                  <v1 @Core_Reference> {
+                    global.main.sys_numbers_order.create_Lift.result.type.args.arg2.args.arg1 @Core_Reference.expression;
+                    global.main.sys_numbers_order.create_Lift.params.argument_2 @Core_Reference.declaration;
+                  }
+                ]
+              }
+            ]
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers_order.create_Lift.result.type @Core_Call.expression;
+            global.main.sys_numbers_order.Le @Core_Call.callee;
+            global.main.sys_numbers_order.create_Lift.result.type.args @Core_Call.args;
+          }
+        }
+        <v1 @Core_View> {
+          global.main.sys_numbers_order.create_Lift.result @Core_View.view;
+          global.main.sys_numbers_order.Lift @Core_View.layout;
+          global.main.sys_numbers_order.create_Lift.result.type @Core_View.type;
+        }
+        body [
+          node set_n;
+          <v1 @Core_Assign> {
+            global.main.sys_numbers_order.create_Lift.body.set_n @Core_Assign.statement;
+            global.main.sys_numbers_order.Lift.n @Core_Assign.target;
+            global.main.sys_numbers_order.create_Lift.params.argument @Core_Assign.value;
+          }
+          node set_m;
+          <v2 @Core_Assign> {
+            global.main.sys_numbers_order.create_Lift.body.set_m @Core_Assign.statement;
+            global.main.sys_numbers_order.Lift.m @Core_Assign.target;
+            global.main.sys_numbers_order.create_Lift.params.argument_2 @Core_Assign.value;
+          }
+          node set_h;
+          <v3 @Core_Assign> {
+            global.main.sys_numbers_order.create_Lift.body.set_h @Core_Assign.statement;
+            global.main.sys_numbers_order.Lift.h @Core_Assign.target;
+            global.main.sys_numbers_order.create_Lift.params.h @Core_Assign.value;
+          }
+        ]
+      }
+      <v16 @Core_Constructor> {
+        global.main.sys_numbers_order.create_Lift @Core_Constructor.constructor;
+        global.main.sys_numbers_order.Lift @Core_Constructor.owner;
+        global.main.sys_numbers_order.create_Lift.params @Core_Constructor.params;
+        global.main.sys_numbers_order.create_Lift.body @Core_Constructor.body;
+      }
+      Order <v17 @Core_Public @Core_Class> {}
+      lt <v18 @Core_Public @Core_Static @Core_ReturnType("Prop")> {
+        params [
+          n <v1 @Core_Const @Core_Typed> {
+            type @Core_Typed.type <v1 @Core_TypeOnly> {
+              node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+            }
+          }
+          m <v2 @Core_Const @Core_Typed> {
+            type @Core_Typed.type <v1 @Core_TypeOnly> {
+              node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+            }
+          }
+        ]
+        body [
+          return_construct <v2 @Core_Return> {
+            args [
+              arg1 <v1 @Core_Call> {
+                node callee @Core_Call.callee <v1 @Core_Name("sys.numbers.NatSuccessor")>;
+                args @Core_Call.args [
+                  node arg1;
+                  <v1 @Core_Reference> {
+                    global.main.sys_numbers_order.lt.body.return_construct.args.arg1.args.arg1 @Core_Reference.expression;
+                    global.main.sys_numbers_order.lt.params.n @Core_Reference.declaration;
+                  }
+                ]
+              }
+              node arg2;
+              <v2 @Core_Reference> {
+                global.main.sys_numbers_order.lt.body.return_construct.args.arg2 @Core_Reference.expression;
+                global.main.sys_numbers_order.lt.params.m @Core_Reference.declaration;
+              }
+            ]
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers_order.lt.body.return_construct @Core_Call.expression;
+            global.main.sys_numbers_order.Le @Core_Call.callee;
+            global.main.sys_numbers_order.lt.body.return_construct.args @Core_Call.args;
+          }
+        ]
+      }
+      <v19 @Core_Method> {
+        global.main.sys_numbers_order.lt @Core_Method.method;
+        global.main.sys_numbers_order.Order @Core_Method.owner;
+        global.main.sys_numbers_order.lt.params @Core_Method.params;
+        global.main.sys_numbers_order.lt.body @Core_Method.body;
+      }
+      gt <v20 @Core_Public @Core_Static @Core_ReturnType("Prop")> {
+        params [
+          n <v1 @Core_Const @Core_Typed> {
+            type @Core_Typed.type <v1 @Core_TypeOnly> {
+              node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+            }
+          }
+          m <v2 @Core_Const @Core_Typed> {
+            type @Core_Typed.type <v1 @Core_TypeOnly> {
+              node type @Core_TypeOnly.type <v1 @Core_Name("sys.numbers.Nat")>;
+            }
+          }
+        ]
+        body [
+          return_lt <v2 @Core_Return> {
+            args [
+              node arg1;
+              <v1 @Core_Reference> {
+                global.main.sys_numbers_order.gt.body.return_lt.args.arg1 @Core_Reference.expression;
+                global.main.sys_numbers_order.gt.params.m @Core_Reference.declaration;
+              }
+              node arg2;
+              <v2 @Core_Reference> {
+                global.main.sys_numbers_order.gt.body.return_lt.args.arg2 @Core_Reference.expression;
+                global.main.sys_numbers_order.gt.params.n @Core_Reference.declaration;
+              }
+            ]
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers_order.gt.body.return_lt @Core_Call.expression;
+            global.main.sys_numbers_order.lt @Core_Call.callee;
+            global.main.sys_numbers_order.gt.body.return_lt.args @Core_Call.args;
+          }
+        ]
+      }
+      <v21 @Core_Method> {
+        global.main.sys_numbers_order.gt @Core_Method.method;
+        global.main.sys_numbers_order.Order @Core_Method.owner;
+        global.main.sys_numbers_order.gt.params @Core_Method.params;
+        global.main.sys_numbers_order.gt.body @Core_Method.body;
+      }
     ]
+  ]
 }

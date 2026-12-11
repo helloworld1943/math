@@ -27,7 +27,7 @@ class WorldTests(unittest.TestCase):
     def test_recursive_files_are_one_world_with_declaration_order_independent_rules(self):
         self.write("Math", "a_rules.rel", "<! Is_Number(x)<=Natural(x) !>")
         self.write("Math", "nested/z_types.rel", "Relation Natural(value);\nRelation Is_Number(value);")
-        graph = self.parse("import Math;global{node n @Math_Natural;}")
+        graph = self.parse("import Math;global{node n <description @Math_Natural>;}")
         graph.decorate()
         self.assertIn("Math_Is_Number", {rel.name for rel in graph.relations})
         self.assertEqual(split_name("Math_Is_Number"), ("Math", "Is_Number"))
@@ -68,19 +68,19 @@ class WorldTests(unittest.TestCase):
         ):
             with self.subTest(source=source), self.assertRaises(LanguageError):
                 self.parse(source)
-        self.assertEqual(len(self.parse('import Core;import Core;global{node n @Core_Name("x");}').relations), 1)
+        self.assertEqual(len(self.parse('import Core;import Core;global{node n <description @Core_Name("x")>;}').relations), 1)
 
     def test_dependency_rules_do_not_reexport_source_visibility(self):
         self.write("Base", "base.rel", "Relation A(entity);Relation B(entity);\n<! B(x)<=A(x) !>")
         self.write("Top", "top.rel", "import Base;\nRelation Seed(entity);\n<! Base_A(x)<=Seed(x) !>")
-        graph = self.parse("import Top;global{node n @Top_Seed;}")
+        graph = self.parse("import Top;global{node n <description @Top_Seed>;}")
         graph.decorate()
         self.assertTrue({"Base_A", "Base_B"} <= {rel.name for rel in graph.relations})
-        with self.assertRaisesRegex(LanguageError, "annotation"):
-            self.parse("import Top;global{node n @Base_A;}")
+        with self.assertRaisesRegex(LanguageError, "unimported"):
+            self.parse("import Top;global{node n <description @Base_A>;}")
         with self.assertRaisesRegex(LanguageError, "import"):
-            self.parse("import Top;global{node n;Base_A(n);}")
-        self.parse("import Top;import Base;global{node n @Base_A;}")
+            self.parse("import Top;global{node n;<description @Base_A>{global.n @Base_A.entity;}}")
+        self.parse("import Top;import Base;global{node n <description @Base_A>;}")
 
     def test_transitive_rule_dependencies_need_explicit_world_imports(self):
         self.write("Base", "a.rel", "Relation A(entity);")
@@ -105,7 +105,7 @@ Relation Name(val|entity); /* Relation Ghost(entity); */
 Relation Output(val|entity);
 <! Output("Name(fake) !>"|x)<=Name(v|x) !>
 ''')
-        graph = self.parse('import Core;global{node n @Core_Name("hello");}')
+        graph = self.parse('import Core;global{node n <description @Core_Name("hello")>; }')
         graph.decorate()
         self.assertTrue(any(rel.name == "Core_Output" and rel.payload == "Name(fake) !>" for rel in graph.relations))
 
@@ -139,8 +139,8 @@ Relation Output(val|entity);
 class AnnotationTests(unittest.TestCase):
     def test_at_payload_and_explicit_prefix_are_exactly_equivalent(self):
         for text in (
-            'import Core;global{node n @Core_Integer("7") @Core_Print;}',
-            'import Core;global{node n;Core_Integer("7"|n);Core_Print(n);}',
+            'import Core;global{node n <description @Core_Integer("7") @Core_Print>;}',
+            'import Core;global{node n;<description @Core_Integer("7") @Core_Print>{global.n @Core_Integer.expression @Core_Print.expression;}}',
         ):
             graph = parse_rel(text)
             self.assertEqual({(rel.name, rel.payload) for rel in graph.relations},
@@ -148,8 +148,8 @@ class AnnotationTests(unittest.TestCase):
 
     def test_context_payload_duplicate_headers_and_role_annotations(self):
         text = """import Example;
-global{f @Example_Family3("source") @Example_Family3("source"){
-node dad @Example_Family3.father @Example_IsHuman;
+global{f <description @Example_Family3("source") @Example_Family3("source")>{
+node dad @Example_Family3.father <person @Example_IsHuman>;
 node mum @Example_Family3.mother;
 node child @Example_Family3.child;
 }}"""
@@ -158,7 +158,7 @@ node child @Example_Family3.child;
         self.assertEqual(family.payload, "source")
         self.assertEqual(set(parse_rel(graph.render()).relations), set(graph.relations))
         self.assertEqual(set(parse_rel(graph.render(annotated=False)).relations), set(graph.relations))
-        with self.assertRaisesRegex(LanguageError, "conflicting"):
+        with self.assertRaisesRegex(LanguageError, "Conflicting"):
             parse_rel(text.replace('@Example_Family3("source")', '@Example_Family3("other")', 1))
 
     def test_annotation_payloads_are_strings_not_roles_or_code(self):
@@ -172,7 +172,11 @@ node child @Example_Family3.child;
                 parse_rel(source)
 
     def test_unary_payload_absence_empty_and_distinct_values_are_not_reconciled(self):
-        graph = parse_rel('import Example;global{node n @Example_Number @Example_Number("") @Example_Number("3");}')
+        graph = parse_rel('''import Example;global{node n;
+<a @Example_Number>{global.n @Example_Number.number;}
+<b @Example_Number("")>{global.n @Example_Number.number;}
+<c @Example_Number("3")>{global.n @Example_Number.number;}
+}''')
         self.assertEqual({rel.payload for rel in graph.relations}, {None, "", "3"})
         self.assertEqual(set(parse_rel(graph.render()).relations), set(graph.relations))
 

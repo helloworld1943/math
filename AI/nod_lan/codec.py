@@ -1,4 +1,4 @@
-"""Semantic Nod forms encoded as annotated, context-first Rel applications."""
+"""Semantic Nod forms encoded as named role maps and shared declarations."""
 
 from __future__ import annotations
 
@@ -110,6 +110,7 @@ class Encoder:
         self.parameters: dict[str, str] = {}
         self.receivers: dict[str, str] = {}
         self.methods: dict[str, dict[str, str]] = defaultdict(dict)
+        self.groups: dict[tuple[str, str, bool], list[str]] = defaultdict(list)
 
     def lookup(self, spelling: str, scope: str) -> str | None:
         while scope:
@@ -167,7 +168,27 @@ class Encoder:
                     self.names[parent][declared.value] = identity
 
     def relation(self, identity: str, name: str, *members: str, payload: str | None = None) -> None:
-        self.graph.add(self.graph.entities[identity].parent, name, identity, *members, payload=payload)
+        owner = self.graph.entities[identity].parent
+        arguments = (identity, *members)
+        if any((rel.owner, rel.name, rel.arguments, rel.payload) == (owner, name, arguments, payload)
+               for rel in self.graph.relations):
+            return
+        attachable = (not members or self.graph.entities[identity].context and all(
+            self.graph.entities[member].parent == identity for member in members
+        ))
+        candidates = self.groups[owner, identity, attachable]
+        group = next((candidate for candidate in candidates if not any(
+            rel.owner == owner and rel.group == candidate and rel.name == name
+            for rel in self.graph.relations
+        )), None)
+        if group is None:
+            suffix = 1
+            group = f"v{suffix}"
+            while owner + "." + group in self.graph.entities or (owner, group) in self.graph.groups:
+                suffix += 1
+                group = f"v{suffix}"
+            candidates.append(group)
+        self.graph.add(owner, name, *arguments, payload=payload, group=group)
 
     def label(self, identity: str, source: str) -> None:
         if identity.rsplit(".", 1)[-1] != source:
@@ -177,7 +198,7 @@ class Encoder:
         if value.kind == "reference" and value.value in PRIMITIVES:
             self.relation(identity, "Core_ReturnType", payload=value.value)
             return
-        owner_target = self.graph.entities[owner_ref].target if owner_ref is not None else None
+        owner_target = (self.reference_target(owner_ref) or owner_ref) if owner_ref is not None else None
         if (owner_target is not None and self.kinds.get(owner_target) in {"class", "abstract"}
                 and self.bound(value, identity) == owner_target):
             target = owner_ref
@@ -197,13 +218,14 @@ class Encoder:
         if value.kind == "reference":
             bound = self.bound(value, parent)
             if bound is not None and bound != parent:
-                return self.graph.declare(parent, preferred or suggested(value), "ref", target=bound, fresh=True)
+                return self.reference(parent, preferred or suggested(value), bound)
             parts = value.value.split(".")
             base = self.lookup(parts[0], parent)
             if len(parts) > 1 and base is not None and base != parent:
-                identity = self.graph.declare(parent, preferred or suggested(value), "ref", target=base, fresh=True)
+                identity = self.reference(parent, preferred or suggested(value), base)
                 self.relation(identity, "Core_Select", payload=".".join(parts[1:]))
                 return identity
+
         original_kind = value.kind
         if value.kind == "view" and "type_only" in value.flags:
             value = term("erased_view", **dict(value.roles))
@@ -227,6 +249,15 @@ class Encoder:
         form = FORMS.get(value.kind)
         context = bool(form or value.kind in LISTS or binding_type is not None and (
             simple_type is None or "initializer" in roles))
+        if simple_type is not None and "initializer" in roles:
+            initializer = roles["initializer"]
+            if (initializer.kind == "reference" and initializer.value.split(".")[0] != value.value
+                    and self.bound(initializer, parent) is not None):
+                context = False
+        if value.kind in {*BINARY_RELATIONS, *UNARY_RELATIONS, "assign", "call", "member"} and form:
+            direct = [self.bound(roles[role], parent) for role, _ in form.roles]
+            if direct and all(target is not None and target != parent for target in direct) and len(set(direct)) == len(direct):
+                context = False
         kind = "sequence" if value.kind in LISTS | {"main", "unit", "package"} or form and form.members and len(value.members) > 1 else "context"
         desired = value.value if value.kind in NAMED else preferred or suggested(value)
         source_label = value.value
@@ -279,7 +310,9 @@ class Encoder:
                 target = self.encode(binding_type, identity, "type")
                 self.relation(identity, "Core_Typed", target)
             if "initializer" in roles:
-                target = self.encode(roles["initializer"], identity, suggested(roles["initializer"]))
+                target = self.bound(roles["initializer"], identity)
+                if target is None or target == identity:
+                    target = self.encode(roles["initializer"], identity, suggested(roles["initializer"]))
                 self.relation(identity, "Core_Init", target)
             return identity
         if form is None:
@@ -290,7 +323,14 @@ class Encoder:
                 owner_ref = role_targets[0] if role_targets and form.roles[0][0] == "owner" else None
                 self.encode_returns(identity, roles["returns"], owner_ref)
             child = roles[semantic_role]
-            role_targets.append(self.encode(child, identity, rel_role))
+            if semantic_role == "owner" and owner is not None:
+                role_targets.append(owner)
+            else:
+                declaration = self.bound(child, identity)
+                if declaration is not None and declaration != identity and declaration not in role_targets:
+                    role_targets.append(declaration)
+                else:
+                    role_targets.append(self.encode(child, identity, rel_role))
         self.relation(identity, form.relation, *role_targets)
         if "returns" in roles and "body" not in dict(form.roles):
             self.encode_returns(identity, roles["returns"])
@@ -303,6 +343,16 @@ class Encoder:
         for member in value.members:
             self.encode(member, identity)
         return identity
+
+
+    def reference(self, parent: str, name: str, declaration: str) -> str:
+        identity = self.graph.declare(parent, name, fresh=True)
+        self.relation(identity, "Core_Reference", declaration)
+        return identity
+
+    def reference_target(self, identity: str) -> str | None:
+        return next((relation.arguments[1] for relation in self.graph.relations
+                     if relation.name == "Core_Reference" and relation.arguments[0] == identity), None)
 
 
 ITEMS = {"class", "abstract", "family", "owned_family", "function", "constructor", "contract",
@@ -340,6 +390,9 @@ class Reader:
         self.case_bindings: set[str] = set()
         self.positions = {path: position for position, path in enumerate(graph.entities)}
         for relation in graph.relations:
+            if relation.roles != graph.schema[relation.name].roles:
+                raise fail(f"Nod execution requires complete roles for {relation.name}; missing "
+                           + ", ".join(role for role in graph.schema[relation.name].roles if role not in relation.roles))
             self.by_subject[relation.arguments[0]].append(relation)
             if relation.name in BY_RELATION:
                 identity = relation.arguments[0]
@@ -347,6 +400,9 @@ class Reader:
                 if identity in self.kinds and self.kinds[identity] != kind:
                     raise fail(f"{identity} has conflicting semantic forms")
                 self.kinds[identity] = kind
+        for relation in graph.relations:
+            if relation.name == "Core_Reference":
+                self.final(relation.arguments[0])
         self._index()
 
     def _index(self) -> None:
@@ -410,9 +466,17 @@ class Reader:
         return self.payload(identity, "Core_Label") if self.has(identity, "Core_Label") else identity.rsplit(".", 1)[-1]
 
     def final(self, identity: str) -> str:
-        while self.graph.entities[identity].target is not None:
-            identity = self.graph.entities[identity].target
+        seen = set()
+        while (target := self.reference_target(identity)) is not None:
+            if identity in seen:
+                raise fail("Cyclic Core_Reference evaluation")
+            seen.add(identity)
+            identity = target
         return identity
+
+    def reference_target(self, identity: str) -> str | None:
+        relation = self.one(identity, "Core_Reference")
+        return relation.arguments[1] if relation is not None else None
 
     def ancestors(self, identity: str):
         while identity:
@@ -534,11 +598,14 @@ class Reader:
         return result
 
     def expression(self, identity: str, use: str) -> Meaning:
-        entity = self.graph.entities[identity]
-        if entity.target is not None:
+        if (identity in self.bindings and identity != use
+                and self.graph.entities[identity].parent != use):
+            return self.source_reference(identity, use)
+        target = self.reference_target(identity)
+        if target is not None:
             self.visited.add(identity)
-            base = (self.source_reference(entity.target, use) if entity.target in self.bindings
-                    else self.expression(entity.target, use))
+            base = (self.source_reference(target, use) if target in self.bindings
+                    else self.expression(target, use))
             selected = self.payload(identity, "Core_Select")
             if selected is not None:
                 self.path(selected)
@@ -571,7 +638,7 @@ class Reader:
 
     def _read(self, identity: str, expected: str) -> Meaning:
         entity = self.graph.entities[identity]
-        if entity.target is not None:
+        if self.reference_target(identity) is not None:
             if expected in BINDINGS | {"parameters", "block", "cases", "initializers"}:
                 raise fail(f"A {expected} declaration cannot be a reference")
             return self.expression(identity, identity)
@@ -592,7 +659,8 @@ class Reader:
                     raise fail("Fields and parameters cannot carry storage initializers")
                 consumed.add(initializer["value"])
                 roles["initializer"] = self.expression(initializer["value"], identity)
-            if set(self.graph.members.get(identity, [])) != consumed:
+            local_consumed = {target for target in consumed if self.graph.entities[target].parent == identity}
+            if set(self.graph.members.get(identity, [])) != local_consumed:
                 raise fail(f"Unconnected binding members in {identity}")
             return term(kind, name, flags=flags, **roles)
         if kind is None and expected in LISTS:
@@ -634,7 +702,7 @@ class Reader:
             if literal_kind == "bool" and value not in {"true", "false"}:
                 raise fail("Boolean literal must be true or false")
             return term(literal_kind, value)
-        if not entity.context:
+        if not entity.context and kind not in {*BINARY_RELATIONS, *UNARY_RELATIONS, "assign", "call", "member"}:
             raise fail(f"{kind} needs a context")
         form = FORMS[kind]
         application = self.one(identity, form.relation)
@@ -699,7 +767,7 @@ class Reader:
         elif kind == "member":
             self.path(label)
         members = []
-        remaining = [child for child in self.graph.members[identity] if child not in consumed]
+        remaining = [child for child in self.graph.members.get(identity, []) if child not in consumed]
         if form.members:
             if len(remaining) > 1 and entity.kind != "sequence":
                 raise fail(f"Ordered {kind} members require [...]")

@@ -33,7 +33,6 @@ class Member:
     name: str
     kind: str
     contents: tuple[Application | Member, ...] = ()
-    target: str | None = None
 
 
 @dataclass(frozen=True)
@@ -51,7 +50,6 @@ start: "<!" side "<=" side "!>"
         | NAME annotation* "[" pattern* "]" -> sequence
 ?pattern: context
         | "node" NAME annotation* ";" -> node
-        | "ref" "(" path ")" NAME annotation* ";" -> reference
         | application ";"?
 annotation: "@" NAME ["(" argument ")"]
 applications: application (("&&"|";") application)* ";"?
@@ -87,14 +85,13 @@ def compile_rule(text: str, schema: Mapping[str, Signature]) -> Rule:
             payload = path(parts.pop(0).children[0]) if parts[0].data == "payload" else None
             arguments = tuple(path(arg) for arg in parts[0].children)
             signature = schema.get(str(name))
-            arity = len(signature.roles) if signature else {"CheckCtx": 1, "CheckSameRef": 2}.get(str(name))
+            arity = len(signature.roles) if signature else {"CheckCtx": 1, "CheckSameNode": 2}.get(str(name))
             if arity != len(arguments) or payload is not None and (signature is None or not signature.payload):
                 raise invalid(f"Unregistered or wrong-signature application {name}")
             return Application(str(name), arguments, payload)
         if kind == "applications":
             return tuple(convert(child) for child in tree.children)
         parts = list(tree.children)
-        target = path(parts.pop(0)) if kind == "reference" else None
         name = str(parts.pop(0))
         annotations = []
         while parts and parts[0].data == "annotation":
@@ -106,8 +103,7 @@ def compile_rule(text: str, schema: Mapping[str, Signature]) -> Rule:
             if payload is not None and not schema[relation].payload:
                 raise invalid(f"{relation} forbids annotation payloads")
             annotations.append(Application(relation, (name,), payload))
-        member = Member(name, "ref" if kind == "reference" else kind,
-                        tuple(convert(child) for child in parts), target)
+        member = Member(name, kind, tuple(convert(child) for child in parts))
         return member, tuple(annotations)
 
     def flatten(value):
@@ -116,7 +112,7 @@ def compile_rule(text: str, schema: Mapping[str, Signature]) -> Rule:
         if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], Member):
             member, annotations = value
             contents = tuple(pattern for child in member.contents for pattern in flatten(child))
-            return (Member(member.name, member.kind, contents, member.target), *annotations)
+            return (Member(member.name, member.kind, contents), *annotations)
         return tuple(pattern for child in value for pattern in flatten(child))
 
     try:
@@ -149,11 +145,9 @@ def compile_rule(text: str, schema: Mapping[str, Signature]) -> Rule:
                 if item.payload is not None:
                     bind(item.payload, "literal")
             else:
-                if conclusion and item.kind in {"node", "ref"}:
-                    raise invalid("Simple rules cannot allocate entities or refs")
+                if conclusion and item.kind == "node":
+                    raise invalid("Simple rules cannot allocate entities")
                 bind(item.name, "node")
-                if item.target is not None:
-                    bind(item.target, "node")
                 for child in item.contents:
                     visit(child)
         for item in patterns:
@@ -222,7 +216,8 @@ def matches(graph: RelGraph, rule: Rule, index, budget: list[int]) -> Iterator[t
     def application(app, owner, env):
         for relation in index.get((owner, app.name), ()):
             step()
-            if not graph.local(relation) or (app.payload is None) != (relation.payload is None):
+            if (relation.roles != graph.schema[relation.name].roles
+                    or (app.payload is None) != (relation.payload is None)):
                 continue
             candidate = env
             for variable, value in zip(app.arguments, relation.arguments):
@@ -266,9 +261,6 @@ def matches(graph: RelGraph, rule: Rule, index, budget: list[int]) -> Iterator[t
                     continue
                 if member.context:
                     candidates = context(declaration, target, candidate)
-                elif declaration.target is not None:
-                    linked = bind(candidate, declaration.target, member.target)
-                    candidates = () if linked is None else (linked,)
                 else:
                     candidates = (candidate,)
                 for matched in candidates:
@@ -304,13 +296,9 @@ def conclusions(graph: RelGraph, rule: Rule, owner: str, env: dict[str, str]):
         if item.name == "CheckCtx":
             if not graph.entities[args[0]].context:
                 raise invalid(f"Context check failed for {args[0]}: {rule.text}")
-        elif item.name == "CheckSameRef":
-            def dereference(identity):
-                while graph.entities[identity].target is not None:
-                    identity = graph.entities[identity].target
-                return identity
-            if dereference(args[0]) != dereference(args[1]):
-                raise invalid(f"Reference check failed: {rule.text}")
+        elif item.name == "CheckSameNode":
+            if args[0] != args[1]:
+                raise invalid(f"Identity check failed: {rule.text}")
         else:
             additions.append((context, item.name, args, value(item.payload) if item.payload is not None else None))
     for head in rule.head:
@@ -320,6 +308,7 @@ def conclusions(graph: RelGraph, rule: Rule, owner: str, env: dict[str, str]):
 
 def apply_rules(graph: RelGraph, rules: tuple[Rule, ...]) -> None:
     original, provenance = graph.relations, graph.derived
+    original_groups = graph.groups.copy()
     graph.relations, graph.derived = original.copy(), provenance.copy()
     published = False
     try:
@@ -339,3 +328,4 @@ def apply_rules(graph: RelGraph, rules: tuple[Rule, ...]) -> None:
     finally:
         if not published:
             graph.relations, graph.derived = original, provenance
+            graph.groups = original_groups

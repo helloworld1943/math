@@ -1,132 +1,189 @@
-NOD REL PROFILE
-===============
+NOD NAMED-VIEW PROFILE
+=====================
 
 This is the executable Nod profile of ../grammar-meta.txt.
-Decoration follows ../grammar-computation.txt. The old Req vocabulary,
-binary role-link representation and inverse-source layer are not accepted.
-
-The graph is a semantic program, not a token stream or a parser tree.
-Node names are readable labels. Relations, role bindings and ownership
-determine meaning. Renaming a generated operation must not change behavior.
-Core_Label retains a source declaration's identifier when its graph name differs.
-
-All signatures below have fixed positive arity. val| permits an optional
-payload at the meta-language level; this profile REQUIRES a payload for its
-value-carrying relations and validates it. Absent and empty are distinct.
-The first role of each multi-argument relation is its operation/type/binding
-context; every later role is a distinct DIRECT member, possibly a local ref.
+Decoration follows ../grammar-computation.txt. The graph describes semantic
+identities and relationships, not tokens or a parser tree. Node names are
+readable labels; renaming an operation must not change its behavior.
+Core_Label retains a source declaration's identifier when names differ.
 
 CANONICAL WORLD FILES
 ---------------------
 
-Use import Core; at the start of every standalone Nod graph.
-Core is the world name; Call is the local relation name in Core_Call.
-World names cannot contain underscores; local relation names may.
+Begin each standalone graph with import Core;. Core is the world name;
+Call is the local relation name in Core_Call. World names have no underscores.
 Only import World; is supported: no paths, aliases or wildcard imports.
-
-The authoritative declarations are ../Rel/Core/core.rel, written as:
+All .rel files recursively under ../Rel/Core form ONE definition unit.
+Local Relation names must be unique throughout it. For example:
 
   Relation Call(expression,callee,args);
   Relation Integer(val|expression);
+  Relation Reference(expression,declaration);
 
-All .rel files recursively under ../Rel/Core form ONE definition unit.
-Local Relation names must be unique across those files. Decoration rules
-live in ../Rel/Core/decoration.rel. This profile explains the Nod contract;
-it is not a second schema or rule-definition source.
+The declarations and decoration.rel are authoritative; this profile is not
+a second schema or rule-definition source. Signatures have fixed positive
+arity. val| permits an optional payload in the graph language; Nod REQUIRES
+and validates payloads for its value-carrying relations. Absent and empty
+are distinct.
 
-SOURCE AND ROLE CONVENTIONS
----------------------------
+DECLARATIONS AND NAMED RELATIONSHIP VIEWS
+----------------------------------------
 
-Classes and scopes are contexts; fields/parameters are named members.
 Use {...} for unordered structure and [...] where semantic order matters.
-An ordered group contains only the items in that list, never hidden helper
-nodes mixed among its statements/arguments. Role members of an operation
-are not a new lexical scope unless their profile contract says so.
-
-Example:
+Declarations create entities/contexts; named views create relation
+applications. All applications, including unary ones, belong to named views.
 
   import Core;
-
   global {
-      Counter @Core_Class {
-          node value @Core_Int;
+      Counter <class_view @Core_Class> {
+          node value <value_type @Core_Int>;
+      }
+      node seven <literal @Core_Integer("7")>;
+  }
+
+There are only standalone angle-header views and declaration attachments:
+
+  <group @Core_R> {
+      global.absolute.path @Core_R.role;
+  }
+
+  context <group @Core_R> {
+      node child @Core_R.role;
+  }
+
+  node value <group @Core_Integer("7")>;
+
+Core_R/role above stand for a registered relation and one of its roles.
+Standalone views bind EVERY supplied role explicitly, including the first.
+All selectors are absolute existing entity/context paths beginning global.
+They may select ancestors, siblings or other branches; there is no
+first-context, direct-member or lowest-common-ancestor participant rule.
+Selection preserves identity and containment and allocates nothing.
+Forward selectors and selectors targeting/traversing view names are invalid.
+
+A context attachment expands into the context and a named view owned by
+its PARENT. It binds that context to each header's first role. Only direct
+child declarations in its body may bind the remaining roles via suffixes.
+Those suffixes apply only to the immediately owning attachment, never an
+ancestor's attachment. A node attachment is unary-only and similarly expands
+into a parent-owned view. An attached view is not owned by its new target.
+global has no attachment.
+
+Bare ctx @Core_R {...}, node x @Core_Int;, ungrouped relation applications,
+physical ref(...) declarations and the earlier Req syntax are NOT accepted.
+A child role suffix such as node child @Core_Add.left; is legal only inside
+the corresponding immediately owning context attachment; it is not a
+standalone node annotation.
+
+Names of entities, contexts and views share the owner's local namespace.
+Each view name is declared once and is source metadata, NOT a physical node.
+Application identity is (owner, group name, qualified relation). Within that
+application, compatible role rows merge by union; repeating the same binding
+is idempotent and conflicting bindings are errors. Different groups never
+implicitly merge. Multiple headers in one group retain independent maps.
+An owner and its bound argument targets must be pairwise distinct.
+
+PARTIAL GRAPHS AND EXECUTABLE NOD
+--------------------------------
+
+The graph language permits nonempty PARTIAL role maps: ANY role, including
+the first, may be absent from an ordinary view. Unbound roles are unspecified,
+not null, false, wildcards, anonymous entities or physical output slots.
+Unary applications necessarily bind their sole role. For example:
+
+  import Core;
+  global {
+      node left <literal @Core_Integer("1")>;
+      <partial @Core_Add> {
+          global.left @Core_Add.left;
       }
   }
 
-The same scope can participate in several relations:
-
-  value @Core_Typed @Core_Init {
-      ref(global.program.Counter) type @Core_Typed.type;
-      construct @Core_Init.value @Core_Call {
-          ref(global.program.Counter) callee @Core_Call.callee;
-          args @Core_Call.args [
-              node initial; Core_Integer("3"|initial);
-          ]
-      }
-  }
-
-Annotations are exact sugar. Repeated headers share one binding map for
-that relation on that context, not one map across different relation names.
-Core_Init and Core_Typed retain separate identities and role bindings.
-Missing or duplicate roles are errors; nesting cannot fill an outer role.
+This graph composes and can be drawn, but is NOT an executable Nod program.
+Nod's semantic validator requires complete role maps before decoding,
+checking or execution. Composition does not imply a type/proof judgment.
+Nod also constrains semantic role kinds, ownership, scopes and consumption;
+these are domain contracts, not first-position graph grammar restrictions.
 
 NOD LOWERING AND EXECUTION
 --------------------------
 
-* Primitive binding/type views use unary annotations (Core_Int, Core_Bool,
-  Core_Float, Core_String, Core_Type, Core_Prop). A simple other declared type
-  uses Core_TypeName("T"|binding). Compound views use Core_Typed and explicit
-  semantic type structure. An initialized binding additionally uses Core_Init.
-* Core_Method / Core_Constructor explicitly include their owner class, ordered
-  params and ordered body. A primitive result uses Core_ReturnType("Int"|callable),
-  annotated @Core_ReturnType("Int"), without a separate result-type node.
-  Its required payload is Int, Bool, Float, String, Type or Prop.
-  Named and compound views use Core_Returns(callable,type) with a local ref
-  or explicit type structure. These two result descriptions are exclusive.
-  Procedures have Core_Procedure instead of a result.
-  Core_Default distinguishes the unnamed constructor. Core_Static suppresses
-  the receiver. Core_Contract describes a complete dependent function type,
-  not merely its result. Required abstract methods have no body.
-* An operation context is its expression result. Core_Add directly binds
-  left/right; there is no separate operands-list and result node.
-  Calls have a callee and an ordered args context of any length.
+* Known bound references in operation roles select their shared declarations
+  directly when physical distinctness permits. Core_Assign.target/value need
+  no local access-wrapper nodes for a simple field=parameter assignment.
+  Such a statement uses an ordinary ordered occurrence node and a standalone
+  named Assign view. Computed expressions still have their own structure.
+  Access occurrences remain when required for ordered lists, effects,
+  projections or repeated-role physical distinctness. The kernel resolves
+  direct field/parameter selections relative to the same receiver/invocation.
+* Primitive binding/type descriptions use unary named views (Core_Int,
+  Core_Bool, Core_Float, Core_String, Core_Type, Core_Prop). Core_TypeName
+  carries a simple declared type name. Compound descriptions use Core_Typed
+  with explicit type structure; initialized bindings also use Core_Init.
+* Core_Method / Core_Constructor explicitly bind owner class, ordered params
+  and ordered body. Core_ReturnType("Int") in the callable's named view
+  describes a primitive result without a separate result-type carrier.
+  Allowed payloads are Int, Bool, Float, String, Type and Prop. Named/compound
+  results use Core_Returns(callable,type). These result descriptions are
+  exclusive; procedures instead use Core_Procedure.
+  Core_Default identifies an unnamed constructor; Core_Static suppresses
+  its receiver. Core_Contract describes a complete dependent function type,
+  not just its result. Required abstract methods have no body.
+* An operation's expression role is its result. Core_Add binds left/right;
+  no detached result or operands-list node is needed. Core_Call binds a
+  callee and an ordered args context of any length.
 * Core_Print/Return/Require/Eval/Check classify the SAME expression occurrence.
-  Repeated statements still have distinct occurrences/member positions.
-* A ref to a field declaration reads/writes the CURRENT receiver's field,
-  not singleton class storage. A ref to a parameter selects the CURRENT
-  invocation. Ref identity is not value equality. Foreign parameters and
-  mismatched receiver fields are rejected.
-* Core_Select("field.path"|localRef) projects from the referenced value.
-  It does not treat an object binding as a graph context. Core_Project plus
-  Core_Label supports a computed receiver. An unresolved Core_Name is only a
-  validated identifier/path obligation; it cannot contain source code.
-* Direct refs are used when lexical binding is known. Forward, imported or
-  schema-inferred names remain obligations for the shared checker when they
-  cannot safely bind during lowering. Scopes and shadowing are preserved.
-* Ordered record fields carry the initializer's field name, not wrapper
-  initializer nodes. Ordered match cases have a named case-binding context.
-  Family case layouts, selected metadata and instance payloads remain distinct.
-* Explicit source units and package boundaries preserve multi-file entry
-  ownership and initializer tie-breaking. One main package is program
-  @Core_Main[...]; a single class may live directly in global.
+  Repeated statements/evaluations have distinct ordinary occurrence nodes
+  and ordered member positions, even when they use the same declaration.
+* Core_Reference(expression,declaration) relates an ORDINARY expression
+  occurrence to its shared declaration identity. It is an ordinary relation,
+  not a physical reference node, proxy, alias or dereference edge.
+  Separate reads have separate expression nodes; their declaration target
+  can be shared. Sequence members are those ordinary occurrences.
+* A field occurrence selects the CURRENT receiver's field, not singleton
+  class storage. A parameter occurrence selects the CURRENT invocation.
+  Foreign parameters and mismatched receiver fields are rejected. Declaration
+  identity is not runtime value equality or runtime object aliasing.
+* Core_Select's path payload projects from the referenced value; it does not
+  turn an object binding into a graph context. Core_Project plus Core_Label
+  supports computed receivers. Core_Name carries only a validated identifier
+  path obligation, never source code.
+* Known lexical uses bind through Core_Reference. Forward, imported or
+  schema-inferred names may remain obligations for the shared checker when
+  lowering cannot bind them safely. Scope and shadowing are preserved.
+* Ordered args, params, bodies, record fields and match cases contain only
+  their semantic members, not helper applications. A named view creates no
+  ordered member position. Record fields carry initializer field names;
+  match cases retain named case-binding contexts. Family layouts, selected
+  metadata and instance payloads remain distinct.
+* Source-unit/package boundaries retain multi-file entry ownership and
+  initializer tie-breaking. A main package's ordered program can use
+  program <main_view @Core_Main> [...]; a class may live directly in global.
 
-Only the existing Nod front end reads Nod source. Rel execution builds the
-shared kernel descriptions directly, without generating/parsing Nod source.
+Only the existing Nod frontend reads Nod source. Rel execution builds the
+shared kernel descriptions DIRECTLY, without generating/parsing Nod source.
 Proof opacity, constructor authority/completeness, universes, type equality,
 effects and budgets are checked by that shared kernel. A decoration is not
 a proof, successful type judgment or permission to execute a relation.
 
-DECORATION
-----------
+PHYSICAL DIAGRAM AND DECORATION
+-------------------------------
 
-The executable rules are loaded from ../Rel/Core/decoration.rel by the
-shared world registry, never extracted from this explanatory profile.
-For example:
+The diagram exports ALL ordinary entities, contexts and finalized relation
+applications. global has no outputs; other entities/contexts output owner
+in slot 0. Applications output view owner in slot 0, then only bound roles
+in signature order, retaining the exact declared role names. Missing roles
+have no physical placeholder. Group, declared/bound/missing role metadata
+remains inspectable. There is no referenceTarget field or reference-kind node.
+Core_Reference appears as an ordinary relation application with its two roles.
+
+Executable rules are loaded from ../Rel/Core/decoration.rel by the shared
+world registry, never extracted from this explanatory profile. For example:
 
   <! Core_ViewDescription(entity)<=Core_Int(entity) !>
   <! Core_Operation(expression)<=Core_Add(expression,left,right) !>
   <! CheckCtx(class)<=Core_Class(class) !>
 
-These classify existing local tuples. They add no entities, values, runtime
-effects or ordered member positions. An integer type is not an integer
-literal; a decoration is not a proof or a permission to execute arithmetic.
+These classify existing tuples. They add no entities, values, runtime
+effects or ordered positions. An integer type is not an integer literal;
+a decoration cannot establish a proof or authorize arithmetic.

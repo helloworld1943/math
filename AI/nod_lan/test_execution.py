@@ -24,12 +24,13 @@ class ExecutionTests(unittest.TestCase):
             self.assertEqual(actual[key], expected[key], key)
         return actual
 
-    def test_exact_counter_operation_uses_named_local_ref_roles(self):
+    def test_exact_counter_operation_selects_shared_declarations(self):
         text = to_rel(COUNTER)
         graph = parse_rel(text)
         assignment = next(rel for rel in graph.relations if rel.name == "Core_Assign")
-        self.assertEqual(graph.entities[assignment.arguments[1]].target, "global.program.Counter.value")
-        self.assertEqual(graph.entities[assignment.arguments[2]].target, "global.program.create_Counter.params.value")
+        self.assertEqual(assignment.arguments[1], "global.program.Counter.value")
+        self.assertEqual(assignment.arguments[2], "global.program.create_Counter.params.value")
+        self.assertFalse(any(path.startswith(assignment.arguments[0] + ".") for path in graph.entities))
         self.assertEqual(execute_rel(text)["output"], ["5", "5", "true"])
 
     def test_handwritten_class_annotations_execute_without_original_nod(self):
@@ -39,18 +40,30 @@ class ExecutionTests(unittest.TestCase):
 
     def test_handwritten_assignment_add_and_combined_effect(self):
         text = """import Core; global{
-program@Core_Main[
-    x@Core_Init@Core_Int{
-        node initial@Core_Init.value;Core_Integer("3"|initial);
+program <main @Core_Main>[
+    x <binding @Core_Init @Core_Int>{
+        node initial @Core_Init.value <literal @Core_Integer("3")>;
     }
-    update@Core_Assign{
-        ref(global.program.x) target@Core_Assign.target;
-        sum@Core_Assign.value@Core_Add{
-            ref(global.program.x) left@Core_Add.left;
-            node right@Core_Add.right;Core_Integer("4"|right);
+    update <assignment @Core_Assign>{
+        node target @Core_Assign.target;
+        sum @Core_Assign.value <addition @Core_Add>{
+            node left @Core_Add.left;
+            node right @Core_Add.right <literal @Core_Integer("4")>;
+            <read @Core_Reference>{
+                global.program.update.sum.left @Core_Reference.expression;
+                global.program.x @Core_Reference.declaration;
+            }
+        }
+        <writeTarget @Core_Reference>{
+            global.program.update.target @Core_Reference.expression;
+            global.program.x @Core_Reference.declaration;
         }
     }
-    ref(x) output@Core_Print;
+    node output <effect @Core_Print>;
+    <readOutput @Core_Reference>{
+        global.program.output @Core_Reference.expression;
+        global.program.x @Core_Reference.declaration;
+    }
 ]
 }"""
         self.assertEqual(execute_rel(text)["output"], ["7"])
@@ -102,8 +115,13 @@ print(F.integer(7));print(F.boolean(true));print(F.decimal(2.5));print(F.text("o
                 execute_rel(text.replace('@Core_ReturnType("Int")', f"@Core_ReturnType({payload})"))
         with self.assertRaisesRegex(LanguageError, "payload"):
             execute_rel(text.replace('@Core_ReturnType("Int")', "@Core_ReturnType"))
-        ambiguous = text.replace('@Core_ReturnType("Int")', '@Core_ReturnType("Int") @Core_Returns')
-        ambiguous = ambiguous.replace("params @Core_Method.params", "node result @Core_Returns.type @Core_Int;\nparams @Core_Method.params")
+        graph = parse_rel(text)
+        callable = next(rel.arguments[0] for rel in graph.relations if rel.name == "Core_ReturnType")
+        owner = graph.entities[callable].parent
+        result = graph.declare(callable, "result")
+        graph.add(callable, "Core_Int", result)
+        graph.add(owner, "Core_Returns", callable, result)
+        ambiguous = graph.render()
         with self.assertRaisesRegex(LanguageError, "one return description"):
             execute_rel(ambiguous)
         with self.assertRaises(LanguageError):
@@ -179,17 +197,18 @@ static func F.b(Int second) Int{return second;}
 print(F.a(1));print(F.b(2));
 }"""
         text = to_rel(source)
-        first = re.search(r"ref\(([^)]+\.params\.first)\)", text).group(1)
-        second = re.search(r"ref\(([^)]+\.params\.second)\)", text).group(1)
+        first = re.search(r"(global\.[\w.]+\.params\.first) @Core_Reference.declaration", text).group(1)
+        second = re.search(r"(global\.[\w.]+\.params\.second) @Core_Reference.declaration", text).group(1)
         with self.assertRaisesRegex(LanguageError, "scope"):
-            execute_rel(text.replace(f"ref({second})", f"ref({first})"))
+            execute_rel(text.replace(second + " @Core_Reference.declaration", first + " @Core_Reference.declaration"))
         source = """package main{
 class A{Int value;}constructor func A(Int value) A{this.value=value;}
 class B{Int value;}constructor func B(Int value) B{this.value=value;}
 A a=A(1);B b=B(2);print(a.value);print(b.value);
 }"""
         text = to_rel(source)
-        bad = text.replace("ref(global.program.B.value)", "ref(global.program.A.value)")
+        bad = text.replace("global.program.B.value @Core_Assign.target",
+                           "global.program.A.value @Core_Assign.target")
         self.assertNotEqual(text, bad)
         with self.assertRaisesRegex(LanguageError, "receiver"):
             execute_rel(bad)
@@ -200,8 +219,9 @@ Int value=100;class F{}
 static func F.get(Int value) Int{return value;}
 print(F.get(3));}"""
         text = to_rel(source)
-        target = re.search(r"ref\(([^)]+\.params\.value)\)", text).group(1)
-        edited = text.replace(f"ref({target})", "ref(global.program.value)")
+        target = re.search(r"(global\.[\w.]+\.params\.value) @Core_Reference.declaration", text).group(1)
+        edited = text.replace(target + " @Core_Reference.declaration",
+                              "global.program.value @Core_Reference.declaration")
         self.assertEqual(execute_rel(edited)["output"], ["100"])
 
     def test_repeated_effects_are_not_deduplicated(self):

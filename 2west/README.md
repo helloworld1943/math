@@ -1,5 +1,26 @@
 # Chapters 1–10: compact relation program
 
+## Exact interactive HTML diagram
+
+Open [chapters_01_10.html](./chapters_01_10.html) directly in a browser. It is
+self-contained and embeds the current source, every physical node and every
+role-labeled output-slot link. Chapter scopes, direct-context navigation,
+neighborhoods, global search, pan and zoom make the full graph inspectable.
+The relation inspector includes the vocabulary definition, exact role targets,
+unspecified roles, payload, named group and assertion owner. Named groups do
+not become diagram nodes; scoped properties are not asserted globally.
+
+Regenerate after source or vocabulary changes, from the repository root:
+
+```sh
+.venv/bin/python -m 2west.build_diagram
+.venv/bin/python -m unittest AI.Rel_test.test_west_diagram
+```
+
+The generator reuses the current angle-header parser and reads explanations
+from the `merge` relation declarations. It adds no external story information.
+Its page layout is maintained in [diagram.template.html](./diagram.template.html).
+
 [chapters_01_10.u+](./chapters_01_10.u+) uses the unified angle-header model in
 [grammar-meta.txt](../AI/grammar-meta.txt) and
 [grammar-meta.md](../AI/grammar-meta.md).

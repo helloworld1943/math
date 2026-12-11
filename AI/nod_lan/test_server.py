@@ -42,7 +42,7 @@ class ServerTests(unittest.TestCase):
                 self.assertIn("Content-Security-Policy", headers)
         self.assertEqual(self.request("/../../nod/runtime.py")[0], 404)
 
-    def test_page_explains_compact_returns_and_current_world_syntax(self):
+    def test_page_explains_named_views_and_current_world_syntax(self):
         status, _, body = self.request("/")
         self.assertEqual(status, 200)
         html = body.decode()
@@ -50,6 +50,11 @@ class ServerTests(unittest.TestCase):
         self.assertIn('@Core_ReturnType("Int")', html)
         self.assertIn("import Core;", html)
         self.assertIn('href="/grammar-meta.md"', html)
+        self.assertIn("&lt;class_view @Core_Class&gt;", html)
+        self.assertIn("&lt;literal @Core_Integer", html)
+        self.assertIn("Core_Reference(expression,declaration)", html)
+        self.assertIn("Graph views may be partial", html)
+        self.assertNotIn('class="legend-ref"', html)
         self.assertNotIn("(Rel_Class)", html)
         self.assertNotIn("(Rel_Int)", html)
         source = "package main{class Functions{}static func Functions.identity(Int value) Int{return value;}print(Functions.identity(7));}"
@@ -86,20 +91,22 @@ class ServerTests(unittest.TestCase):
         self.assertTrue(any(row["production"] == "class_decl" and row["meaning"] == "class"
                             for row in result["reductions"]))
         self.assertTrue(any(row["relation"] == "Core_ViewDescription" for row in result["inferences"]))
-        self.assertIn("Core_Class(Counter)", result["expanded"])
-        self.assertIn("Core_Class(global|global.Counter)", result["explicitU"])
+        self.assertIn("global.Counter @Core_Class.class;", result["expanded"])
+        self.assertRegex(result["expanded"], r"<\w+ @Core_Class>")
+        self.assertRegex(result["explicitU"], r"view\(global,\s*\w+\);")
+        self.assertRegex(result["explicitU"], r"Core_Class\(global,\s*\w+\|class=global.Counter\);")
         status, _, body = self.request("/api/check", {"rel": MINIMAL})
         self.assertEqual(status, 200)
-        inverse = json.loads(body)
-        self.assertNotIn("source", inverse)
-        self.assertIn("Core_ViewDescription", inverse["decorated"])
-        self.assertGreater(inverse["stats"]["physicalNodes"], 0)
+        checked = json.loads(body)
+        self.assertNotIn("source", checked)
+        self.assertIn("Core_ViewDescription", checked["decorated"])
+        self.assertGreater(checked["stats"]["physicalNodes"], 0)
         self.assertEqual(len(result["diagram"]["nodes"]), result["baseStats"]["physicalNodes"])
 
     def test_graph_route_is_composition_only_and_requires_no_kernel_execution(self):
         from unittest.mock import patch
         # Structurally valid but not a type-correct Nod program.
-        text = "import Core; global{node x@Core_Int@Core_Bool;}"
+        text = "import Core; global{node x <description @Core_Int @Core_Bool>;}"
         with patch("AI.nod_lan.server.execute_rel", side_effect=AssertionError("kernel called")):
             status, _, body = self.request("/api/graph", {"rel": text})
         self.assertEqual(status, 200)
@@ -107,9 +114,93 @@ class ServerTests(unittest.TestCase):
         self.assertIn("composition only", result["validation"])
         self.assertEqual(len(result["diagram"]["nodes"]), 4)
         self.assertNotIn("output", result)
-        status, _, body = self.request("/api/graph", {"rel": "import Core; global{node x@Core_Missing;}"})
+        status, _, body = self.request("/api/graph", {"rel": "import Core; global{node x <description @Core_Missing>;}"})
         self.assertEqual(status, 400)
         self.assertNotIn("diagram", json.loads(body))
+
+    def test_graph_route_accepts_partial_roles_but_nod_check_requires_completeness(self):
+        text = """import Core;
+global {
+    node left <literal @Core_Integer("1")>;
+    <partial @Core_Add> {
+        global.left @Core_Add.left;
+    }
+}"""
+        status, _, body = self.request("/api/graph", {"rel": text})
+        self.assertEqual(status, 200)
+        graph = json.loads(body)["diagram"]
+        nodes = graph["nodes"]
+        self.assertEqual(len(nodes), 4)
+        application = next(node for node in nodes if node["label"] == "Core_Add")
+        left = next(node for node in nodes if node["label"] == "left")
+        self.assertEqual(application["group"], "partial")
+        self.assertEqual(application["boundRoles"], ["left"])
+        self.assertEqual(application["unboundRoles"], ["expression", "right"])
+        self.assertEqual(application["outputRoles"], ["owner", "left"])
+        self.assertEqual(application["outputs"], [graph["root"], left["id"]])
+        self.assertEqual(application["arguments"], [
+            {"role": "left", "target": left["id"], "path": "global.left"},
+        ])
+        for node in nodes:
+            self.assertNotEqual(node.get("entityKind"), "ref")
+            self.assertNotIn("referenceTarget", node)
+        for endpoint in ("/api/check", "/api/execute"):
+            with self.subTest(endpoint=endpoint):
+                status, _, body = self.request(endpoint, {"rel": text})
+                self.assertEqual(status, 400)
+                result = json.loads(body)
+                self.assertFalse(result["ok"])
+                self.assertNotIn("output", result)
+                self.assertNotIn("objects", result)
+
+    def test_graph_route_shares_declarations_without_merging_occurrences(self):
+        text = """import Core;
+global {
+    node declaration;
+    body [node first; node second;]
+    <first_read @Core_Reference> {
+        global.body.first @Core_Reference.expression;
+        global.declaration @Core_Reference.declaration;
+    }
+    <second_read @Core_Reference> {
+        global.body.second @Core_Reference.expression;
+        global.declaration @Core_Reference.declaration;
+    }
+}"""
+        status, _, body = self.request("/api/graph", {"rel": text})
+        self.assertEqual(status, 200)
+        nodes = json.loads(body)["diagram"]["nodes"]
+        self.assertEqual(len(nodes), 7)
+        declarations = [node for node in nodes if node["label"] == "declaration"]
+        self.assertEqual(len(declarations), 1)
+        reads = [node for node in nodes if node["label"] == "Core_Reference"]
+        self.assertEqual(len(reads), 2)
+        self.assertEqual({node["group"] for node in reads}, {"first_read", "second_read"})
+        occurrences = set()
+        for read in reads:
+            self.assertEqual(read["outputRoles"], ["owner", "expression", "declaration"])
+            self.assertEqual(read["outputs"][2], declarations[0]["id"])
+            occurrences.add(read["outputs"][1])
+        self.assertEqual(len(occurrences), 2)
+        self.assertEqual({node["memberIndex"] for node in nodes if node["id"] in occurrences}, {0, 1})
+        for node in nodes:
+            self.assertNotEqual(node.get("entityKind"), "ref")
+            self.assertNotIn("referenceTarget", node)
+
+    def test_graph_route_rejects_removed_annotations_and_physical_refs(self):
+        for text in (
+            "import Core; global{Counter @Core_Class {}}",
+            "import Core; global{node x @Core_Int;}",
+            "import Core; global{node x; ref(global.x) read;}",
+            'import Core; global{node x; Core_Integer("7"|x);}',
+            "import Core; global{node x; <partial @Core_Add> { x @Core_Add.left; }}",
+        ):
+            with self.subTest(text=text):
+                status, _, body = self.request("/api/graph", {"rel": text})
+                self.assertEqual(status, 400)
+                result = json.loads(body)
+                self.assertFalse(result["ok"])
+                self.assertNotIn("diagram", result)
 
     def test_execution_endpoint_does_not_accept_original_source_or_reverse_it(self):
         status, _, body = self.request("/api/compile", {"source": "package main{print(7);}"})

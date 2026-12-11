@@ -37,21 +37,31 @@ class DiagramTests(unittest.TestCase):
                 self.assertEqual(node["outputs"][0], node["context"])
                 self.assertEqual(node["outputs"][1:], [arg["target"] for arg in node["arguments"]])
 
-    def test_reference_identity_sequence_members_and_literals_are_preserved(self):
+    def test_access_occurrences_sequence_members_and_literals_are_preserved(self):
         graph = parse_rel("""import Core; global{
 node base;
 inputs[
-ref(global.base) first;
-node middle;Core_Integer("3"|middle);
-ref(global.base) last;
+node first;
+node middle <literal @Core_Integer("3")>;
+node last;
+<firstRead @Core_Reference>{
+ global.inputs.first @Core_Reference.expression;
+ global.base @Core_Reference.declaration;
+}
+<lastRead @Core_Reference>{
+ global.inputs.last @Core_Reference.expression;
+ global.base @Core_Reference.declaration;
+}
 ]
 }""")
         nodes = graph.diagram()["nodes"]
-        members = {node["label"]: node for node in nodes if node.get("entityKind") in {"ref", "node"}}
+        members = {node["label"]: node for node in nodes if node.get("entityKind") == "node"}
         self.assertEqual([members[name]["memberIndex"] for name in ("first", "middle", "last")], [0, 1, 2])
         self.assertNotEqual(members["first"]["id"], members["last"]["id"])
-        self.assertEqual(members["first"]["referenceTarget"], members["last"]["referenceTarget"])
-        relation = next(node for node in nodes if node["kind"] == "relation")
+        references = [node for node in nodes if node["label"] == "Core_Reference"]
+        self.assertEqual(references[0]["arguments"][1]["target"], references[1]["arguments"][1]["target"])
+        self.assertFalse(any(node.get("entityKind") == "ref" for node in nodes))
+        relation = next(node for node in nodes if node["label"] == "Core_Integer")
         self.assertEqual(relation["payload"], "3")
         self.assertNotIn("memberIndex", relation)
 
@@ -74,7 +84,7 @@ ref(global.base) last;
         self.assertEqual((graph.entities, graph.relations), before)
 
     def test_literal_payload_is_data_not_markup(self):
-        graph = parse_rel('import Core; global{node text;Core_Text("<svg onload=bad>"|text);}')
+        graph = parse_rel('import Core; global{node text <value @Core_Text("<svg onload=bad>")>;}')
         self.assertEqual(next(node for node in graph.diagram()["nodes"] if node["kind"] == "relation")["payload"],
                          "<svg onload=bad>")
 

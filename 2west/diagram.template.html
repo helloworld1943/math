@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapters 01–10 · Exact relation atlas</title>
+<style>
+:root{font:14px/1.5 system-ui,sans-serif;color:#dbe5f4;background:#0d1422;--line:#2b3a51;--muted:#a9bad1}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}header{padding:22px 26px;background:#131f32;border-bottom:1px solid var(--line)}h1{font-size:26px;margin:4px 0 8px;letter-spacing:-.7px}h2{font-size:18px}h3{font-size:13px;color:#99cfef;margin-top:22px}p{margin:8px 0;color:var(--muted)}.eyebrow{font-size:11px;letter-spacing:2px;color:#81d6c3;text-transform:uppercase}.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.stats span,.badge{border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12px}
+button,select,input{font:inherit;color:inherit;background:#18263c;border:1px solid #40526c;border-radius:6px;padding:7px 10px}button{cursor:pointer}button:hover{background:#263c59}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #81d6c3;outline-offset:3px}input{min-width:200px;width:100%}label{font-size:11px;color:var(--muted);display:grid;gap:4px}.controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:14px 22px;border-bottom:1px solid var(--line)}.search{flex:1;min-width:220px}.legend{padding:10px 24px;font-size:12px;color:var(--muted)}.legend span{margin-right:16px}.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.context{background:#77b7ff}.entity{background:#74d7ba}.relation{background:#c9a0ff}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;border-block:1px solid var(--line)}#map{position:relative;min-width:0;height:68vh;min-height:450px;overflow:hidden}canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}#map-note{position:absolute;bottom:12px;left:14px;pointer-events:none;background:#0d1422e8;padding:5px 9px;font-size:11px;color:var(--muted)}aside{border-left:1px solid var(--line);padding:20px;max-height:68vh;min-height:450px;overflow:auto;overflow-wrap:anywhere}code,pre{font:11px/1.6 ui-monospace,SFMono-Regular,monospace}code{color:#abd9ff}pre{white-space:pre-wrap;background:#101b2c;padding:14px;max-height:440px;overflow:auto}.row{display:block;width:100%;text-align:left;margin:6px 0;font-size:12px}.small{font-size:12px}.notice{border-left:3px solid #e8bb73;padding:8px 12px;background:#302a22;color:#e8cfa3;font-size:12px}.slot{padding:10px 0;border-bottom:1px solid var(--line)}#matches{max-height:240px;overflow:auto}#matches:empty{display:none}#matches button{display:block;width:100%;border-radius:0;text-align:left;font-size:12px}.info,details,footer{padding:14px 24px;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600}.info p,details p,footer{font-size:12px}.hash{overflow-wrap:anywhere}.actions{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}#error{background:#6e2432;color:white;padding:20px;white-space:pre-wrap}a{color:#9edbff}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{max-height:500px;min-height:220px;border-left:0;border-top:1px solid var(--line)}#map{height:60vh}header{padding:18px}h1{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+<div class="eyebrow">Source-grounded · Identity-preserving · Offline HTML</div>
+<h1>Chapters 01–10: exact relation atlas</h1>
+<p>Explore the actual declared entities, contexts and normalized relation applications. Every arrow is one physical output slot, not an inferred story connection.</p>
+<div id="stats" class="stats"></div>
+</header>
+<div id="error" role="alert" hidden></div>
+<section class="controls" aria-label="Diagram controls">
+<label>Scope<select id="scope"><option value="all">Whole graph</option><option value="global">Global: direct members</option></select></label>
+<label class="search">Find node, exact path, relation or payload<input id="search" type="search" placeholder="Wukong, merge_Says, global.x1.x2…" autocomplete="off"></label>
+<label>Link display<select id="edges"><option value="selected">Selected node's links</option><option value="all">All visible links</option><option value="roles">Argument links only</option></select></label>
+<button id="fit">Fit scope</button><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="readable">100%</button>
+</section>
+<div id="matches" aria-label="Search results"></div>
+<div class="legend"><span><i class="dot context"></i>Context / ordered context</span><span><i class="dot entity"></i>Ordinary entity</span><span><i class="dot relation"></i>Relation application</span><span>Dashed arrow: owner · Solid arrow: bound role</span></div>
+<main>
+<section id="map" aria-label="Interactive physical node diagram">
+<canvas id="canvas" tabindex="0" aria-label="Node graph. Drag to pan, scroll to zoom. Use search and the inspector for keyboard navigation."></canvas>
+<div id="map-note">Drag to pan · Wheel to zoom · Click to inspect · Double-click a context to open it</div>
+</section>
+<aside id="inspector" aria-label="Node and relation explanations"></aside>
+</main>
+<div class="info"><strong id="status" role="status" aria-live="polite"></strong>
+<p>All nodes and links remain embedded. Chapter scopes include their full subtrees plus endpoints of outgoing links; direct-context and neighborhood views are explicitly filtered. Search always covers the whole graph. Labels use typed source names for orientation only; scoped names and properties are not promoted to global facts.</p></div>
+<details open><summary>How to read the exact diagram</summary>
+<p>Each ordinary entity, unordered context, ordered context, and anonymous relation application has its own physical node. A named angle-header group is metadata, not another node. Slot 0 points to the owner; later slots point to supplied relation arguments, in signature order. Arrow direction is source → output target. Unspecified roles create neither placeholders nor links.</p>
+<p>Select a relation to read its vocabulary definition, exact role bindings, literal payload, group name and assertion owner. Select an entity to inspect incoming relationships and navigate its context. Ordered member positions are zero-based. Layout coordinates and colors are presentation only: proximity creates no relation.</p>
+<p>Quoted, hypothetical, negated, believed and other scoped content keeps its original owner. No story prose, outside knowledge or inferred connections have been added.</p>
+</details>
+<details><summary>Embedded current source and provenance</summary><p id="provenance" class="hash"></p><button id="download">Download exact u+ source</button><pre id="source"></pre></details>
+<footer>Generated from the current chapters_01_10.u+, the merge relation declarations and grammar-meta semantics. No external scripts, fonts or network requests.</footer>
+<script id="story-data" type="application/json">__GRAPH_DATA__</script>
+<script>
+"use strict";
+try {
+const data=JSON.parse(document.getElementById("story-data").textContent);
+const nodes=data.physical.nodes, byId=new Map(nodes.map(n=>[n.id,n])), byPath=new Map(nodes.filter(n=>n.symbol).map(n=>[n.symbol,n]));
+const incoming=new Map(nodes.map(n=>[n.id,[]])), outgoing=new Map(nodes.map(n=>[n.id,[]])), names=new Map();
+for(const e of data.edges){incoming.get(e.target).push(e);outgoing.get(e.source).push(e);}
+for(const n of nodes){
+  if(n.kind==="relation" && /_(PersonName|PlaceName|CountryName|CityName|OrganizationName)$/.test(n.label) && n.payload!==null){
+    for(const a of n.arguments){if(!names.has(a.target))names.set(a.target,[]);if(!names.get(a.target).includes(n.payload))names.get(a.target).push(n.payload);}
+  }
+}
+const $=id=>document.getElementById(id), short=n=>n.kind==="relation"?n.label.replace(/^merge_/,""):((names.get(n.id)||[]).join(" / ")||n.label);
+const full=n=>n.symbol||`${n.owner} <${n.view}> ${n.label}`;
+const searchText=new Map(nodes.map(n=>[n.id,[full(n),short(n),n.payload??""].join(" ").toLowerCase()]));
+function element(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
+function button(text,action){const b=element("button",text,"row");b.onclick=action;return b;}
+const stats=[`${nodes.length.toLocaleString()} physical nodes`,`${data.edges.length.toLocaleString()} exact links`,`${nodes.filter(n=>n.kind!=="relation").length.toLocaleString()} entities / contexts`,`${nodes.filter(n=>n.kind==="relation").length.toLocaleString()} relation applications`,`${data.physical.views.toLocaleString()} noncreating groups`];
+for(const s of stats)$("stats").append(element("span",s));
+data.chapters.forEach((path,i)=>{const o=element("option",`Chapter ${i+1} · ${path.split(".").at(-1)}`);o.value=path;$("scope").append(o);});
+$("source").textContent=data.source;
+$("provenance").textContent=`${data.sourceFile} · SHA-256 ${data.sha256} · Graph fingerprint ${data.physical.fingerprint}`;
+const canvas=$("canvas"),ctx=canvas.getContext("2d");
+if(!ctx)throw new Error("This browser does not support a 2D canvas.");
+let selected=byPath.get(data.chapters[0]).id, visible=[], visibleSet=new Set(), links=[], positions=new Map(), width=1,height=1;
+let camera={x:30,y:30,scale:1}, bounds={w:1,h:1}, mode="chapter", currentPath=data.chapters[0], matches=[], searchLimit=60;
+function inScope(n,path){const owner=n.symbol||n.owner;return owner===path||owner.startsWith(path+".");}
+function setScope(kind,path){
+  mode=kind;currentPath=path;
+  const ids=new Set();
+  for(const n of nodes){
+    if(kind==="all" || (kind==="chapter"&&inScope(n,path)) || (kind==="direct"&&(n.symbol===path||n.context===byPath.get(path).id)))ids.add(n.id);
+  }
+  if(kind==="neighbors"){ids.add(selected);for(const e of [...incoming.get(selected),...outgoing.get(selected)]){ids.add(e.source);ids.add(e.target);}}
+  for(const id of [...ids])for(const e of outgoing.get(id))ids.add(e.target);
+  visible=nodes.filter(n=>ids.has(n.id));visibleSet=ids;
+  links=data.edges.filter(e=>ids.has(e.source)&&ids.has(e.target));
+  const columns=new Map();
+  for(const n of visible){
+    const depth=(n.symbol||n.owner).split(".").length-1;
+    const column=depth*2+(n.kind==="relation"?1:0);
+    if(!columns.has(column))columns.set(column,[]);
+    columns.get(column).push(n);
+  }
+  positions=new Map();let col=0,maxRows=0;
+  for(const key of [...columns.keys()].sort((a,b)=>a-b)){
+    const members=columns.get(key);maxRows=Math.max(maxRows,members.length);
+    members.forEach((n,row)=>positions.set(n.id,{x:30+col*290,y:30+row*62}));
+    col++;
+  }
+  bounds={w:col*290+30,h:maxRows*62+30};
+  $("status").textContent=`${kind==="all"?"Whole graph":kind==="neighbors"?"Selected node neighborhood":kind==="direct"?"Direct context "+path:"Chapter subtree "+path}: ${visible.length.toLocaleString()} nodes / ${links.length.toLocaleString()} links shown.`;
+  fit();inspect();
+}
+function fit(){camera.scale=Math.min(1,(width-40)/bounds.w,(height-40)/bounds.h);camera.x=(width-bounds.w*camera.scale)/2;camera.y=(height-bounds.h*camera.scale)/2;draw();}
+function focus(id){
+  selected=id;
+  if(!visibleSet.has(id)){mode="neighbors";$("scope").value="";setScope("neighbors",null);}
+  const p=positions.get(id);camera.scale=1;camera.x=width/2-(p.x+120);camera.y=height/2-(p.y+21);inspect();draw();
+}
+function draw(){
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ctx.clearRect(0,0,width,height);
+  ctx.save();ctx.translate(camera.x,camera.y);ctx.scale(camera.scale,camera.scale);
+  const edgeMode=$("edges").value;
+  for(const e of links){
+    const active=e.source===selected||e.target===selected;
+    if(edgeMode==="selected"&&!active || edgeMode==="roles"&&e.role==="owner")continue;
+    const a=positions.get(e.source),b=positions.get(e.target),ax=a.x+120,ay=a.y+21,bx=b.x+120,by=b.y+21;
+    if(Math.max(ax,bx)*camera.scale+camera.x<0||Math.min(ax,bx)*camera.scale+camera.x>width||Math.max(ay,by)*camera.scale+camera.y<0||Math.min(ay,by)*camera.scale+camera.y>height)continue;
+    const dx=bx-ax,dy=by-ay,length=Math.hypot(dx,dy)||1;
+    const inset=Math.min(120/(Math.abs(dx)/length||1e-9),21/(Math.abs(dy)/length||1e-9));
+    const ex=bx-dx/length*inset,ey=by-dy/length*inset;
+    ctx.strokeStyle=active?"#e9c27f":e.role==="owner"?"#4d6582":"#9475bb";ctx.fillStyle=ctx.strokeStyle;
+    ctx.globalAlpha=active?1:.24;ctx.lineWidth=(active?1.8:1)/camera.scale;ctx.setLineDash(e.role==="owner"?[5/camera.scale,4/camera.scale]:[]);
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);
+    if(camera.scale>.18){const angle=Math.atan2(dy,dx),size=7/camera.scale;ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex-size*Math.cos(angle-.4),ey-size*Math.sin(angle-.4));ctx.lineTo(ex-size*Math.cos(angle+.4),ey-size*Math.sin(angle+.4));ctx.closePath();ctx.fill();}
+    if(active&&camera.scale>.65){ctx.font="11px system-ui";ctx.fillStyle="#ffe0a6";ctx.fillText(`${e.slot}: ${e.role}`,(ax+ex)/2,(ay+ey)/2-5);}
+  }
+  ctx.globalAlpha=1;
+  for(const n of visible){
+    const p=positions.get(n.id),sx=p.x*camera.scale+camera.x,sy=p.y*camera.scale+camera.y;
+    if(sx>width||sy>height||sx+240*camera.scale<0||sy+42*camera.scale<0)continue;
+    const color=n.kind==="relation"?"#c9a0ff":n.isContext?"#77b7ff":"#74d7ba";
+    ctx.fillStyle=n.id===selected?"#51402b":n.kind==="relation"?"#2c2442":n.isContext?"#1b314f":"#17372f";ctx.fillRect(p.x,p.y,240,42);
+    ctx.strokeStyle=n.id===selected?"#ffd087":color;ctx.lineWidth=(n.id===selected?2:0.7)/camera.scale;ctx.strokeRect(p.x,p.y,240,42);
+    if(camera.scale>.32){
+      ctx.save();ctx.beginPath();ctx.rect(p.x+6,p.y,228,42);ctx.clip();
+      ctx.fillStyle=color;ctx.font="12px system-ui";ctx.fillText(short(n),p.x+9,p.y+17);
+      ctx.fillStyle="#b0bed0";ctx.font="10px ui-monospace,monospace";
+      ctx.fillText(n.kind==="relation"?`#${n.id} · ${n.view}${n.payload!==null?" · "+JSON.stringify(n.payload):""}`:`${n.label} · #${n.id}${n.isContext?" · "+n.entityKind:""}`,p.x+9,p.y+33);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+function inspect(){
+  const n=byId.get(selected),panel=$("inspector");panel.replaceChildren(element("h2",short(n)),element("code",full(n)));
+  panel.append(element("p",`Physical node #${n.id} · ${n.kind==="relation"?"anonymous relation application":n.entityKind}`,"small"));
+  const actions=element("div",undefined,"actions");
+  actions.append(button("Show exact neighborhood",()=>{$("scope").value="";setScope("neighbors",null);}));
+  if(n.isContext)actions.append(button("Open direct context",()=>{$("scope").value="";setScope("direct",n.symbol);}));
+  panel.append(actions);
+  if(n.memberIndex!==null&&n.memberIndex!==undefined)panel.append(element("p",`Ordered member position: ${n.memberIndex} (zero-based).`));
+  if(n.kind==="relation"){
+    const definition=data.definitions[n.label];
+    panel.append(element("h3","Relation meaning"),element("p",definition.description),element("code",definition.signature),element("p",definition.file,"small"));
+    const bindings=new Map(n.arguments.map(a=>[a.role,`${short(byId.get(a.target))} [#${a.target}]`]));
+    const rolePattern=new RegExp("\\b("+n.signatureRoles.join("|")+")\\b","g");
+    const reading=definition.description.replace(rolePattern,role=>bindings.get(role)||`[unspecified ${role}]`);
+    panel.append(element("h3","This relationship, in words"),element("p",reading));
+    panel.append(element("h3","Exact application"),element("p",`Owned/asserted in ${n.owner}. Named group: ${n.view}; the group creates no physical node.`));
+    if(n.payload!==null)panel.append(element("p",`Literal payload: ${JSON.stringify(n.payload)}. This belongs to the relation application, not the participant.`));
+    if(n.unboundRoles.length)panel.append(element("p",`Unspecified roles: ${n.unboundRoles.join(", ")}. No participants or edges are invented.`,"notice"));
+  }
+  panel.append(element("h3","Output slots"));
+  if(!n.outputs.length)panel.append(element("p","Ownerless global root: no output slots."));
+  for(const e of outgoing.get(n.id)){
+    const target=byId.get(e.target),row=element("div",undefined,"slot");
+    row.append(element("strong",`Slot ${e.slot} · ${e.role}`),button(`${short(target)} · #${target.id}`,()=>focus(target.id)),element("code",full(target)));
+    panel.append(row);
+  }
+  panel.append(element("h3",`Incoming slots (${incoming.get(n.id).length})`));
+  let shown=0;const list=element("div");
+  function more(){
+    const items=incoming.get(n.id),end=Math.min(shown+60,items.length);
+    for(;shown<end;shown++){const e=items[shown],source=byId.get(e.source);list.append(button(`${short(source)} #${source.id} → ${e.role} [${e.slot}]`,()=>focus(source.id)));}
+    load.hidden=shown===items.length;
+  }
+  const load=button("Show more incoming links",more);panel.append(list,load);more();
+}
+function resize(){const box=canvas.getBoundingClientRect();width=box.width;height=box.height;canvas.width=Math.round(width*devicePixelRatio);canvas.height=Math.round(height*devicePixelRatio);draw();}
+function zoom(factor,x=width/2,y=height/2){const next=Math.max(.002,Math.min(4,camera.scale*factor));camera.x=x-(x-camera.x)*next/camera.scale;camera.y=y-(y-camera.y)*next/camera.scale;camera.scale=next;draw();}
+function hit(x,y){x=(x-camera.x)/camera.scale;y=(y-camera.y)/camera.scale;for(let i=visible.length-1;i>=0;i--){const n=visible[i],p=positions.get(n.id);if(x>=p.x&&x<=p.x+240&&y>=p.y&&y<=p.y+42)return n;}return null;}
+let drag=null,moved=false;
+canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY};moved=false;canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;camera.x+=dx;camera.y+=dy;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;drag={x:e.clientX,y:e.clientY};draw();};
+canvas.onpointerup=e=>{drag=null;if(!moved){const r=canvas.getBoundingClientRect(),n=hit(e.clientX-r.left,e.clientY-r.top);if(n){selected=n.id;inspect();draw();}}};
+canvas.onpointercancel=()=>{drag=null;};
+canvas.ondblclick=e=>{const r=canvas.getBoundingClientRect(),n=hit(e.clientX-r.left,e.clientY-r.top);if(n&&n.isContext){selected=n.id;$("scope").value="";setScope("direct",n.symbol);}};
+canvas.addEventListener("wheel",e=>{e.preventDefault();const r=canvas.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0015),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+canvas.onkeydown=e=>{const d=40;if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){e.preventDefault();camera.x+=e.key==="ArrowLeft"?d:e.key==="ArrowRight"?-d:0;camera.y+=e.key==="ArrowUp"?d:e.key==="ArrowDown"?-d:0;draw();}else if(e.key==="+"||e.key==="=")zoom(1.25);else if(e.key==="-")zoom(.8);};
+$("scope").onchange=()=>{const v=$("scope").value;if(v==="all")setScope("all",null);else if(v==="global")setScope("direct","global");else setScope("chapter",v);};
+$("edges").onchange=draw;$("fit").onclick=fit;$("zoom-in").onclick=()=>zoom(1.4);$("zoom-out").onclick=()=>zoom(1/1.4);$("readable").onclick=()=>focus(selected);
+function renderMatches(){
+  $("matches").replaceChildren(element("p",`${matches.length.toLocaleString()} matches across the whole graph. Showing ${Math.min(matches.length,searchLimit)}.`,"small"));
+  for(const n of matches.slice(0,searchLimit))$("matches").append(button(`${short(n)} · #${n.id} · ${full(n)}`,()=>focus(n.id)));
+  if(matches.length>searchLimit)$("matches").append(button("Show 60 more matches",()=>{searchLimit+=60;renderMatches();}));
+}
+$("search").oninput=()=>{const q=$("search").value.trim().toLowerCase();searchLimit=60;if(!q){$("matches").replaceChildren();return;}matches=nodes.filter(n=>searchText.get(n.id).includes(q));renderMatches();};
+$("search").onkeydown=e=>{if(e.key==="Enter"&&matches.length)focus(matches[0].id);if(e.key==="Escape"){$("search").value="";$("matches").replaceChildren();}};
+$("download").onclick=()=>{const url=URL.createObjectURL(new Blob([data.source],{type:"text/plain;charset=utf-8"})),a=element("a");a.href=url;a.download=data.sourceFile;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+new ResizeObserver(resize).observe($("map"));resize();$("scope").value=currentPath;setScope("chapter",currentPath);
+} catch(error) {
+  document.getElementById("error").hidden=false;
+  document.getElementById("error").textContent="Unable to display the exact graph: "+error.message;
+  throw error;
+}
+</script>
+</body>
+</html>

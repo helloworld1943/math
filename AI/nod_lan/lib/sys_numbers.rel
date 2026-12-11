@@ -1,733 +1,1259 @@
 // source-sha256:681e73232faa1949636b1449468833f06484c84a8528027304d099874b9197e7
-// rel-signatures-sha256:d75eaa6d600c642fffeef3e60f9d217c063c6c08f3ae8e4e365de849cdecffb5
+// rel-signatures-sha256:5d0f253e037911ce2f844529ab0d7de585735067e7bd63d7f7659af6e19d0dd6
 import Core;
 
 global {
-    main @Core_File("main.nod") @Core_Source [
-        sys_numbers @Core_Label("sys.numbers") @Core_Package [
-            Nat @Core_Define @Core_Public {
-                node sort @Core_Define.sort @Core_Type;
+  main <v1 @Core_File("main.nod") @Core_Source> [
+    sys_numbers <v1 @Core_Label("sys.numbers") @Core_Package> [
+      Nat <v1 @Core_Public @Core_Define> {
+        node sort @Core_Define.sort <v1 @Core_Type>;
+      }
+      NatZero <v2 @Core_Public @Core_Class> {}
+      NatSuccessor <v3 @Core_Public @Core_Class> {
+        previous <v1 @Core_Const @Core_Public @Core_Typed> {
+          type @Core_Typed.type {}
+          <v1 @Core_TypeOnly> {
+            global.main.sys_numbers.NatSuccessor.previous.type @Core_TypeOnly.view;
+            global.main.sys_numbers.Nat @Core_TypeOnly.type;
+          }
+        }
+      }
+      create_NatZero <v4 @Core_Default @Core_Public @Core_Returns> {
+        params []
+        result @Core_Returns.type {}
+        <v1 @Core_View> {
+          global.main.sys_numbers.create_NatZero.result @Core_View.view;
+          global.main.sys_numbers.NatZero @Core_View.layout;
+          global.main.sys_numbers.Nat @Core_View.type;
+        }
+        body []
+      }
+      <v5 @Core_Constructor> {
+        global.main.sys_numbers.create_NatZero @Core_Constructor.constructor;
+        global.main.sys_numbers.NatZero @Core_Constructor.owner;
+        global.main.sys_numbers.create_NatZero.params @Core_Constructor.params;
+        global.main.sys_numbers.create_NatZero.body @Core_Constructor.body;
+      }
+      create_NatSuccessor <v6 @Core_Default @Core_Public @Core_Returns> {
+        params [
+          previous <v1 @Core_Const @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> {
+              global.main.sys_numbers.create_NatSuccessor.params.previous.type @Core_TypeOnly.view;
+              global.main.sys_numbers.Nat @Core_TypeOnly.type;
             }
-            NatZero @Core_Public @Core_Class {}
-            NatSuccessor @Core_Public @Core_Class {
-                previous @Core_Typed @Core_Const @Core_Public {
-                    type @Core_Typed.type @Core_TypeOnly {
-                        ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                    }
-                }
-            }
-            create_NatZero @Core_Constructor @Core_Returns @Core_Default @Core_Public {
-                ref(global.main.sys_numbers.NatZero) owner @Core_Constructor.owner;
-                params @Core_Constructor.params []
-                result @Core_Returns.type @Core_View {
-                    ref(global.main.sys_numbers.NatZero) layout @Core_View.layout;
-                    ref(global.main.sys_numbers.Nat) type @Core_View.type;
-                }
-                body @Core_Constructor.body []
-            }
-            create_NatSuccessor @Core_Constructor @Core_Returns @Core_Default @Core_Public {
-                ref(global.main.sys_numbers.NatSuccessor) owner @Core_Constructor.owner;
-                params @Core_Constructor.params [
-                    previous @Core_Typed @Core_Const {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                result @Core_Returns.type @Core_View {
-                    ref(global.main.sys_numbers.NatSuccessor) layout @Core_View.layout;
-                    ref(global.main.sys_numbers.Nat) type @Core_View.type;
-                }
-                body @Core_Constructor.body [
-                    set_previous @Core_Assign {
-                        ref(global.main.sys_numbers.NatSuccessor.previous) target @Core_Assign.target;
-                        ref(global.main.sys_numbers.create_NatSuccessor.params.previous) value @Core_Assign.value;
-                    }
-                ]
-            }
-            Numbers @Core_Public @Core_Class {}
-            zero @Core_Method @Core_Returns @Core_Public @Core_Static {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params []
-                result @Core_Returns.type @Core_View {
-                    ref(global.main.sys_numbers.NatZero) layout @Core_View.layout;
-                    ref(global.main.sys_numbers.Nat) type @Core_View.type;
-                }
-                body @Core_Method.body [
-                    return_construct @Core_Call @Core_Return {
-                        ref(global.main.sys_numbers.NatZero) callee @Core_Call.callee;
-                        args @Core_Call.args []
-                    }
-                ]
-            }
-            successor @Core_Method @Core_Returns @Core_Public @Core_Static {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    n @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                result @Core_Returns.type @Core_View {
-                    ref(global.main.sys_numbers.NatSuccessor) layout @Core_View.layout;
-                    ref(global.main.sys_numbers.Nat) type @Core_View.type;
-                }
-                body @Core_Method.body [
-                    return_construct @Core_Call @Core_Return {
-                        ref(global.main.sys_numbers.NatSuccessor) callee @Core_Call.callee;
-                        args @Core_Call.args [
-                            ref(global.main.sys_numbers.successor.params.n) arg1;
-                        ]
-                    }
-                ]
-            }
-            fromInt @Core_Method @Core_Returns @Core_Public @Core_Static {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    node n @Core_Int;
-                ]
-                result @Core_Returns.type @Core_TypeOnly {
-                    ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                }
-                body @Core_Method.body [
-                    require_value @Core_GreaterEqual @Core_Require {
-                        ref(global.main.sys_numbers.fromInt.params.n) left @Core_GreaterEqual.left;
-                        node right @Core_GreaterEqual.right @Core_Integer("0");
-                    }
-                    result @Core_Typed @Core_Init {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                        construct @Core_Init.value @Core_Call {
-                            ref(global.main.sys_numbers.NatZero) callee @Core_Call.callee;
-                            args @Core_Call.args []
-                        }
-                    }
-                    loop @Core_While {
-                        condition @Core_While.condition @Core_Greater {
-                            ref(global.main.sys_numbers.fromInt.params.n) left @Core_Greater.left;
-                            node right @Core_Greater.right @Core_Integer("0");
-                        }
-                        body @Core_While.body [
-                            set_result @Core_Assign {
-                                ref(global.main.sys_numbers.fromInt.body.result) target @Core_Assign.target;
-                                value @Core_Assign.value @Core_Call {
-                                    ref(global.main.sys_numbers.NatSuccessor) callee @Core_Call.callee;
-                                    args @Core_Call.args [
-                                        ref(global.main.sys_numbers.fromInt.body.result) arg1;
-                                    ]
-                                }
-                            }
-                            set_n @Core_Assign {
-                                ref(global.main.sys_numbers.fromInt.params.n) target @Core_Assign.target;
-                                value @Core_Assign.value @Core_Subtract {
-                                    ref(global.main.sys_numbers.fromInt.params.n) left @Core_Subtract.left;
-                                    node right @Core_Subtract.right @Core_Integer("1");
-                                }
-                            }
-                        ]
-                    }
-                    ref(result) return_result @Core_Return;
-                ]
-            }
-            toInt @Core_Method @Core_Public @Core_Static @Core_ReturnType("Int") {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    n @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    result @Core_Init @Core_Int {
-                        node value @Core_Init.value @Core_Integer("0");
-                    }
-                    loop @Core_While {
-                        node condition @Core_While.condition @Core_Boolean("true");
-                        body @Core_While.body [
-                            match @Core_Match {
-                                ref(global.main.sys_numbers.toInt.params.n) subject @Core_Match.subject;
-                                cases @Core_Match.cases [
-                                    z @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatZero) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            ref(global.main.sys_numbers.toInt.body.result) return_result @Core_Return;
-                                        ]
-                                    }
-                                    s @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatSuccessor) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            set_result @Core_Assign {
-                                                ref(global.main.sys_numbers.toInt.body.result) target @Core_Assign.target;
-                                                value @Core_Assign.value @Core_Add {
-                                                    ref(global.main.sys_numbers.toInt.body.result) left @Core_Add.left;
-                                                    node right @Core_Add.right @Core_Integer("1");
-                                                }
-                                            }
-                                            set_n @Core_Assign {
-                                                ref(global.main.sys_numbers.toInt.params.n) target @Core_Assign.target;
-                                                ref(global.main.sys_numbers.toInt.body.loop.body.match.cases.s) value @Core_Assign.value @Core_Select("previous");
-                                            }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                    ref(result) return_result @Core_Return;
-                ]
-            }
-            isZero @Core_Method @Core_Public @Core_Static @Core_ReturnType("Bool") {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    n @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    match @Core_Match {
-                        ref(global.main.sys_numbers.isZero.params.n) subject @Core_Match.subject;
-                        cases @Core_Match.cases [
-                            z @Core_CaseOf {
-                                ref(global.main.sys_numbers.NatZero) layout @Core_CaseOf.layout;
-                                body @Core_CaseOf.body [
-                                    node return_value @Core_Boolean("true") @Core_Return;
-                                ]
-                            }
-                            s @Core_CaseOf {
-                                ref(global.main.sys_numbers.NatSuccessor) layout @Core_CaseOf.layout;
-                                body @Core_CaseOf.body [
-                                    node return_value @Core_Boolean("false") @Core_Return;
-                                ]
-                            }
-                        ]
-                    }
-                ]
-            }
-            add @Core_Method @Core_Returns @Core_Public @Core_Static {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                result @Core_Returns.type @Core_TypeOnly {
-                    ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                }
-                body @Core_Method.body [
-                    loop @Core_While {
-                        node condition @Core_While.condition @Core_Boolean("true");
-                        body @Core_While.body [
-                            match @Core_Match {
-                                ref(global.main.sys_numbers.add.params.a) subject @Core_Match.subject;
-                                cases @Core_Match.cases [
-                                    z @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatZero) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            ref(global.main.sys_numbers.add.params.b) return_b @Core_Return;
-                                        ]
-                                    }
-                                    s @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatSuccessor) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            set_b @Core_Assign {
-                                                ref(global.main.sys_numbers.add.params.b) target @Core_Assign.target;
-                                                value @Core_Assign.value @Core_Call {
-                                                    ref(global.main.sys_numbers.NatSuccessor) callee @Core_Call.callee;
-                                                    args @Core_Call.args [
-                                                        ref(global.main.sys_numbers.add.params.b) arg1;
-                                                    ]
-                                                }
-                                            }
-                                            set_a @Core_Assign {
-                                                ref(global.main.sys_numbers.add.params.a) target @Core_Assign.target;
-                                                ref(global.main.sys_numbers.add.body.loop.body.match.cases.s) value @Core_Assign.value @Core_Select("previous");
-                                            }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                    ref(global.main.sys_numbers.add.params.b) return_b @Core_Return;
-                ]
-            }
-            sub @Core_Method @Core_Returns @Core_Public @Core_Static {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                result @Core_Returns.type @Core_TypeOnly {
-                    ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                }
-                body @Core_Method.body [
-                    loop @Core_While {
-                        node condition @Core_While.condition @Core_Boolean("true");
-                        body @Core_While.body [
-                            match @Core_Match {
-                                ref(global.main.sys_numbers.sub.params.b) subject @Core_Match.subject;
-                                cases @Core_Match.cases [
-                                    z @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatZero) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            ref(global.main.sys_numbers.sub.params.a) return_a @Core_Return;
-                                        ]
-                                    }
-                                    s @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatSuccessor) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            match @Core_Match {
-                                                ref(global.main.sys_numbers.sub.params.a) subject @Core_Match.subject;
-                                                cases @Core_Match.cases [
-                                                    az @Core_CaseOf {
-                                                        ref(global.main.sys_numbers.NatZero) layout @Core_CaseOf.layout;
-                                                        body @Core_CaseOf.body [
-                                                            ref(global.main.sys_numbers.sub.params.a) return_a @Core_Return;
-                                                        ]
-                                                    }
-                                                    successor @Core_CaseOf {
-                                                        ref(global.main.sys_numbers.NatSuccessor) layout @Core_CaseOf.layout;
-                                                        body @Core_CaseOf.body [
-                                                            set_a @Core_Assign {
-                                                                ref(global.main.sys_numbers.sub.params.a) target @Core_Assign.target;
-                                                                ref(global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor) value @Core_Assign.value @Core_Select("previous");
-                                                            }
-                                                            set_b @Core_Assign {
-                                                                ref(global.main.sys_numbers.sub.params.b) target @Core_Assign.target;
-                                                                ref(global.main.sys_numbers.sub.body.loop.body.match.cases.s) value @Core_Assign.value @Core_Select("previous");
-                                                            }
-                                                        ]
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                    ref(global.main.sys_numbers.sub.params.a) return_a @Core_Return;
-                ]
-            }
-            compare @Core_Method @Core_Public @Core_Static @Core_ReturnType("Int") {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    loop @Core_While {
-                        node condition @Core_While.condition @Core_Boolean("true");
-                        body @Core_While.body [
-                            match @Core_Match {
-                                ref(global.main.sys_numbers.compare.params.a) subject @Core_Match.subject;
-                                cases @Core_Match.cases [
-                                    z @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatZero) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            match @Core_Match {
-                                                ref(global.main.sys_numbers.compare.params.b) subject @Core_Match.subject;
-                                                cases @Core_Match.cases [
-                                                    bz @Core_CaseOf {
-                                                        ref(global.main.sys_numbers.NatZero) layout @Core_CaseOf.layout;
-                                                        body @Core_CaseOf.body [
-                                                            node return_value @Core_Integer("0") @Core_Return;
-                                                        ]
-                                                    }
-                                                    bs @Core_CaseOf {
-                                                        ref(global.main.sys_numbers.NatSuccessor) layout @Core_CaseOf.layout;
-                                                        body @Core_CaseOf.body [
-                                                            return_value @Core_Negative @Core_Return {
-                                                                node operand @Core_Negative.operand @Core_Integer("1");
-                                                            }
-                                                        ]
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    }
-                                    s @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatSuccessor) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            match @Core_Match {
-                                                ref(global.main.sys_numbers.compare.params.b) subject @Core_Match.subject;
-                                                cases @Core_Match.cases [
-                                                    bz @Core_CaseOf {
-                                                        ref(global.main.sys_numbers.NatZero) layout @Core_CaseOf.layout;
-                                                        body @Core_CaseOf.body [
-                                                            node return_value @Core_Integer("1") @Core_Return;
-                                                        ]
-                                                    }
-                                                    bs @Core_CaseOf {
-                                                        ref(global.main.sys_numbers.NatSuccessor) layout @Core_CaseOf.layout;
-                                                        body @Core_CaseOf.body [
-                                                            set_a @Core_Assign {
-                                                                ref(global.main.sys_numbers.compare.params.a) target @Core_Assign.target;
-                                                                ref(global.main.sys_numbers.compare.body.loop.body.match.cases.s) value @Core_Assign.value @Core_Select("previous");
-                                                            }
-                                                            set_b @Core_Assign {
-                                                                ref(global.main.sys_numbers.compare.params.b) target @Core_Assign.target;
-                                                                ref(global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs) value @Core_Assign.value @Core_Select("previous");
-                                                            }
-                                                        ]
-                                                    }
-                                                ]
-                                            }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                    node return_value @Core_Integer("0") @Core_Return;
-                ]
-            }
-            equal @Core_Method @Core_Public @Core_Static @Core_ReturnType("Bool") {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    return_equal @Core_Equal @Core_Return {
-                        left @Core_Equal.left @Core_Call {
-                            ref(global.main.sys_numbers.compare) callee @Core_Call.callee;
-                            args @Core_Call.args [
-                                ref(global.main.sys_numbers.equal.params.a) arg1;
-                                ref(global.main.sys_numbers.equal.params.b) arg2;
-                            ]
-                        }
-                        node right @Core_Equal.right @Core_Integer("0");
-                    }
-                ]
-            }
-            lt @Core_Method @Core_Public @Core_Static @Core_ReturnType("Bool") {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    return_value @Core_Less @Core_Return {
-                        left @Core_Less.left @Core_Call {
-                            ref(global.main.sys_numbers.compare) callee @Core_Call.callee;
-                            args @Core_Call.args [
-                                ref(global.main.sys_numbers.lt.params.a) arg1;
-                                ref(global.main.sys_numbers.lt.params.b) arg2;
-                            ]
-                        }
-                        node right @Core_Less.right @Core_Integer("0");
-                    }
-                ]
-            }
-            le @Core_Method @Core_Public @Core_Static @Core_ReturnType("Bool") {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    return_value @Core_LessEqual @Core_Return {
-                        left @Core_LessEqual.left @Core_Call {
-                            ref(global.main.sys_numbers.compare) callee @Core_Call.callee;
-                            args @Core_Call.args [
-                                ref(global.main.sys_numbers.le.params.a) arg1;
-                                ref(global.main.sys_numbers.le.params.b) arg2;
-                            ]
-                        }
-                        node right @Core_LessEqual.right @Core_Integer("0");
-                    }
-                ]
-            }
-            gt @Core_Method @Core_Public @Core_Static @Core_ReturnType("Bool") {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    return_value @Core_Greater @Core_Return {
-                        left @Core_Greater.left @Core_Call {
-                            ref(global.main.sys_numbers.compare) callee @Core_Call.callee;
-                            args @Core_Call.args [
-                                ref(global.main.sys_numbers.gt.params.a) arg1;
-                                ref(global.main.sys_numbers.gt.params.b) arg2;
-                            ]
-                        }
-                        node right @Core_Greater.right @Core_Integer("0");
-                    }
-                ]
-            }
-            ge @Core_Method @Core_Public @Core_Static @Core_ReturnType("Bool") {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                body @Core_Method.body [
-                    return_value @Core_GreaterEqual @Core_Return {
-                        left @Core_GreaterEqual.left @Core_Call {
-                            ref(global.main.sys_numbers.compare) callee @Core_Call.callee;
-                            args @Core_Call.args [
-                                ref(global.main.sys_numbers.ge.params.a) arg1;
-                                ref(global.main.sys_numbers.ge.params.b) arg2;
-                            ]
-                        }
-                        node right @Core_GreaterEqual.right @Core_Integer("0");
-                    }
-                ]
-            }
-            mul @Core_Method @Core_Returns @Core_Public @Core_Static {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                result @Core_Returns.type @Core_TypeOnly {
-                    ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                }
-                body @Core_Method.body [
-                    result @Core_Typed @Core_Init {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                        construct @Core_Init.value @Core_Call {
-                            ref(global.main.sys_numbers.NatZero) callee @Core_Call.callee;
-                            args @Core_Call.args []
-                        }
-                    }
-                    loop @Core_While {
-                        node condition @Core_While.condition @Core_Boolean("true");
-                        body @Core_While.body [
-                            match @Core_Match {
-                                ref(global.main.sys_numbers.mul.params.a) subject @Core_Match.subject;
-                                cases @Core_Match.cases [
-                                    z @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatZero) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            ref(global.main.sys_numbers.mul.body.result) return_result @Core_Return;
-                                        ]
-                                    }
-                                    s @Core_CaseOf {
-                                        ref(global.main.sys_numbers.NatSuccessor) layout @Core_CaseOf.layout;
-                                        body @Core_CaseOf.body [
-                                            set_result @Core_Assign {
-                                                ref(global.main.sys_numbers.mul.body.result) target @Core_Assign.target;
-                                                value @Core_Assign.value @Core_Call {
-                                                    ref(global.main.sys_numbers.add) callee @Core_Call.callee;
-                                                    args @Core_Call.args [
-                                                        ref(global.main.sys_numbers.mul.params.b) arg1;
-                                                        ref(global.main.sys_numbers.mul.body.result) arg2;
-                                                    ]
-                                                }
-                                            }
-                                            set_a @Core_Assign {
-                                                ref(global.main.sys_numbers.mul.params.a) target @Core_Assign.target;
-                                                ref(global.main.sys_numbers.mul.body.loop.body.match.cases.s) value @Core_Assign.value @Core_Select("previous");
-                                            }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                    ref(result) return_result @Core_Return;
-                ]
-            }
-            div @Core_Method @Core_Returns @Core_Public @Core_Static {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                result @Core_Returns.type @Core_TypeOnly {
-                    ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                }
-                body @Core_Method.body [
-                    require_value @Core_Not @Core_Require {
-                        operand @Core_Not.operand @Core_Call {
-                            ref(global.main.sys_numbers.isZero) callee @Core_Call.callee;
-                            args @Core_Call.args [
-                                ref(global.main.sys_numbers.div.params.b) arg1;
-                            ]
-                        }
-                    }
-                    result @Core_Typed @Core_Init {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                        construct @Core_Init.value @Core_Call {
-                            ref(global.main.sys_numbers.NatZero) callee @Core_Call.callee;
-                            args @Core_Call.args []
-                        }
-                    }
-                    loop @Core_While {
-                        condition @Core_While.condition @Core_Call {
-                            ref(global.main.sys_numbers.ge) callee @Core_Call.callee;
-                            args @Core_Call.args [
-                                ref(global.main.sys_numbers.div.params.a) arg1;
-                                ref(global.main.sys_numbers.div.params.b) arg2;
-                            ]
-                        }
-                        body @Core_While.body [
-                            set_a @Core_Assign {
-                                ref(global.main.sys_numbers.div.params.a) target @Core_Assign.target;
-                                value @Core_Assign.value @Core_Call {
-                                    ref(global.main.sys_numbers.sub) callee @Core_Call.callee;
-                                    args @Core_Call.args [
-                                        ref(global.main.sys_numbers.div.params.a) arg1;
-                                        ref(global.main.sys_numbers.div.params.b) arg2;
-                                    ]
-                                }
-                            }
-                            set_result @Core_Assign {
-                                ref(global.main.sys_numbers.div.body.result) target @Core_Assign.target;
-                                value @Core_Assign.value @Core_Call {
-                                    ref(global.main.sys_numbers.NatSuccessor) callee @Core_Call.callee;
-                                    args @Core_Call.args [
-                                        ref(global.main.sys_numbers.div.body.result) arg1;
-                                    ]
-                                }
-                            }
-                        ]
-                    }
-                    ref(result) return_result @Core_Return;
-                ]
-            }
-            mod @Core_Method @Core_Returns @Core_Public @Core_Static {
-                ref(global.main.sys_numbers.Numbers) owner @Core_Method.owner;
-                params @Core_Method.params [
-                    a @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                    b @Core_Typed {
-                        type @Core_Typed.type @Core_TypeOnly {
-                            ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                        }
-                    }
-                ]
-                result @Core_Returns.type @Core_TypeOnly {
-                    ref(global.main.sys_numbers.Nat) type @Core_TypeOnly.type;
-                }
-                body @Core_Method.body [
-                    require_value @Core_Not @Core_Require {
-                        operand @Core_Not.operand @Core_Call {
-                            ref(global.main.sys_numbers.isZero) callee @Core_Call.callee;
-                            args @Core_Call.args [
-                                ref(global.main.sys_numbers.mod.params.b) arg1;
-                            ]
-                        }
-                    }
-                    loop @Core_While {
-                        condition @Core_While.condition @Core_Call {
-                            ref(global.main.sys_numbers.ge) callee @Core_Call.callee;
-                            args @Core_Call.args [
-                                ref(global.main.sys_numbers.mod.params.a) arg1;
-                                ref(global.main.sys_numbers.mod.params.b) arg2;
-                            ]
-                        }
-                        body @Core_While.body [
-                            set_a @Core_Assign {
-                                ref(global.main.sys_numbers.mod.params.a) target @Core_Assign.target;
-                                value @Core_Assign.value @Core_Call {
-                                    ref(global.main.sys_numbers.sub) callee @Core_Call.callee;
-                                    args @Core_Call.args [
-                                        ref(global.main.sys_numbers.mod.params.a) arg1;
-                                        ref(global.main.sys_numbers.mod.params.b) arg2;
-                                    ]
-                                }
-                            }
-                        ]
-                    }
-                    ref(global.main.sys_numbers.mod.params.a) return_a @Core_Return;
-                ]
-            }
+          }
         ]
+        result @Core_Returns.type {}
+        <v1 @Core_View> {
+          global.main.sys_numbers.create_NatSuccessor.result @Core_View.view;
+          global.main.sys_numbers.NatSuccessor @Core_View.layout;
+          global.main.sys_numbers.Nat @Core_View.type;
+        }
+        body [
+          node set_previous;
+          <v1 @Core_Assign> {
+            global.main.sys_numbers.create_NatSuccessor.body.set_previous @Core_Assign.statement;
+            global.main.sys_numbers.NatSuccessor.previous @Core_Assign.target;
+            global.main.sys_numbers.create_NatSuccessor.params.previous @Core_Assign.value;
+          }
+        ]
+      }
+      <v7 @Core_Constructor> {
+        global.main.sys_numbers.create_NatSuccessor @Core_Constructor.constructor;
+        global.main.sys_numbers.NatSuccessor @Core_Constructor.owner;
+        global.main.sys_numbers.create_NatSuccessor.params @Core_Constructor.params;
+        global.main.sys_numbers.create_NatSuccessor.body @Core_Constructor.body;
+      }
+      Numbers <v8 @Core_Public @Core_Class> {}
+      zero <v9 @Core_Public @Core_Static @Core_Returns> {
+        params []
+        result @Core_Returns.type {}
+        <v1 @Core_View> {
+          global.main.sys_numbers.zero.result @Core_View.view;
+          global.main.sys_numbers.NatZero @Core_View.layout;
+          global.main.sys_numbers.Nat @Core_View.type;
+        }
+        body [
+          return_construct <v2 @Core_Return> {
+            args []
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers.zero.body.return_construct @Core_Call.expression;
+            global.main.sys_numbers.NatZero @Core_Call.callee;
+            global.main.sys_numbers.zero.body.return_construct.args @Core_Call.args;
+          }
+        ]
+      }
+      <v10 @Core_Method> {
+        global.main.sys_numbers.zero @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.zero.params @Core_Method.params;
+        global.main.sys_numbers.zero.body @Core_Method.body;
+      }
+      successor <v11 @Core_Public @Core_Static @Core_Returns> {
+        params [
+          n <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> {
+              global.main.sys_numbers.successor.params.n.type @Core_TypeOnly.view;
+              global.main.sys_numbers.Nat @Core_TypeOnly.type;
+            }
+          }
+        ]
+        result @Core_Returns.type {}
+        <v1 @Core_View> {
+          global.main.sys_numbers.successor.result @Core_View.view;
+          global.main.sys_numbers.NatSuccessor @Core_View.layout;
+          global.main.sys_numbers.Nat @Core_View.type;
+        }
+        body [
+          return_construct <v2 @Core_Return> {
+            args [
+              node arg1;
+              <v1 @Core_Reference> {
+                global.main.sys_numbers.successor.body.return_construct.args.arg1 @Core_Reference.expression;
+                global.main.sys_numbers.successor.params.n @Core_Reference.declaration;
+              }
+            ]
+          }
+          <v1 @Core_Call> {
+            global.main.sys_numbers.successor.body.return_construct @Core_Call.expression;
+            global.main.sys_numbers.NatSuccessor @Core_Call.callee;
+            global.main.sys_numbers.successor.body.return_construct.args @Core_Call.args;
+          }
+        ]
+      }
+      <v12 @Core_Method> {
+        global.main.sys_numbers.successor @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.successor.params @Core_Method.params;
+        global.main.sys_numbers.successor.body @Core_Method.body;
+      }
+      fromInt <v13 @Core_Public @Core_Static @Core_Returns> {
+        params [
+          node n <v1 @Core_Int>;
+        ]
+        result @Core_Returns.type {}
+        <v1 @Core_TypeOnly> { global.main.sys_numbers.fromInt.result @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+        body [
+          require_value <v2 @Core_Require> {
+            node right <v1 @Core_Integer("0")>;
+          }
+          <v1 @Core_GreaterEqual> {
+            global.main.sys_numbers.fromInt.body.require_value @Core_GreaterEqual.expression;
+            global.main.sys_numbers.fromInt.params.n @Core_GreaterEqual.left;
+            global.main.sys_numbers.fromInt.body.require_value.right @Core_GreaterEqual.right;
+          }
+          result <v3 @Core_Typed @Core_Init> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> {
+              global.main.sys_numbers.fromInt.body.result.type @Core_TypeOnly.view;
+              global.main.sys_numbers.Nat @Core_TypeOnly.type;
+            }
+            construct @Core_Init.value {
+              args []
+            }
+            <v2 @Core_Call> {
+              global.main.sys_numbers.fromInt.body.result.construct @Core_Call.expression;
+              global.main.sys_numbers.NatZero @Core_Call.callee;
+              global.main.sys_numbers.fromInt.body.result.construct.args @Core_Call.args;
+            }
+          }
+          loop <v4 @Core_While> {
+            condition @Core_While.condition {
+              node right <v1 @Core_Integer("0")>;
+            }
+            <v1 @Core_Greater> {
+              global.main.sys_numbers.fromInt.body.loop.condition @Core_Greater.expression;
+              global.main.sys_numbers.fromInt.params.n @Core_Greater.left;
+              global.main.sys_numbers.fromInt.body.loop.condition.right @Core_Greater.right;
+            }
+            body @Core_While.body [
+              set_result {
+                value {
+                  args [
+                    node arg1;
+                    <v1 @Core_Reference> {
+                      global.main.sys_numbers.fromInt.body.loop.body.set_result.value.args.arg1 @Core_Reference.expression;
+                      global.main.sys_numbers.fromInt.body.result @Core_Reference.declaration;
+                    }
+                  ]
+                }
+                <v1 @Core_Call> {
+                  global.main.sys_numbers.fromInt.body.loop.body.set_result.value @Core_Call.expression;
+                  global.main.sys_numbers.NatSuccessor @Core_Call.callee;
+                  global.main.sys_numbers.fromInt.body.loop.body.set_result.value.args @Core_Call.args;
+                }
+              }
+              <v1 @Core_Assign> {
+                global.main.sys_numbers.fromInt.body.loop.body.set_result @Core_Assign.statement;
+                global.main.sys_numbers.fromInt.body.result @Core_Assign.target;
+                global.main.sys_numbers.fromInt.body.loop.body.set_result.value @Core_Assign.value;
+              }
+              set_n {
+                value {
+                  node right <v1 @Core_Integer("1")>;
+                }
+                <v1 @Core_Subtract> {
+                  global.main.sys_numbers.fromInt.body.loop.body.set_n.value @Core_Subtract.expression;
+                  global.main.sys_numbers.fromInt.params.n @Core_Subtract.left;
+                  global.main.sys_numbers.fromInt.body.loop.body.set_n.value.right @Core_Subtract.right;
+                }
+              }
+              <v2 @Core_Assign> {
+                global.main.sys_numbers.fromInt.body.loop.body.set_n @Core_Assign.statement;
+                global.main.sys_numbers.fromInt.params.n @Core_Assign.target;
+                global.main.sys_numbers.fromInt.body.loop.body.set_n.value @Core_Assign.value;
+              }
+            ]
+          }
+          node return_result <v6 @Core_Return>;
+          <v5 @Core_Reference> {
+            global.main.sys_numbers.fromInt.body.return_result @Core_Reference.expression;
+            global.main.sys_numbers.fromInt.body.result @Core_Reference.declaration;
+          }
+        ]
+      }
+      <v14 @Core_Method> {
+        global.main.sys_numbers.fromInt @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.fromInt.params @Core_Method.params;
+        global.main.sys_numbers.fromInt.body @Core_Method.body;
+      }
+      toInt <v15 @Core_Public @Core_Static @Core_ReturnType("Int")> {
+        params [
+          n <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.toInt.params.n.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        body [
+          result <v1 @Core_Int @Core_Init> {
+            node value @Core_Init.value <v1 @Core_Integer("0")>;
+          }
+          loop <v2 @Core_While> {
+            node condition @Core_While.condition <v1 @Core_Boolean("true")>;
+            body @Core_While.body [
+              match {
+                cases [
+                  z {
+                    body [
+                      node return_result <v2 @Core_Return>;
+                      <v1 @Core_Reference> {
+                        global.main.sys_numbers.toInt.body.loop.body.match.cases.z.body.return_result @Core_Reference.expression;
+                        global.main.sys_numbers.toInt.body.result @Core_Reference.declaration;
+                      }
+                    ]
+                  }
+                  <v1 @Core_CaseOf> {
+                    global.main.sys_numbers.toInt.body.loop.body.match.cases.z @Core_CaseOf.case;
+                    global.main.sys_numbers.NatZero @Core_CaseOf.layout;
+                    global.main.sys_numbers.toInt.body.loop.body.match.cases.z.body @Core_CaseOf.body;
+                  }
+                  s {
+                    body [
+                      set_result {
+                        value {
+                          node right <v1 @Core_Integer("1")>;
+                        }
+                        <v1 @Core_Add> {
+                          global.main.sys_numbers.toInt.body.loop.body.match.cases.s.body.set_result.value @Core_Add.expression;
+                          global.main.sys_numbers.toInt.body.result @Core_Add.left;
+                          global.main.sys_numbers.toInt.body.loop.body.match.cases.s.body.set_result.value.right @Core_Add.right;
+                        }
+                      }
+                      <v1 @Core_Assign> {
+                        global.main.sys_numbers.toInt.body.loop.body.match.cases.s.body.set_result @Core_Assign.statement;
+                        global.main.sys_numbers.toInt.body.result @Core_Assign.target;
+                        global.main.sys_numbers.toInt.body.loop.body.match.cases.s.body.set_result.value @Core_Assign.value;
+                      }
+                      set_n {
+                        node value <v2 @Core_Select("previous")>;
+                        <v1 @Core_Reference> {
+                          global.main.sys_numbers.toInt.body.loop.body.match.cases.s.body.set_n.value @Core_Reference.expression;
+                          global.main.sys_numbers.toInt.body.loop.body.match.cases.s @Core_Reference.declaration;
+                        }
+                      }
+                      <v2 @Core_Assign> {
+                        global.main.sys_numbers.toInt.body.loop.body.match.cases.s.body.set_n @Core_Assign.statement;
+                        global.main.sys_numbers.toInt.params.n @Core_Assign.target;
+                        global.main.sys_numbers.toInt.body.loop.body.match.cases.s.body.set_n.value @Core_Assign.value;
+                      }
+                    ]
+                  }
+                  <v2 @Core_CaseOf> {
+                    global.main.sys_numbers.toInt.body.loop.body.match.cases.s @Core_CaseOf.case;
+                    global.main.sys_numbers.NatSuccessor @Core_CaseOf.layout;
+                    global.main.sys_numbers.toInt.body.loop.body.match.cases.s.body @Core_CaseOf.body;
+                  }
+                ]
+              }
+              <v1 @Core_Match> {
+                global.main.sys_numbers.toInt.body.loop.body.match @Core_Match.statement;
+                global.main.sys_numbers.toInt.params.n @Core_Match.subject;
+                global.main.sys_numbers.toInt.body.loop.body.match.cases @Core_Match.cases;
+              }
+            ]
+          }
+          node return_result <v4 @Core_Return>;
+          <v3 @Core_Reference> {
+            global.main.sys_numbers.toInt.body.return_result @Core_Reference.expression;
+            global.main.sys_numbers.toInt.body.result @Core_Reference.declaration;
+          }
+        ]
+      }
+      <v16 @Core_Method> {
+        global.main.sys_numbers.toInt @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.toInt.params @Core_Method.params;
+        global.main.sys_numbers.toInt.body @Core_Method.body;
+      }
+      isZero <v17 @Core_Public @Core_Static @Core_ReturnType("Bool")> {
+        params [
+          n <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.isZero.params.n.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        body [
+          match {
+            cases [
+              z {
+                body [
+                  node return_value <v1 @Core_Boolean("true") @Core_Return>;
+                ]
+              }
+              <v1 @Core_CaseOf> {
+                global.main.sys_numbers.isZero.body.match.cases.z @Core_CaseOf.case;
+                global.main.sys_numbers.NatZero @Core_CaseOf.layout;
+                global.main.sys_numbers.isZero.body.match.cases.z.body @Core_CaseOf.body;
+              }
+              s {
+                body [
+                  node return_value <v1 @Core_Boolean("false") @Core_Return>;
+                ]
+              }
+              <v2 @Core_CaseOf> {
+                global.main.sys_numbers.isZero.body.match.cases.s @Core_CaseOf.case;
+                global.main.sys_numbers.NatSuccessor @Core_CaseOf.layout;
+                global.main.sys_numbers.isZero.body.match.cases.s.body @Core_CaseOf.body;
+              }
+            ]
+          }
+          <v1 @Core_Match> {
+            global.main.sys_numbers.isZero.body.match @Core_Match.statement;
+            global.main.sys_numbers.isZero.params.n @Core_Match.subject;
+            global.main.sys_numbers.isZero.body.match.cases @Core_Match.cases;
+          }
+        ]
+      }
+      <v18 @Core_Method> {
+        global.main.sys_numbers.isZero @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.isZero.params @Core_Method.params;
+        global.main.sys_numbers.isZero.body @Core_Method.body;
+      }
+      add <v19 @Core_Public @Core_Static @Core_Returns> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.add.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.add.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        result @Core_Returns.type {}
+        <v1 @Core_TypeOnly> { global.main.sys_numbers.add.result @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+        body [
+          loop <v1 @Core_While> {
+            node condition @Core_While.condition <v1 @Core_Boolean("true")>;
+            body @Core_While.body [
+              match {
+                cases [
+                  z {
+                    body [
+                      node return_b <v2 @Core_Return>;
+                      <v1 @Core_Reference> {
+                        global.main.sys_numbers.add.body.loop.body.match.cases.z.body.return_b @Core_Reference.expression;
+                        global.main.sys_numbers.add.params.b @Core_Reference.declaration;
+                      }
+                    ]
+                  }
+                  <v1 @Core_CaseOf> {
+                    global.main.sys_numbers.add.body.loop.body.match.cases.z @Core_CaseOf.case;
+                    global.main.sys_numbers.NatZero @Core_CaseOf.layout;
+                    global.main.sys_numbers.add.body.loop.body.match.cases.z.body @Core_CaseOf.body;
+                  }
+                  s {
+                    body [
+                      set_b {
+                        value {
+                          args [
+                            node arg1;
+                            <v1 @Core_Reference> {
+                              global.main.sys_numbers.add.body.loop.body.match.cases.s.body.set_b.value.args.arg1 @Core_Reference.expression;
+                              global.main.sys_numbers.add.params.b @Core_Reference.declaration;
+                            }
+                          ]
+                        }
+                        <v1 @Core_Call> {
+                          global.main.sys_numbers.add.body.loop.body.match.cases.s.body.set_b.value @Core_Call.expression;
+                          global.main.sys_numbers.NatSuccessor @Core_Call.callee;
+                          global.main.sys_numbers.add.body.loop.body.match.cases.s.body.set_b.value.args @Core_Call.args;
+                        }
+                      }
+                      <v1 @Core_Assign> {
+                        global.main.sys_numbers.add.body.loop.body.match.cases.s.body.set_b @Core_Assign.statement;
+                        global.main.sys_numbers.add.params.b @Core_Assign.target;
+                        global.main.sys_numbers.add.body.loop.body.match.cases.s.body.set_b.value @Core_Assign.value;
+                      }
+                      set_a {
+                        node value <v2 @Core_Select("previous")>;
+                        <v1 @Core_Reference> {
+                          global.main.sys_numbers.add.body.loop.body.match.cases.s.body.set_a.value @Core_Reference.expression;
+                          global.main.sys_numbers.add.body.loop.body.match.cases.s @Core_Reference.declaration;
+                        }
+                      }
+                      <v2 @Core_Assign> {
+                        global.main.sys_numbers.add.body.loop.body.match.cases.s.body.set_a @Core_Assign.statement;
+                        global.main.sys_numbers.add.params.a @Core_Assign.target;
+                        global.main.sys_numbers.add.body.loop.body.match.cases.s.body.set_a.value @Core_Assign.value;
+                      }
+                    ]
+                  }
+                  <v2 @Core_CaseOf> {
+                    global.main.sys_numbers.add.body.loop.body.match.cases.s @Core_CaseOf.case;
+                    global.main.sys_numbers.NatSuccessor @Core_CaseOf.layout;
+                    global.main.sys_numbers.add.body.loop.body.match.cases.s.body @Core_CaseOf.body;
+                  }
+                ]
+              }
+              <v1 @Core_Match> {
+                global.main.sys_numbers.add.body.loop.body.match @Core_Match.statement;
+                global.main.sys_numbers.add.params.a @Core_Match.subject;
+                global.main.sys_numbers.add.body.loop.body.match.cases @Core_Match.cases;
+              }
+            ]
+          }
+          node return_b <v3 @Core_Return>;
+          <v2 @Core_Reference> {
+            global.main.sys_numbers.add.body.return_b @Core_Reference.expression;
+            global.main.sys_numbers.add.params.b @Core_Reference.declaration;
+          }
+        ]
+      }
+      <v20 @Core_Method> {
+        global.main.sys_numbers.add @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.add.params @Core_Method.params;
+        global.main.sys_numbers.add.body @Core_Method.body;
+      }
+      sub <v21 @Core_Public @Core_Static @Core_Returns> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.sub.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.sub.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        result @Core_Returns.type {}
+        <v1 @Core_TypeOnly> { global.main.sys_numbers.sub.result @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+        body [
+          loop <v1 @Core_While> {
+            node condition @Core_While.condition <v1 @Core_Boolean("true")>;
+            body @Core_While.body [
+              match {
+                cases [
+                  z {
+                    body [
+                      node return_a <v2 @Core_Return>;
+                      <v1 @Core_Reference> {
+                        global.main.sys_numbers.sub.body.loop.body.match.cases.z.body.return_a @Core_Reference.expression;
+                        global.main.sys_numbers.sub.params.a @Core_Reference.declaration;
+                      }
+                    ]
+                  }
+                  <v1 @Core_CaseOf> {
+                    global.main.sys_numbers.sub.body.loop.body.match.cases.z @Core_CaseOf.case;
+                    global.main.sys_numbers.NatZero @Core_CaseOf.layout;
+                    global.main.sys_numbers.sub.body.loop.body.match.cases.z.body @Core_CaseOf.body;
+                  }
+                  s {
+                    body [
+                      match {
+                        cases [
+                          az {
+                            body [
+                              node return_a <v2 @Core_Return>;
+                              <v1 @Core_Reference> {
+                                global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.az.body.return_a @Core_Reference.expression;
+                                global.main.sys_numbers.sub.params.a @Core_Reference.declaration;
+                              }
+                            ]
+                          }
+                          <v1 @Core_CaseOf> {
+                            global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.az @Core_CaseOf.case;
+                            global.main.sys_numbers.NatZero @Core_CaseOf.layout;
+                            global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.az.body @Core_CaseOf.body;
+                          }
+                          successor {
+                            body [
+                              set_a {
+                                node value <v2 @Core_Select("previous")>;
+                                <v1 @Core_Reference> {
+                                  global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor.body.set_a.value @Core_Reference.expression;
+                                  global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor @Core_Reference.declaration;
+                                }
+                              }
+                              <v1 @Core_Assign> {
+                                global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor.body.set_a @Core_Assign.statement;
+                                global.main.sys_numbers.sub.params.a @Core_Assign.target;
+                                global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor.body.set_a.value @Core_Assign.value;
+                              }
+                              set_b {
+                                node value <v2 @Core_Select("previous")>;
+                                <v1 @Core_Reference> {
+                                  global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor.body.set_b.value @Core_Reference.expression;
+                                  global.main.sys_numbers.sub.body.loop.body.match.cases.s @Core_Reference.declaration;
+                                }
+                              }
+                              <v2 @Core_Assign> {
+                                global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor.body.set_b @Core_Assign.statement;
+                                global.main.sys_numbers.sub.params.b @Core_Assign.target;
+                                global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor.body.set_b.value @Core_Assign.value;
+                              }
+                            ]
+                          }
+                          <v2 @Core_CaseOf> {
+                            global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor @Core_CaseOf.case;
+                            global.main.sys_numbers.NatSuccessor @Core_CaseOf.layout;
+                            global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases.successor.body @Core_CaseOf.body;
+                          }
+                        ]
+                      }
+                      <v1 @Core_Match> {
+                        global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match @Core_Match.statement;
+                        global.main.sys_numbers.sub.params.a @Core_Match.subject;
+                        global.main.sys_numbers.sub.body.loop.body.match.cases.s.body.match.cases @Core_Match.cases;
+                      }
+                    ]
+                  }
+                  <v2 @Core_CaseOf> {
+                    global.main.sys_numbers.sub.body.loop.body.match.cases.s @Core_CaseOf.case;
+                    global.main.sys_numbers.NatSuccessor @Core_CaseOf.layout;
+                    global.main.sys_numbers.sub.body.loop.body.match.cases.s.body @Core_CaseOf.body;
+                  }
+                ]
+              }
+              <v1 @Core_Match> {
+                global.main.sys_numbers.sub.body.loop.body.match @Core_Match.statement;
+                global.main.sys_numbers.sub.params.b @Core_Match.subject;
+                global.main.sys_numbers.sub.body.loop.body.match.cases @Core_Match.cases;
+              }
+            ]
+          }
+          node return_a <v3 @Core_Return>;
+          <v2 @Core_Reference> {
+            global.main.sys_numbers.sub.body.return_a @Core_Reference.expression;
+            global.main.sys_numbers.sub.params.a @Core_Reference.declaration;
+          }
+        ]
+      }
+      <v22 @Core_Method> {
+        global.main.sys_numbers.sub @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.sub.params @Core_Method.params;
+        global.main.sys_numbers.sub.body @Core_Method.body;
+      }
+      compare <v23 @Core_Public @Core_Static @Core_ReturnType("Int")> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> {
+              global.main.sys_numbers.compare.params.a.type @Core_TypeOnly.view;
+              global.main.sys_numbers.Nat @Core_TypeOnly.type;
+            }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> {
+              global.main.sys_numbers.compare.params.b.type @Core_TypeOnly.view;
+              global.main.sys_numbers.Nat @Core_TypeOnly.type;
+            }
+          }
+        ]
+        body [
+          loop <v1 @Core_While> {
+            node condition @Core_While.condition <v1 @Core_Boolean("true")>;
+            body @Core_While.body [
+              match {
+                cases [
+                  z {
+                    body [
+                      match {
+                        cases [
+                          bz {
+                            body [
+                              node return_value <v1 @Core_Integer("0") @Core_Return>;
+                            ]
+                          }
+                          <v1 @Core_CaseOf> {
+                            global.main.sys_numbers.compare.body.loop.body.match.cases.z.body.match.cases.bz @Core_CaseOf.case;
+                            global.main.sys_numbers.NatZero @Core_CaseOf.layout;
+                            global.main.sys_numbers.compare.body.loop.body.match.cases.z.body.match.cases.bz.body @Core_CaseOf.body;
+                          }
+                          bs {
+                            body [
+                              return_value <v1 @Core_Negative @Core_Return> {
+                                node operand @Core_Negative.operand <v1 @Core_Integer("1")>;
+                              }
+                            ]
+                          }
+                          <v2 @Core_CaseOf> {
+                            global.main.sys_numbers.compare.body.loop.body.match.cases.z.body.match.cases.bs @Core_CaseOf.case;
+                            global.main.sys_numbers.NatSuccessor @Core_CaseOf.layout;
+                            global.main.sys_numbers.compare.body.loop.body.match.cases.z.body.match.cases.bs.body @Core_CaseOf.body;
+                          }
+                        ]
+                      }
+                      <v1 @Core_Match> {
+                        global.main.sys_numbers.compare.body.loop.body.match.cases.z.body.match @Core_Match.statement;
+                        global.main.sys_numbers.compare.params.b @Core_Match.subject;
+                        global.main.sys_numbers.compare.body.loop.body.match.cases.z.body.match.cases @Core_Match.cases;
+                      }
+                    ]
+                  }
+                  <v1 @Core_CaseOf> {
+                    global.main.sys_numbers.compare.body.loop.body.match.cases.z @Core_CaseOf.case;
+                    global.main.sys_numbers.NatZero @Core_CaseOf.layout;
+                    global.main.sys_numbers.compare.body.loop.body.match.cases.z.body @Core_CaseOf.body;
+                  }
+                  s {
+                    body [
+                      match {
+                        cases [
+                          bz {
+                            body [
+                              node return_value <v1 @Core_Integer("1") @Core_Return>;
+                            ]
+                          }
+                          <v1 @Core_CaseOf> {
+                            global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bz @Core_CaseOf.case;
+                            global.main.sys_numbers.NatZero @Core_CaseOf.layout;
+                            global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bz.body @Core_CaseOf.body;
+                          }
+                          bs {
+                            body [
+                              set_a {
+                                node value <v2 @Core_Select("previous")>;
+                                <v1 @Core_Reference> {
+                                  global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs.body.set_a.value @Core_Reference.expression;
+                                  global.main.sys_numbers.compare.body.loop.body.match.cases.s @Core_Reference.declaration;
+                                }
+                              }
+                              <v1 @Core_Assign> {
+                                global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs.body.set_a @Core_Assign.statement;
+                                global.main.sys_numbers.compare.params.a @Core_Assign.target;
+                                global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs.body.set_a.value @Core_Assign.value;
+                              }
+                              set_b {
+                                node value <v2 @Core_Select("previous")>;
+                                <v1 @Core_Reference> {
+                                  global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs.body.set_b.value @Core_Reference.expression;
+                                  global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs @Core_Reference.declaration;
+                                }
+                              }
+                              <v2 @Core_Assign> {
+                                global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs.body.set_b @Core_Assign.statement;
+                                global.main.sys_numbers.compare.params.b @Core_Assign.target;
+                                global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs.body.set_b.value @Core_Assign.value;
+                              }
+                            ]
+                          }
+                          <v2 @Core_CaseOf> {
+                            global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs @Core_CaseOf.case;
+                            global.main.sys_numbers.NatSuccessor @Core_CaseOf.layout;
+                            global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases.bs.body @Core_CaseOf.body;
+                          }
+                        ]
+                      }
+                      <v1 @Core_Match> {
+                        global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match @Core_Match.statement;
+                        global.main.sys_numbers.compare.params.b @Core_Match.subject;
+                        global.main.sys_numbers.compare.body.loop.body.match.cases.s.body.match.cases @Core_Match.cases;
+                      }
+                    ]
+                  }
+                  <v2 @Core_CaseOf> {
+                    global.main.sys_numbers.compare.body.loop.body.match.cases.s @Core_CaseOf.case;
+                    global.main.sys_numbers.NatSuccessor @Core_CaseOf.layout;
+                    global.main.sys_numbers.compare.body.loop.body.match.cases.s.body @Core_CaseOf.body;
+                  }
+                ]
+              }
+              <v1 @Core_Match> {
+                global.main.sys_numbers.compare.body.loop.body.match @Core_Match.statement;
+                global.main.sys_numbers.compare.params.a @Core_Match.subject;
+                global.main.sys_numbers.compare.body.loop.body.match.cases @Core_Match.cases;
+              }
+            ]
+          }
+          node return_value <v2 @Core_Integer("0") @Core_Return>;
+        ]
+      }
+      <v24 @Core_Method> {
+        global.main.sys_numbers.compare @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.compare.params @Core_Method.params;
+        global.main.sys_numbers.compare.body @Core_Method.body;
+      }
+      equal <v25 @Core_Public @Core_Static @Core_ReturnType("Bool")> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.equal.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.equal.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        body [
+          return_equal <v1 @Core_Equal @Core_Return> {
+            left @Core_Equal.left {
+              args [
+                node arg1;
+                <v1 @Core_Reference> {
+                  global.main.sys_numbers.equal.body.return_equal.left.args.arg1 @Core_Reference.expression;
+                  global.main.sys_numbers.equal.params.a @Core_Reference.declaration;
+                }
+                node arg2;
+                <v2 @Core_Reference> {
+                  global.main.sys_numbers.equal.body.return_equal.left.args.arg2 @Core_Reference.expression;
+                  global.main.sys_numbers.equal.params.b @Core_Reference.declaration;
+                }
+              ]
+            }
+            <v1 @Core_Call> {
+              global.main.sys_numbers.equal.body.return_equal.left @Core_Call.expression;
+              global.main.sys_numbers.compare @Core_Call.callee;
+              global.main.sys_numbers.equal.body.return_equal.left.args @Core_Call.args;
+            }
+            node right @Core_Equal.right <v2 @Core_Integer("0")>;
+          }
+        ]
+      }
+      <v26 @Core_Method> {
+        global.main.sys_numbers.equal @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.equal.params @Core_Method.params;
+        global.main.sys_numbers.equal.body @Core_Method.body;
+      }
+      lt <v27 @Core_Public @Core_Static @Core_ReturnType("Bool")> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.lt.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.lt.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        body [
+          return_value <v1 @Core_Less @Core_Return> {
+            left @Core_Less.left {
+              args [
+                node arg1;
+                <v1 @Core_Reference> {
+                  global.main.sys_numbers.lt.body.return_value.left.args.arg1 @Core_Reference.expression;
+                  global.main.sys_numbers.lt.params.a @Core_Reference.declaration;
+                }
+                node arg2;
+                <v2 @Core_Reference> {
+                  global.main.sys_numbers.lt.body.return_value.left.args.arg2 @Core_Reference.expression;
+                  global.main.sys_numbers.lt.params.b @Core_Reference.declaration;
+                }
+              ]
+            }
+            <v1 @Core_Call> {
+              global.main.sys_numbers.lt.body.return_value.left @Core_Call.expression;
+              global.main.sys_numbers.compare @Core_Call.callee;
+              global.main.sys_numbers.lt.body.return_value.left.args @Core_Call.args;
+            }
+            node right @Core_Less.right <v2 @Core_Integer("0")>;
+          }
+        ]
+      }
+      <v28 @Core_Method> {
+        global.main.sys_numbers.lt @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.lt.params @Core_Method.params;
+        global.main.sys_numbers.lt.body @Core_Method.body;
+      }
+      le <v29 @Core_Public @Core_Static @Core_ReturnType("Bool")> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.le.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.le.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        body [
+          return_value <v1 @Core_LessEqual @Core_Return> {
+            left @Core_LessEqual.left {
+              args [
+                node arg1;
+                <v1 @Core_Reference> {
+                  global.main.sys_numbers.le.body.return_value.left.args.arg1 @Core_Reference.expression;
+                  global.main.sys_numbers.le.params.a @Core_Reference.declaration;
+                }
+                node arg2;
+                <v2 @Core_Reference> {
+                  global.main.sys_numbers.le.body.return_value.left.args.arg2 @Core_Reference.expression;
+                  global.main.sys_numbers.le.params.b @Core_Reference.declaration;
+                }
+              ]
+            }
+            <v1 @Core_Call> {
+              global.main.sys_numbers.le.body.return_value.left @Core_Call.expression;
+              global.main.sys_numbers.compare @Core_Call.callee;
+              global.main.sys_numbers.le.body.return_value.left.args @Core_Call.args;
+            }
+            node right @Core_LessEqual.right <v2 @Core_Integer("0")>;
+          }
+        ]
+      }
+      <v30 @Core_Method> {
+        global.main.sys_numbers.le @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.le.params @Core_Method.params;
+        global.main.sys_numbers.le.body @Core_Method.body;
+      }
+      gt <v31 @Core_Public @Core_Static @Core_ReturnType("Bool")> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.gt.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.gt.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        body [
+          return_value <v1 @Core_Greater @Core_Return> {
+            left @Core_Greater.left {
+              args [
+                node arg1;
+                <v1 @Core_Reference> {
+                  global.main.sys_numbers.gt.body.return_value.left.args.arg1 @Core_Reference.expression;
+                  global.main.sys_numbers.gt.params.a @Core_Reference.declaration;
+                }
+                node arg2;
+                <v2 @Core_Reference> {
+                  global.main.sys_numbers.gt.body.return_value.left.args.arg2 @Core_Reference.expression;
+                  global.main.sys_numbers.gt.params.b @Core_Reference.declaration;
+                }
+              ]
+            }
+            <v1 @Core_Call> {
+              global.main.sys_numbers.gt.body.return_value.left @Core_Call.expression;
+              global.main.sys_numbers.compare @Core_Call.callee;
+              global.main.sys_numbers.gt.body.return_value.left.args @Core_Call.args;
+            }
+            node right @Core_Greater.right <v2 @Core_Integer("0")>;
+          }
+        ]
+      }
+      <v32 @Core_Method> {
+        global.main.sys_numbers.gt @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.gt.params @Core_Method.params;
+        global.main.sys_numbers.gt.body @Core_Method.body;
+      }
+      ge <v33 @Core_Public @Core_Static @Core_ReturnType("Bool")> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.ge.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.ge.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        body [
+          return_value <v1 @Core_GreaterEqual @Core_Return> {
+            left @Core_GreaterEqual.left {
+              args [
+                node arg1;
+                <v1 @Core_Reference> {
+                  global.main.sys_numbers.ge.body.return_value.left.args.arg1 @Core_Reference.expression;
+                  global.main.sys_numbers.ge.params.a @Core_Reference.declaration;
+                }
+                node arg2;
+                <v2 @Core_Reference> {
+                  global.main.sys_numbers.ge.body.return_value.left.args.arg2 @Core_Reference.expression;
+                  global.main.sys_numbers.ge.params.b @Core_Reference.declaration;
+                }
+              ]
+            }
+            <v1 @Core_Call> {
+              global.main.sys_numbers.ge.body.return_value.left @Core_Call.expression;
+              global.main.sys_numbers.compare @Core_Call.callee;
+              global.main.sys_numbers.ge.body.return_value.left.args @Core_Call.args;
+            }
+            node right @Core_GreaterEqual.right <v2 @Core_Integer("0")>;
+          }
+        ]
+      }
+      <v34 @Core_Method> {
+        global.main.sys_numbers.ge @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.ge.params @Core_Method.params;
+        global.main.sys_numbers.ge.body @Core_Method.body;
+      }
+      mul <v35 @Core_Public @Core_Static @Core_Returns> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.mul.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.mul.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        result @Core_Returns.type {}
+        <v1 @Core_TypeOnly> { global.main.sys_numbers.mul.result @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+        body [
+          result <v1 @Core_Typed @Core_Init> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.mul.body.result.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+            construct @Core_Init.value {
+              args []
+            }
+            <v2 @Core_Call> {
+              global.main.sys_numbers.mul.body.result.construct @Core_Call.expression;
+              global.main.sys_numbers.NatZero @Core_Call.callee;
+              global.main.sys_numbers.mul.body.result.construct.args @Core_Call.args;
+            }
+          }
+          loop <v2 @Core_While> {
+            node condition @Core_While.condition <v1 @Core_Boolean("true")>;
+            body @Core_While.body [
+              match {
+                cases [
+                  z {
+                    body [
+                      node return_result <v2 @Core_Return>;
+                      <v1 @Core_Reference> {
+                        global.main.sys_numbers.mul.body.loop.body.match.cases.z.body.return_result @Core_Reference.expression;
+                        global.main.sys_numbers.mul.body.result @Core_Reference.declaration;
+                      }
+                    ]
+                  }
+                  <v1 @Core_CaseOf> {
+                    global.main.sys_numbers.mul.body.loop.body.match.cases.z @Core_CaseOf.case;
+                    global.main.sys_numbers.NatZero @Core_CaseOf.layout;
+                    global.main.sys_numbers.mul.body.loop.body.match.cases.z.body @Core_CaseOf.body;
+                  }
+                  s {
+                    body [
+                      set_result {
+                        value {
+                          args [
+                            node arg1;
+                            <v1 @Core_Reference> {
+                              global.main.sys_numbers.mul.body.loop.body.match.cases.s.body.set_result.value.args.arg1 @Core_Reference.expression;
+                              global.main.sys_numbers.mul.params.b @Core_Reference.declaration;
+                            }
+                            node arg2;
+                            <v2 @Core_Reference> {
+                              global.main.sys_numbers.mul.body.loop.body.match.cases.s.body.set_result.value.args.arg2 @Core_Reference.expression;
+                              global.main.sys_numbers.mul.body.result @Core_Reference.declaration;
+                            }
+                          ]
+                        }
+                        <v1 @Core_Call> {
+                          global.main.sys_numbers.mul.body.loop.body.match.cases.s.body.set_result.value @Core_Call.expression;
+                          global.main.sys_numbers.add @Core_Call.callee;
+                          global.main.sys_numbers.mul.body.loop.body.match.cases.s.body.set_result.value.args @Core_Call.args;
+                        }
+                      }
+                      <v1 @Core_Assign> {
+                        global.main.sys_numbers.mul.body.loop.body.match.cases.s.body.set_result @Core_Assign.statement;
+                        global.main.sys_numbers.mul.body.result @Core_Assign.target;
+                        global.main.sys_numbers.mul.body.loop.body.match.cases.s.body.set_result.value @Core_Assign.value;
+                      }
+                      set_a {
+                        node value <v2 @Core_Select("previous")>;
+                        <v1 @Core_Reference> {
+                          global.main.sys_numbers.mul.body.loop.body.match.cases.s.body.set_a.value @Core_Reference.expression;
+                          global.main.sys_numbers.mul.body.loop.body.match.cases.s @Core_Reference.declaration;
+                        }
+                      }
+                      <v2 @Core_Assign> {
+                        global.main.sys_numbers.mul.body.loop.body.match.cases.s.body.set_a @Core_Assign.statement;
+                        global.main.sys_numbers.mul.params.a @Core_Assign.target;
+                        global.main.sys_numbers.mul.body.loop.body.match.cases.s.body.set_a.value @Core_Assign.value;
+                      }
+                    ]
+                  }
+                  <v2 @Core_CaseOf> {
+                    global.main.sys_numbers.mul.body.loop.body.match.cases.s @Core_CaseOf.case;
+                    global.main.sys_numbers.NatSuccessor @Core_CaseOf.layout;
+                    global.main.sys_numbers.mul.body.loop.body.match.cases.s.body @Core_CaseOf.body;
+                  }
+                ]
+              }
+              <v1 @Core_Match> {
+                global.main.sys_numbers.mul.body.loop.body.match @Core_Match.statement;
+                global.main.sys_numbers.mul.params.a @Core_Match.subject;
+                global.main.sys_numbers.mul.body.loop.body.match.cases @Core_Match.cases;
+              }
+            ]
+          }
+          node return_result <v4 @Core_Return>;
+          <v3 @Core_Reference> {
+            global.main.sys_numbers.mul.body.return_result @Core_Reference.expression;
+            global.main.sys_numbers.mul.body.result @Core_Reference.declaration;
+          }
+        ]
+      }
+      <v36 @Core_Method> {
+        global.main.sys_numbers.mul @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.mul.params @Core_Method.params;
+        global.main.sys_numbers.mul.body @Core_Method.body;
+      }
+      div <v37 @Core_Public @Core_Static @Core_Returns> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.div.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.div.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        result @Core_Returns.type {}
+        <v1 @Core_TypeOnly> { global.main.sys_numbers.div.result @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+        body [
+          require_value <v1 @Core_Not @Core_Require> {
+            operand @Core_Not.operand {
+              args [
+                node arg1;
+                <v1 @Core_Reference> {
+                  global.main.sys_numbers.div.body.require_value.operand.args.arg1 @Core_Reference.expression;
+                  global.main.sys_numbers.div.params.b @Core_Reference.declaration;
+                }
+              ]
+            }
+            <v1 @Core_Call> {
+              global.main.sys_numbers.div.body.require_value.operand @Core_Call.expression;
+              global.main.sys_numbers.isZero @Core_Call.callee;
+              global.main.sys_numbers.div.body.require_value.operand.args @Core_Call.args;
+            }
+          }
+          result <v2 @Core_Typed @Core_Init> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.div.body.result.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+            construct @Core_Init.value {
+              args []
+            }
+            <v2 @Core_Call> {
+              global.main.sys_numbers.div.body.result.construct @Core_Call.expression;
+              global.main.sys_numbers.NatZero @Core_Call.callee;
+              global.main.sys_numbers.div.body.result.construct.args @Core_Call.args;
+            }
+          }
+          loop <v3 @Core_While> {
+            condition @Core_While.condition {
+              args [
+                node arg1;
+                <v1 @Core_Reference> {
+                  global.main.sys_numbers.div.body.loop.condition.args.arg1 @Core_Reference.expression;
+                  global.main.sys_numbers.div.params.a @Core_Reference.declaration;
+                }
+                node arg2;
+                <v2 @Core_Reference> {
+                  global.main.sys_numbers.div.body.loop.condition.args.arg2 @Core_Reference.expression;
+                  global.main.sys_numbers.div.params.b @Core_Reference.declaration;
+                }
+              ]
+            }
+            <v1 @Core_Call> {
+              global.main.sys_numbers.div.body.loop.condition @Core_Call.expression;
+              global.main.sys_numbers.ge @Core_Call.callee;
+              global.main.sys_numbers.div.body.loop.condition.args @Core_Call.args;
+            }
+            body @Core_While.body [
+              set_a {
+                value {
+                  args [
+                    node arg1;
+                    <v1 @Core_Reference> {
+                      global.main.sys_numbers.div.body.loop.body.set_a.value.args.arg1 @Core_Reference.expression;
+                      global.main.sys_numbers.div.params.a @Core_Reference.declaration;
+                    }
+                    node arg2;
+                    <v2 @Core_Reference> {
+                      global.main.sys_numbers.div.body.loop.body.set_a.value.args.arg2 @Core_Reference.expression;
+                      global.main.sys_numbers.div.params.b @Core_Reference.declaration;
+                    }
+                  ]
+                }
+                <v1 @Core_Call> {
+                  global.main.sys_numbers.div.body.loop.body.set_a.value @Core_Call.expression;
+                  global.main.sys_numbers.sub @Core_Call.callee;
+                  global.main.sys_numbers.div.body.loop.body.set_a.value.args @Core_Call.args;
+                }
+              }
+              <v1 @Core_Assign> {
+                global.main.sys_numbers.div.body.loop.body.set_a @Core_Assign.statement;
+                global.main.sys_numbers.div.params.a @Core_Assign.target;
+                global.main.sys_numbers.div.body.loop.body.set_a.value @Core_Assign.value;
+              }
+              set_result {
+                value {
+                  args [
+                    node arg1;
+                    <v1 @Core_Reference> {
+                      global.main.sys_numbers.div.body.loop.body.set_result.value.args.arg1 @Core_Reference.expression;
+                      global.main.sys_numbers.div.body.result @Core_Reference.declaration;
+                    }
+                  ]
+                }
+                <v1 @Core_Call> {
+                  global.main.sys_numbers.div.body.loop.body.set_result.value @Core_Call.expression;
+                  global.main.sys_numbers.NatSuccessor @Core_Call.callee;
+                  global.main.sys_numbers.div.body.loop.body.set_result.value.args @Core_Call.args;
+                }
+              }
+              <v2 @Core_Assign> {
+                global.main.sys_numbers.div.body.loop.body.set_result @Core_Assign.statement;
+                global.main.sys_numbers.div.body.result @Core_Assign.target;
+                global.main.sys_numbers.div.body.loop.body.set_result.value @Core_Assign.value;
+              }
+            ]
+          }
+          node return_result <v5 @Core_Return>;
+          <v4 @Core_Reference> {
+            global.main.sys_numbers.div.body.return_result @Core_Reference.expression;
+            global.main.sys_numbers.div.body.result @Core_Reference.declaration;
+          }
+        ]
+      }
+      <v38 @Core_Method> {
+        global.main.sys_numbers.div @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.div.params @Core_Method.params;
+        global.main.sys_numbers.div.body @Core_Method.body;
+      }
+      mod <v39 @Core_Public @Core_Static @Core_Returns> {
+        params [
+          a <v1 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.mod.params.a.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+          b <v2 @Core_Typed> {
+            type @Core_Typed.type {}
+            <v1 @Core_TypeOnly> { global.main.sys_numbers.mod.params.b.type @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+          }
+        ]
+        result @Core_Returns.type {}
+        <v1 @Core_TypeOnly> { global.main.sys_numbers.mod.result @Core_TypeOnly.view; global.main.sys_numbers.Nat @Core_TypeOnly.type; }
+        body [
+          require_value <v1 @Core_Not @Core_Require> {
+            operand @Core_Not.operand {
+              args [
+                node arg1;
+                <v1 @Core_Reference> {
+                  global.main.sys_numbers.mod.body.require_value.operand.args.arg1 @Core_Reference.expression;
+                  global.main.sys_numbers.mod.params.b @Core_Reference.declaration;
+                }
+              ]
+            }
+            <v1 @Core_Call> {
+              global.main.sys_numbers.mod.body.require_value.operand @Core_Call.expression;
+              global.main.sys_numbers.isZero @Core_Call.callee;
+              global.main.sys_numbers.mod.body.require_value.operand.args @Core_Call.args;
+            }
+          }
+          loop <v2 @Core_While> {
+            condition @Core_While.condition {
+              args [
+                node arg1;
+                <v1 @Core_Reference> {
+                  global.main.sys_numbers.mod.body.loop.condition.args.arg1 @Core_Reference.expression;
+                  global.main.sys_numbers.mod.params.a @Core_Reference.declaration;
+                }
+                node arg2;
+                <v2 @Core_Reference> {
+                  global.main.sys_numbers.mod.body.loop.condition.args.arg2 @Core_Reference.expression;
+                  global.main.sys_numbers.mod.params.b @Core_Reference.declaration;
+                }
+              ]
+            }
+            <v1 @Core_Call> {
+              global.main.sys_numbers.mod.body.loop.condition @Core_Call.expression;
+              global.main.sys_numbers.ge @Core_Call.callee;
+              global.main.sys_numbers.mod.body.loop.condition.args @Core_Call.args;
+            }
+            body @Core_While.body [
+              set_a {
+                value {
+                  args [
+                    node arg1;
+                    <v1 @Core_Reference> {
+                      global.main.sys_numbers.mod.body.loop.body.set_a.value.args.arg1 @Core_Reference.expression;
+                      global.main.sys_numbers.mod.params.a @Core_Reference.declaration;
+                    }
+                    node arg2;
+                    <v2 @Core_Reference> {
+                      global.main.sys_numbers.mod.body.loop.body.set_a.value.args.arg2 @Core_Reference.expression;
+                      global.main.sys_numbers.mod.params.b @Core_Reference.declaration;
+                    }
+                  ]
+                }
+                <v1 @Core_Call> {
+                  global.main.sys_numbers.mod.body.loop.body.set_a.value @Core_Call.expression;
+                  global.main.sys_numbers.sub @Core_Call.callee;
+                  global.main.sys_numbers.mod.body.loop.body.set_a.value.args @Core_Call.args;
+                }
+              }
+              <v1 @Core_Assign> {
+                global.main.sys_numbers.mod.body.loop.body.set_a @Core_Assign.statement;
+                global.main.sys_numbers.mod.params.a @Core_Assign.target;
+                global.main.sys_numbers.mod.body.loop.body.set_a.value @Core_Assign.value;
+              }
+            ]
+          }
+          node return_a <v4 @Core_Return>;
+          <v3 @Core_Reference> {
+            global.main.sys_numbers.mod.body.return_a @Core_Reference.expression;
+            global.main.sys_numbers.mod.params.a @Core_Reference.declaration;
+          }
+        ]
+      }
+      <v40 @Core_Method> {
+        global.main.sys_numbers.mod @Core_Method.method;
+        global.main.sys_numbers.Numbers @Core_Method.owner;
+        global.main.sys_numbers.mod.params @Core_Method.params;
+        global.main.sys_numbers.mod.body @Core_Method.body;
+      }
     ]
+  ]
 }

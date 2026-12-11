@@ -84,7 +84,8 @@ function showDiagram(data) {
   const firstClass = data.nodes.find(node => node.kind === "relation" && node.label === "Core_Class");
   const fallback = data.nodes.find(node => node.kind === "entity" && !node.isContext)
     ?? data.nodes.filter(node => node.kind === "entity").slice(-1)[0];
-  const initial = firstClass?.arguments[0].target ?? fallback?.id ?? data.root;
+  const initial = firstClass?.arguments?.find(argument => argument.role === "class")?.target
+    ?? fallback?.id ?? data.root;
   diagram.load(data, initial);
   if (data.nodes.length > 60) {
     diagram.focused = true;
@@ -197,7 +198,7 @@ async function action(work) {
 $("source").addEventListener("input", () => {
   files[selectedFile] = $("source").value;
   $("rel").value = "";
-  invalidate("Nod changed. Compile again to create a current annotated u+ program.");
+  invalidate("Nod changed. Compile again to create a current named-view u+ program.");
 });
 $("rel").addEventListener("input", () => invalidate("u+ changed. Check or run the edited graph directly."));
 $("source-file").addEventListener("change", () => {
@@ -210,7 +211,7 @@ $("load").addEventListener("click", () => {
   options($("source-file"), Object.keys(files));
   $("source").value = files[selectedFile];
   $("rel").value = "";
-  invalidate("Example loaded. Compile Nod to annotated u+.");
+  invalidate("Example loaded. Compile Nod to named-view u+.");
 });
 $("compile").addEventListener("click", () => action(async () => {
   const { "main.nod": source, ...sources } = files;
